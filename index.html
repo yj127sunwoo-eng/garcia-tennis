@@ -244,10 +244,10 @@ function render(){
 
 function itemRow(e){
   const time=e.t1?esc(e.t1)+(e.t2?'~'+esc(e.t2):''):'';
-  if(e.kind==='court')return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-court">코트 예약</span><b>${esc(e.place||'코트')}</b><small>${time} ${esc(e.memo||'')}</small></div></div>`;
+  if(e.kind==='court')return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-court">코트 예약</span><b>${esc(e.place||'코트')}</b><small>${time} ${e.from!=='kakao'?esc(e.memo||''):''}</small></div></div>`;
   const who=[e.partner?'파트너 '+esc(e.partner):'',[e.op1,e.op2].filter(Boolean).map(esc).join('·')].filter(Boolean).join(' / 상대 ');
   const right='';
-  return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-game">경기</span><b>${esc(e.place||'')}</b> <small>${time}</small><div class="who">${who||(peopleOf(e).length?peopleOf(e).map(esc).join('·'):'')||(e.memo?'':'<span style="color:var(--sub)">친구 미입력</span>')}</div>${e.memo?`<small>${esc(e.memo)}</small>`:''}</div><div>${right}</div></div>`;
+  return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-game">경기</span><b>${esc(e.place||'')}</b> <small>${time}</small><div class="who">${who||(peopleOf(e).length?peopleOf(e).map(esc).join('·'):'')||(e.memo?'':'<span style="color:var(--sub)">친구 미입력</span>')}</div>${e.memo&&e.from!=='kakao'?`<small>${esc(e.memo)}</small>`:''}</div><div>${right}</div></div>`;
 }
 
 function calHTML(){
