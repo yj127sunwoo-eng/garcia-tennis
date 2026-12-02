@@ -166,6 +166,27 @@ function opensOn(c,date){
 // 저장 (이 휴대폰 안에만)
 let items;try{items=JSON.parse(localStorage.getItem('my_items'))||[]}catch(e){items=[]}
 const save=()=>localStorage.setItem('my_items',JSON.stringify(items));
+// 코트 번호·글자 떼기: 이촌한강4 → 이촌한강, 남부도로A → 남부도로, 망원1. → 망원
+const courtBase=p=>String(p||'').replace(/[\s(（\[].*$/,'').replace(/[0-9A-Za-z.,·\-_#번면]+$/,'')||String(p||'');
+// 제목에서 시간 찾기: "10시", "7시 30분", "10:00"
+function timeIn(t){let m=String(t).match(/(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?/);if(m&&+m[1]<24)return pad(+m[1])+':'+pad(+(m[2]||0));
+  m=String(t).match(/\b(\d{1,2}):(\d{2})\b/);return m&&+m[1]<24?pad(+m[1])+':'+m[2]:''}
+// 가져온 일정 제목에서 같이 친 사람 이름 찾기
+const NOT_NAME=new Set(['페어','레슨','게임','예약','취소','단식','복식','연습','랠리','시합','대회','코트','테니스','우천','경기','팀','및','외','등','명','나','오전','오후','저녁','아침','야간','주간','개인','클럽','정모','번개']);
+function namesIn(e){
+  if(e.from!=='kakao')return [];
+  const words=String(e.memo||'').split(/\s+/);
+  const out=[];
+  words.forEach((w,i)=>{
+    if(i===0&&e.place&&w.includes(courtBase(e.place)))return;           // 맨 앞 코트 이름
+    if(PLACE_KEYS.some(k=>w.includes(k))&&/[0-9A-Za-z]/.test(w))return;
+    w.split(/[,.、·/+&]+/).forEach(n=>{n=n.replace(/[()（）\[\]~!?]/g,'').trim();
+      if(!n||/\d/.test(n)||n.length>6||NOT_NAME.has(n)||PLACE_KEYS.includes(n))return;
+      if(!out.includes(n))out.push(n)});
+  });
+  return out;
+}
+const peopleOf=e=>[e.partner,e.op1,e.op2].filter(Boolean).length?[]:namesIn(e);
 
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -197,7 +218,7 @@ function itemRow(e){
   if(e.kind==='court')return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-court">코트 예약</span><b>${esc(e.place||'코트')}</b><small>${time} ${esc(e.memo||'')}</small></div></div>`;
   const who=[e.partner?'파트너 '+esc(e.partner):'',[e.op1,e.op2].filter(Boolean).map(esc).join('·')].filter(Boolean).join(' / 상대 ');
   const right=hasScore(e)?`<span class="sc">${e.me}:${e.op}</span><span class="res r-${resOf(e)}">${RW[resOf(e)]}</span>`:`<button class="sbtn" data-edit="${e.id}">점수 넣기</button>`;
-  return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-game">경기</span><b>${esc(e.place||'')}</b> <small>${time}</small><div class="who">${who||(e.memo?'':'<span style="color:var(--sub)">함께한 사람 미입력</span>')}</div>${e.memo?`<small>${esc(e.memo)}</small>`:''}</div><div>${right}</div></div>`;
+  return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-game">경기</span><b>${esc(e.place||'')}</b> <small>${time}</small><div class="who">${who||(peopleOf(e).length?'함께 '+peopleOf(e).map(esc).join('·'):'')||(e.memo?'':'<span style="color:var(--sub)">함께한 사람 미입력</span>')}</div>${e.memo?`<small>${esc(e.memo)}</small>`:''}</div><div>${right}</div></div>`;
 }
 
 function calHTML(){
@@ -221,7 +242,7 @@ function calHTML(){
   </div>
   <div class="card"><h2>${kor(sd)}</h2>${opens}${day.map(itemRow).join('')}${!opens&&!day.length?'<div class="empty">일정이 없어요</div>':''}
     ${day.length?'<div class="note">일정을 누르면 고치거나 지울 수 있어요.</div>':''}</div>
-  <button class="big" data-add>＋ 이 날에 일정 넣기</button><div style="height:10px"></div><button class="big ghost" data-import>📥 카카오 달력 일정 가져오기</button>`;
+  <button class="big" data-add>＋ 이 날에 일정 넣기</button><div style="height:10px"></div><button class="big ghost" data-import>📥 카카오·구글 달력 가져오기</button>`;
 }
 
 function left(ms){
@@ -248,19 +269,19 @@ function recHTML(){
   const w=scored.filter(e=>resOf(e)==='w').length,l=scored.filter(e=>resOf(e)==='l').length,d=scored.length-w-l;
   const rate=scored.length?Math.round((w+d*.5)/scored.length*100):0;
   // 사람별
-  const P={};const add=(n,role,e)=>{if(!n)return;const p=P[n]||(P[n]={n,with:0,vs:0,ww:0,wg:0,last:''});p[role]++;if(e.date>p.last)p.last=e.date;if(role==='with'&&hasScore(e)){p.wg++;p.ww+=resOf(e)==='w'?1:resOf(e)==='d'?.5:0}};
-  games.forEach(e=>{add(e.partner,'with',e);add(e.op1,'vs',e);add(e.op2,'vs',e)});
-  const people=Object.values(P).sort((a,b)=>(b.with+b.vs)-(a.with+a.vs)||b.last.localeCompare(a.last));
+  const P={};const add=(n,role,e)=>{if(!n)return;const p=P[n]||(P[n]={n,with:0,vs:0,tog:0,ww:0,wg:0,last:''});p[role]++;if(e.date>p.last)p.last=e.date;if(role==='with'&&hasScore(e)){p.wg++;p.ww+=resOf(e)==='w'?1:resOf(e)==='d'?.5:0}};
+  games.forEach(e=>{add(e.partner,'with',e);add(e.op1,'vs',e);add(e.op2,'vs',e);peopleOf(e).forEach(n=>add(n,'tog',e))});
+  const people=Object.values(P).sort((a,b)=>(b.with+b.vs+b.tog)-(a.with+a.vs+a.tog)||b.last.localeCompare(a.last));
   // 코트별 (지난 날짜, 같은 날 같은 코트는 한 번)
   const C={};const seen=new Set();
-  items.filter(e=>e.date<=td&&e.place).forEach(e=>{const k=e.date+'|'+e.place;if(seen.has(k))return;seen.add(k);const c=C[e.place]||(C[e.place]={n:e.place,cnt:0,last:''});c.cnt++;if(e.date>c.last)c.last=e.date});
+  items.filter(e=>e.date<=td&&e.place).forEach(e=>{const pl=courtBase(e.place);const k=e.date+'|'+pl;if(seen.has(k))return;seen.add(k);const c=C[pl]||(C[pl]={n:pl,cnt:0,last:''});c.cnt++;if(e.date>c.last)c.last=e.date});
   const courts=Object.values(C).sort((a,b)=>b.cnt-a.cnt);
   const md=s=>{const [,m,dd]=s.split('-');return +m+'/'+ +dd};
   return `<div class="card"><h2>🏆 내 경기 성적</h2>
     <div class="stats"><div><b>${games.length}</b><span>경기</span></div><div><b style="color:var(--win)">${w}</b><span>승</span></div><div><b style="color:var(--lose)">${l}</b><span>패</span></div><div><b>${rate}%</b><span>승률</span></div></div>
     <div class="note">${games.length-scored.length?`점수 없는 경기 ${games.length-scored.length}개는 승률에서 빠져요. `:''}무승부는 0.5승으로 계산해요.</div></div>
   <div class="card"><h2>🤝 누구랑 몇 번</h2>
-    ${people.length?people.map(p=>`<div class="prow"><span class="n">${esc(p.n)}</span><span class="v"><b>${p.with+p.vs}번</b> (파트너 ${p.with} · 상대 ${p.vs})${p.wg?'<br>함께 승률 '+Math.round(p.ww/p.wg*100)+'%':''} · 최근 ${md(p.last)}</span></div>`).join(''):'<div class="empty">경기에 함께한 사람을 넣으면 여기에 나와요</div>'}</div>
+    ${people.length?people.map(p=>`<div class="prow"><span class="n">${esc(p.n)}</span><span class="v"><b>${p.with+p.vs+p.tog}번</b>${p.with||p.vs?` (파트너 ${p.with} · 상대 ${p.vs})`:''}${p.wg?'<br>함께 승률 '+Math.round(p.ww/p.wg*100)+'%':''} · 최근 ${md(p.last)}</span></div>`).join(''):'<div class="empty">경기에 함께한 사람을 넣으면 여기에 나와요</div>'}</div>
   <div class="card"><h2>📍 어느 코트에서 몇 번</h2>
     ${courts.length?courts.map(c=>`<div class="prow"><span class="n">${esc(c.n)}</span><span class="v"><b>${c.cnt}번</b> · 최근 ${md(c.last)}</span></div>`).join(''):'<div class="empty">아직 기록이 없어요</div>'}</div>`;
 }
@@ -342,9 +363,9 @@ function parseICS(txt){
 function toItem(v){
   const text=(v.sum||'')+' '+(v.loc||'');
   let place='';const words=text.split(/\s+/);
-  const w=words.find(x=>PLACE_KEYS.some(k=>x.includes(k)));if(w)place=w;
+  const w=words.find(x=>PLACE_KEYS.some(k=>x.includes(k)));if(w)place=courtBase(w);
   return {id:'k'+(v.uid||v.s.date+v.sum).replace(/[^\w-]/g,'').slice(-40),from:'kakao',
-    kind:/예약/.test(text)?'court':'game',date:v.s.date,t1:v.s.time,t2:v.e&&v.e.date===v.s.date?v.e.time:'',
+    kind:/예약/.test(text)?'court':'game',date:v.s.date,t1:v.s.time||timeIn(v.sum||''),t2:v.e&&v.e.date===v.s.date?v.e.time:'',
     place,memo:v.sum||'',partner:'',op1:'',op2:'',me:'',op:''};
 }
 document.getElementById('icsFile').onchange=async ev=>{
@@ -357,11 +378,15 @@ document.getElementById('icsFile').onchange=async ev=>{
   if(!list.length){const t=(await file.text());alert('파일에서 일정을 찾지 못했어요. 이 창을 캡처해서 보내 주세요.\n\n[파일] '+file.name+' · '+file.size+'바이트 · 일정 표시 '+(t.match(/BEGIN:VEVENT/gi)||[]).length+'개\n[앞부분] '+t.slice(0,160).replace(/\s+/g,' '));return}
   if(!add.length){alert('새 일정이 없어요. 이미 모두 가져왔어요.');return}
   const ex=add.slice(0,5).map(x=>'· '+x.date.slice(5).replace('-','/')+' '+x.memo).join('\n');
-  if(!confirm(`카카오 달력에서 새 일정 ${add.length}개를 가져올까요?\n\n${ex}${add.length>5?'\n…':''}${skipped?`\n\n(코트 이름이 없는 일정 ${skipped}개는 테니스가 아니라서 뺐어요)`:''}\n\n잘못 들어간 일정은 나중에 눌러서 고치거나 지울 수 있어요.`))return;
+  if(!confirm(`달력 파일에서 새 일정 ${add.length}개를 가져올까요?\n\n${ex}${add.length>5?'\n…':''}${skipped?`\n\n(코트 이름이 없는 일정 ${skipped}개는 테니스가 아니라서 뺐어요)`:''}\n\n잘못 들어간 일정은 나중에 눌러서 고치거나 지울 수 있어요.`))return;
   items.push(...add);save();
   const last=add.map(x=>x.date).sort().pop();sel=last;const d=new Date(last+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);
   tab='cal';render();alert(`${add.length}개를 가져왔어요.`);
 };
+// 예전에 가져온 일정 손보기: 시간 채우기, 코트 번호 떼기
+{let ch=0;items.forEach(e=>{if(e.from!=='kakao')return;
+  if(!e.t1){const t=timeIn(e.memo||'');if(t){e.t1=t;ch++}}
+  const b=courtBase(e.place);if(e.place&&b!==e.place){e.place=b;ch++}});if(ch)save()}
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
