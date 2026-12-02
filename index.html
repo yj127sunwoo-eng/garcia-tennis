@@ -84,7 +84,7 @@ nav button.on{color:var(--acc)}
 h2 .pn{font-size:14px;font-weight:700;color:var(--sub);background:var(--bg);border-radius:8px;padding:2px 8px;margin-left:4px;vertical-align:3px}
 .bars{display:flex;flex-direction:column;gap:4px}
 .br .pref{display:inline-block;margin-left:5px;font-size:12px;font-weight:800;color:#6b5a00;background:#eef7b8;border-radius:6px;padding:1px 6px;vertical-align:2px}
-.br{display:grid;grid-template-columns:7.6em 1fr 3.1em;align-items:center;gap:8px;padding:5px 0}
+.br{display:grid;grid-template-columns:5.6em 1fr 3.1em;align-items:center;gap:8px;padding:5px 0}
 .br .nm{font-weight:800;font-size:18px;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .br .nm small{display:block;font-weight:500;font-size:13px;color:var(--sub)}
 .br .trk{height:24px;display:flex;align-items:center}
@@ -347,7 +347,7 @@ function calcPref(){
   }
 }
 function barRows(list,color,max,fmt,kind){
-  return list.map(x=>{const pf=kind==='p'&&PREF[x.n];return `<div class="br" data-det="${kind}" data-nm="${esc(x.n)}"><div class="nm">${esc(x.n)}${pf?`<span class="pref">${pf.d} ${pf.t}</span>`:''}<small>${fmt(x)}</small></div>
+  return list.map(x=>{const pf=kind==='p'&&PREF[x.n];return `<div class="br" data-det="${kind}" data-nm="${esc(x.n)}"><div class="nm">${esc(x.n)}<small>${fmt(x)}</small></div>
     <div class="trk"><i style="width:${Math.max(3,Math.round(x.c/max*100))}%;background:${color}"></i></div><div class="ct">${x.c}<span>번</span></div></div>`}).join('');
 }
 function recHTML(){
