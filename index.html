@@ -270,7 +270,7 @@ function calHTML(){
     <div class="legend"><span><i class="dot d-court"></i>코트 예약</span><span><i class="dot d-game"></i>경기</span><span><i class="dot d-open"></i>예약 오픈일</span></div>
   </div>
   <div class="card"><h2>${kor(sd)}</h2>${opens}${day.map(itemRow).join('')}${!opens&&!day.length?'<div class="empty">일정이 없어요</div>':''}
-    ${day.length?'<div class="note">일정을 누르면 고치거나 지울 수 있어요.</div>':''}</div>
+    </div>
   <button class="big" data-add>＋ 이 날에 일정 넣기</button><div style="height:10px"></div><button class="big ghost" data-import>📥 카카오·구글 달력 가져오기</button>`;
 }
 
