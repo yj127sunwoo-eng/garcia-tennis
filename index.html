@@ -193,6 +193,8 @@ const DOW=['일','월','화','수','목','금','토'];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const kor=d=>(d.getMonth()+1)+'월 '+d.getDate()+'일('+DOW[d.getDay()]+')';
 function hm(d){const h=d.getHours();if(h===0&&!d.getMinutes())return '0시(전날 밤 12시)';return (h<12?'오전 ':'오후 ')+((h%12)||12)+'시'+(d.getMinutes()?' '+d.getMinutes()+'분':'')}
+// 지난 날짜의 코트 예약은 보이지 않게 (지우지는 않음)
+const shown=e=>!(e.kind==='court'&&e.date<ymd(new Date()));
 const hasScore=e=>e.kind==='game'&&e.me!==''&&e.me!=null&&e.op!==''&&e.op!=null;
 const resOf=e=>+e.me>+e.op?'w':+e.me<+e.op?'l':'d';
 const RW={w:'승',l:'패',d:'무'};
@@ -227,13 +229,13 @@ function calHTML(){
   for(let i=0;i<first;i++)g+='<div class="day out"></div>';
   for(let d=1;d<=n;d++){
     const dt=new Date(y,m,d),k=ymd(dt),w=dt.getDay();
-    let dots=items.filter(e=>e.date===k).map(e=>`<i class="dot d-${e.kind}"></i>`).join('');
-    if(COURTS.some(c=>opensOn(c,dt)))dots+='<i class="dot d-open"></i>';
+    let dots=items.filter(e=>e.date===k&&shown(e)).map(e=>`<i class="dot d-${e.kind}"></i>`).join('');
+    if(k>=ymd(today)&&COURTS.some(c=>opensOn(c,dt)))dots+='<i class="dot d-open"></i>';
     g+=`<button class="day ${k===ymd(today)?'today':''} ${k===sel?'sel':''} ${w===0?'sun':w===6?'sat':''}" data-day="${k}">${d}<div class="dots">${dots}</div></button>`;
   }
   const sd=new Date(sel+'T00:00:00');
-  const opens=COURTS.filter(c=>opensOn(c,sd)).map(c=>`<div class="ev"><div class="tx"><span class="tag t-open">예약 오픈</span><b>${esc(c.n)}</b><small>${hm(new Date(2000,0,1,c.h))}에 예약이 열려요</small></div></div>`).join('');
-  const day=items.filter(e=>e.date===sel).sort((a,b)=>(a.t1||'').localeCompare(b.t1||''));
+  const opens=(sel<ymd(today)?[]:COURTS.filter(c=>opensOn(c,sd))).map(c=>`<div class="ev"><div class="tx"><span class="tag t-open">예약 오픈</span><b>${esc(c.n)}</b><small>${hm(new Date(2000,0,1,c.h))}에 예약이 열려요</small></div></div>`).join('');
+  const day=items.filter(e=>e.date===sel&&shown(e)).sort((a,b)=>(a.t1||'').localeCompare(b.t1||''));
   return `<div class="card">
     <div class="mhead"><button data-mv="-1">‹</button><span class="t">${y}년 ${m+1}월</span><button data-mv="1">›</button></div>
     <div class="grid">${g}</div>
@@ -273,7 +275,7 @@ function recHTML(){
   const people=Object.values(P).sort((a,b)=>(b.with+b.vs+b.tog)-(a.with+a.vs+a.tog)||b.last.localeCompare(a.last));
   // 코트별 (지난 날짜, 같은 날 같은 코트는 한 번)
   const C={};const seen=new Set();
-  items.filter(e=>e.date<=td&&e.place).forEach(e=>{const pl=courtBase(e.place);const k=e.date+'|'+pl;if(seen.has(k))return;seen.add(k);const c=C[pl]||(C[pl]={n:pl,cnt:0,last:''});c.cnt++;if(e.date>c.last)c.last=e.date});
+  items.filter(e=>e.date<=td&&e.place&&shown(e)).forEach(e=>{const pl=courtBase(e.place);const k=e.date+'|'+pl;if(seen.has(k))return;seen.add(k);const c=C[pl]||(C[pl]={n:pl,cnt:0,last:''});c.cnt++;if(e.date>c.last)c.last=e.date});
   const courts=Object.values(C).sort((a,b)=>b.cnt-a.cnt);
   const md=s=>{const [,m,dd]=s.split('-');return +m+'/'+ +dd};
   const yr=td.slice(0,4),mo=td.slice(0,7);
