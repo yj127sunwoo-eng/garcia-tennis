@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>테니스 AI 관제센터</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3fb;--panel:#fff;--panel2:#fff;--line:#dbe3f1;--ink:#0f1d3a;--sub:#5a6888;--pur:#1d4fa3;
+--court:#1d4fa3;--deep:#0f2d5c;--ball:#d4e83a;
+--run:#2f6fc4;--ok:#1f8a4c;--wait:#c27400;--err:#c23b4a;--idle:#8a96ad}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Noto Sans KR",system-ui,sans-serif;min-height:100vh}
+.num{font-family:"Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;background:var(--deep);color:#fff}
+.logo{width:46px;height:46px;border-radius:50%;background:var(--ball);position:relative;flex:none;box-shadow:0 0 18px rgba(212,232,58,.35)}
+.logo:before,.logo:after{content:"";position:absolute;top:4px;bottom:4px;width:22px;border:3px solid #fff;border-radius:50%}
+.logo:before{left:-12px;border-left:0;border-top:0;border-bottom:0}.logo:after{right:-12px;border-right:0;border-top:0;border-bottom:0}
+.logo{overflow:hidden}
+.tt small{display:block;color:#c9d6f5;font-size:13px}
+.tt b{font-size:24px;letter-spacing:-.5px}
+.tt i{font-style:normal;color:var(--ball);font-size:12px;letter-spacing:3px;margin-left:10px;font-weight:700}
+.clock{margin-left:auto;font-size:32px;letter-spacing:1px;color:#fff}
+.conn{display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 12px;background:rgba(255,255,255,.06)}
+.conn .d{width:10px;height:10px;border-radius:50%;background:var(--ball);box-shadow:0 0 8px var(--ball)}
+.conn small{display:block;color:#c9d6f5;font-size:12px}
+.mode{display:flex;border:1px solid rgba(255,255,255,.25);border-radius:12px;overflow:hidden}
+.mode span{padding:9px 14px;font-weight:700;color:#c9d6f5}.mode span.on{background:var(--ball);color:var(--deep)}
+main{display:grid;grid-template-columns:330px 1fr 330px;gap:14px;padding:14px 20px}
+.col{display:flex;flex-direction:column;gap:14px}
+.pn{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 3px rgba(15,45,92,.05);padding:14px 16px;position:relative}
+.pn h3{font-size:17px;display:flex;align-items:baseline;gap:8px;margin-bottom:10px;padding-left:10px;border-left:3px solid var(--pur)}
+.pn h3 em{font-style:normal;font-size:11px;letter-spacing:2px;color:#8a96ad}
+.pn h3 .r{margin-left:auto;font-size:12px;color:var(--sub);font-weight:500}
+.chip{font-size:12px;font-weight:700;border-radius:20px;padding:1px 9px;border:1px solid currentColor;white-space:nowrap}
+.c-run{color:var(--run)}.c-ok{color:var(--ok)}.c-wait{color:var(--wait)}.c-err{color:var(--err)}.c-idle{color:var(--idle)}
+/* 세트 스코어 */
+.set{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line)}
+.set:first-of-type{border-top:0}
+.set .n{font-weight:800}.set .p{color:var(--sub);font-size:13px}
+.games{grid-column:1/-1;display:flex;gap:3px;margin-top:4px}
+.games i{flex:1;height:8px;border-radius:2px;background:#e4eaf4}
+.games i.ok{background:var(--ok)}.games i.run{background:var(--run)}.games i.wait{background:var(--wait)}
+/* 예약 오픈 */
+.op{display:grid;grid-template-columns:1fr auto;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.op:first-of-type{border-top:0}
+.op b{font-size:15px}.op small{display:block;color:var(--sub);font-size:12px}
+.op .left{font-size:22px;font-weight:700;color:var(--court)}.op.soon .left{color:var(--err)}
+/* 코트 */
+.courtwrap{display:flex;flex-direction:column}
+.court{position:relative;flex:1;min-height:520px;border-radius:20px;background:linear-gradient(160deg,var(--court),var(--deep));border:1px solid var(--line);overflow:hidden}
+.court svg{position:absolute;inset:0;width:100%;height:100%}
+.ag{position:absolute;transform:translate(-50%,-32px);text-align:center;width:170px;z-index:2}
+.av{width:64px;height:64px;margin:0 auto;border-radius:50%;background:#fff;border:3px solid var(--idle);display:flex;align-items:center;justify-content:center;font-size:30px;position:relative;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.ag.run .av{border-color:var(--run);box-shadow:0 0 0 6px rgba(212,232,58,.35),0 0 22px rgba(212,232,58,.6);animation:pulse 1.8s infinite}
+.ag.ok .av{border-color:var(--ok)}.ag.wait .av{border-color:var(--wait)}
+@keyframes pulse{50%{box-shadow:0 0 0 12px rgba(212,232,58,0),0 0 22px rgba(212,232,58,.6)}}
+.ag .lab{display:inline-block;margin-top:6px;background:#fff;color:var(--ink);box-shadow:0 3px 10px rgba(15,45,92,.35);border:1px solid var(--line);border-radius:10px;padding:4px 10px 6px}
+.ag .nm{font-weight:900;font-size:15px}
+.ag .id{font-size:11px;color:var(--sub)}
+.ag .st{display:inline-block;margin-top:4px;background:#fff;font-size:12px;font-weight:700;border-radius:20px;padding:1px 10px;border:1px solid currentColor}
+.ag .tk{font-size:11px;color:var(--ink);margin-top:3px}
+.ball{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--ball);box-shadow:0 0 10px var(--ball);left:50%;top:50%;offset-path:path("M 0 0");}
+.center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.center b{display:block;font-size:20px;letter-spacing:-.3px;text-shadow:0 2px 6px #000}
+.center small{font-size:10px;letter-spacing:3px;color:var(--ball)}
+.legend{display:flex;gap:14px;justify-content:flex-end;padding:8px 4px 0;font-size:13px;color:var(--sub);font-weight:700}
+.legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:currentColor}
+/* 에이전트 목록 */
+.al{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);align-items:center}
+.al:first-of-type{border-top:0}
+.al .dt{width:10px;height:10px;border-radius:50%;background:currentColor}
+.al b{font-size:15px}.al code{font-size:11px;color:var(--sub);margin-left:4px}
+.al p{grid-column:2/-1;color:var(--sub);font-size:12.5px}
+.empty{color:var(--sub);font-size:14px;padding:4px 0}
+.appr{border:1px solid var(--wait);border-radius:10px;padding:10px;background:rgba(242,169,59,.07)}
+.appr b{color:var(--wait)}.appr p{font-size:13px;color:var(--ink);margin-top:3px}
+.appr .bt{display:flex;gap:6px;margin-top:8px}.appr .bt span{flex:1;text-align:center;border-radius:8px;padding:6px;font-weight:800;font-size:13px}
+.y{background:var(--court);color:#fff}.no{border:1px solid var(--line);color:var(--sub)}
+/* 아래 */
+.bottom{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px;padding:0 20px 20px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{color:var(--sub);font-weight:600;text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:7px 4px;border-bottom:1px solid var(--line)}
+td .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 6px;text-align:center}
+.kpi b{display:block;font-size:30px;line-height:1.1}.kpi span{font-size:12px;color:var(--sub)}
+.mini{margin-top:10px}
+.mb{display:grid;grid-template-columns:4.5em 1fr 2.6em;gap:8px;align-items:center;padding:3px 0;font-size:13.5px}
+.mb i{display:block;height:12px;border-radius:0 3px 3px 0;background:var(--court)}
+.mb .v{text-align:right;font-weight:700}
+.demo{position:absolute;right:12px;top:12px;font-size:11px;color:var(--deep);background:var(--ball);border:0;border-radius:6px;padding:0 6px}
+@media (max-width:1100px){
+  header{flex-wrap:wrap}.clock{font-size:22px;margin-left:0}
+  main{grid-template-columns:1fr}.courtwrap{order:-1}.court{min-height:560px}
+  .bottom{grid-template-columns:1fr}
+}
+@media (max-width:480px){
+  .tt b{font-size:20px}.tt i{display:none}
+  .ag{width:110px}.av{width:52px;height:52px;font-size:24px}.ag .nm{font-size:13px}.ag .tk{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"></div>
+  <div class="tt"><small>삼환테니스회 · 가르시아 테니스</small><b>테니스 AI 관제센터</b><i>TENNIS AGENT CONTROL</i></div>
+  <div class="clock num" id="clock">2026.12.02 21:39:08</div>
+  <div class="conn"><i class="d" id="cdot"></i><div><b style="font-size:14px" id="ctitle">연결 중…</b><small id="csub">관제 신호를 찾는 중</small></div></div>
+  <div class="mode"><span id="mLive">실시간</span><span id="mDemo" class="on">데모</span></div>
+</header>
+
+<main>
+  <div class="col">
+    <div class="pn"><h3>세트 스코어 <em>PROJECTS</em><span class="r">앱별 진행</span></h3>
+      <div class="set"><span class="n">🎾 삼테기 (클럽 경기기록)</span><span class="chip c-ok">운영 중</span><span class="p">v77 · 회원 23명 · 기록자 표시까지</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="run"></i></div></div>
+      <div class="set"><span class="n">🟢 가르시아 테니스 (개인)</span><span class="chip c-run">개발 중</span><span class="p">달력 · 예약 시계 · 막대그래프</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="run"></i><i></i><i></i></div></div>
+      <div class="set"><span class="n">⏰ 예약 오픈 알림</span><span class="chip c-wait">확인 필요</span><span class="p">구글 캘린더 5곳 · 목동 기준일 미정</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="wait"></i><i></i></div></div>
+      <div class="set"><span class="n">🏟️ 명테기 (명동테니스회)</span><span class="chip c-idle">보류</span><span class="p">공개 전환 · 규칙 추가 남음</span><div class="games"><i class="ok"></i><i class="ok"></i><i></i><i></i><i></i></div></div>
+    </div>
+    <div class="pn"><h3>다음 예약 오픈 <em>BOOKING</em></h3><div id="opens"></div></div>
+  </div>
+
+  <div class="courtwrap">
+    <div class="court" id="court">
+      <svg viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true">
+        <rect x="90" y="55" width="820" height="510" rx="4" fill="#2a63c4" opacity=".55"/>
+        <g stroke="#fff" stroke-width="3" fill="none" opacity=".9">
+          <rect x="90" y="55" width="820" height="510"/>
+          <line x1="90" y1="112" x2="910" y2="112"/><line x1="90" y1="508" x2="910" y2="508"/>
+          <line x1="290" y1="112" x2="290" y2="508"/><line x1="710" y1="112" x2="710" y2="508"/>
+          <line x1="290" y1="310" x2="710" y2="310"/>
+          <line x1="90" y1="310" x2="104" y2="310"/><line x1="896" y1="310" x2="910" y2="310"/>
+        </g>
+        <line x1="500" y1="38" x2="500" y2="582" stroke="#f4f4f0" stroke-width="6" stroke-dasharray="2 5"/>
+        <rect x="492" y="30" width="16" height="12" rx="2" fill="#cfd9e2"/><rect x="492" y="578" width="16" height="12" rx="2" fill="#cfd9e2"/>
+        <path id="rally" d="M 200 190 Q 500 120 800 190 Q 500 300 200 430 Q 500 520 800 430" fill="none" stroke="var(--ball)" stroke-width="2" stroke-dasharray="4 8" opacity=".35"/>
+        <circle r="8" fill="var(--ball)"><animateMotion dur="6s" repeatCount="indefinite"><mpath href="#rally"/></animateMotion></circle>
+      </svg>
+      <div id="agents"></div>
+      <span class="demo" id="demoTag">데모 데이터</span>
+    </div>
+    <div class="legend"><span class="c-run">진행 중</span><span class="c-ok">완료</span><span class="c-wait">승인 대기</span><span class="c-err">오류</span><span class="c-idle">대기</span></div>
+  </div>
+
+  <div class="col">
+    <div class="pn"><h3>선수 상태 <em>AGENTS</em></h3><div id="alist"></div></div>
+    <div class="pn"><h3>승인 대기 <em>APPROVALS</em></h3>
+      <div id="appr"></div>
+    </div>
+    <div class="pn"><h3>경고 <em>ALERTS</em></h3><div class="empty">확인된 오류가 없습니다.</div></div>
+  </div>
+</main>
+
+<div class="bottom">
+  <div class="pn"><h3>최근 랠리 기록 <em>RUN HISTORY</em></h3>
+    <table><thead><tr><th>선수</th><th>작업</th><th>시각</th><th>결과</th></tr></thead><tbody id="runs"></tbody></table>
+  </div>
+  <div class="pn"><h3>클럽 전광판 <em>SAMTEGI</em><span class="r">이번 달</span></h3><div id="club"></div></div>
+  <div class="pn"><h3>가르시아 기록 <em>MY TENNIS</em><span class="r">올해</span></h3><div id="mine"></div></div>
+</div>
+
+<script>
+const KEY='AIzaSyD7PvURX0UsnvUD6sLomP568HShphiFSFE',BASE='https://firestore.googleapis.com/v1/projects/samhwan-tennis/databases/(default)/documents/clubs/samhwan5500/matches';
+const AGENTS=[
+ {k:'head_coach',e:'🧢',nm:'총괄 감독 AI',id:'head-coach',x:50,y:50,desc:'가르시아 요청을 받아 선수들에게 나눠 줌'},
+ {k:'booking_manager',e:'⏰',nm:'예약 매니저 AI',id:'booking-manager',x:22,y:24,desc:'예약 오픈 시간표·알림 관리 (대신 예약은 안 함)'},
+ {k:'scorekeeper',e:'📝',nm:'기록원 AI',id:'scorekeeper',x:78,y:24,desc:'삼테기 경기 기록 점검·이름 정리 (읽기만)'},
+ {k:'match_analyst',e:'📊',nm:'전력분석 AI',id:'match-analyst',x:22,y:78,desc:'순위·보정승률·파트너 궁합, 단톡 순위표 이미지'},
+ {k:'app_developer',e:'🛠️',nm:'코트 관리 AI',id:'app-developer',x:78,y:78,desc:'삼테기·가르시아 테니스 화면 수정 (미리보기 먼저)'},
+ {k:'qa_umpire',e:'⚖️',nm:'심판 AI',id:'qa-umpire',x:50,y:13,desc:'휴대폰별 시험·보안 점검 (고치지 않음)'},
+];
+const DEMO={agents:{head_coach:{st:'run',t:'가르시아 요청 처리',at:'21:36:30'},booking_manager:{st:'ok',t:'12/10 남부도로 알림 확인',at:'20:05:02'},app_developer:{st:'wait',t:'막대그래프 미리보기 확인 대기',at:'21:20:12'},qa_umpire:{st:'ok',t:'휴대폰 5종 입장 흐름 시험',at:'21:28:44'}},
+ log:[{a:'head_coach',st:'run',t:'가르시아 요청 처리',at:'21:36:30'},{a:'app_developer',st:'wait',t:'막대그래프 미리보기',at:'21:20:12'},{a:'qa_umpire',st:'ok',t:'휴대폰 5종 입장 흐름 시험',at:'21:28:44'},{a:'booking_manager',st:'ok',t:'예약 오픈 알림 5곳 등록',at:'20:05:02'}]};
+const ST={run:['진행 중','c-run'],ok:['완료','c-ok'],wait:['승인 대기','c-wait'],err:['오류','c-err'],idle:['대기','c-idle']};
+const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const hm=at=>String(at||'').slice(-8);
+function draw(data,live){
+  const A=data.agents||{},now=Date.now();
+  const stOf=k=>{const a=A[k];if(!a)return 'idle';
+    if(live&&(a.st==='run'||a.st==='wait')&&a.at&&now-new Date(a.at.replace(' ','T')+'+09:00')>2*36e5)return 'idle';return a.st in ST?a.st:'idle'};
+  document.getElementById('agents').innerHTML=AGENTS.map(a=>{const st=stOf(a.k),r=A[a.k];return `<div class="ag ${st}" style="left:${a.x}%;top:${a.y}%">
+   <div class="av">${a.e}</div><div class="lab"><div class="nm">${a.nm}</div><div class="id">${a.id}</div>
+   <div class="st ${ST[st][1]}">${ST[st][0]}</div>${r&&r.t?`<div class="tk">「${esc(r.t)}」 · ${hm(r.at).slice(0,5)}</div>`:''}</div></div>`}).join('');
+  document.getElementById('alist').innerHTML=AGENTS.map(a=>{const st=stOf(a.k),r=A[a.k];return `<div class="al ${ST[st][1]}"><i class="dt"></i><div><b style="color:var(--ink)">${a.e} ${a.nm}</b><code>${a.id}</code></div><span class="chip ${ST[st][1]}">${ST[st][0]}</span><p>${r?`최근: ${esc(r.t)} · ${hm(r.at)}`:(live?'아직 출동 기록이 없어요':a.desc)}</p></div>`}).join('');
+  const nm=k=>(AGENTS.find(a=>a.k===k)||{nm:k}).nm,log=data.log||[];
+  document.getElementById('runs').innerHTML=log.length?log.slice(0,8).map(r=>{const st=r.st in ST?r.st:'idle';return `<tr><td class="${ST[st][1]}"><i class="dt"></i><span style="color:var(--ink)">${esc(nm(r.a))}</span></td><td>${esc(r.t)}</td><td class="num">${esc(hm(r.at))}</td><td class="${ST[st][1]}" style="font-weight:700">${ST[st][0]}</td></tr>`}).join(''):'<tr><td colspan="4" style="color:var(--sub)">아직 기록이 없어요. 다음 작업부터 여기에 쌓여요.</td></tr>';
+  const waits=AGENTS.filter(a=>stOf(a.k)==='wait');
+  document.getElementById('appr').innerHTML=waits.length?waits.map(a=>`<div class="appr" style="margin-bottom:6px"><b>🙋 ${a.nm} · 확인 요청</b><p>「${esc(A[a.k].t)}」 — Claude 앱에서 답해 주세요.</p></div>`).join(''):'<div class="empty">기다리는 확인 요청이 없어요.</div>';
+  document.getElementById('mLive').classList.toggle('on',live);document.getElementById('mDemo').classList.toggle('on',!live);
+  document.getElementById('demoTag').style.display=live?'none':'';
+}
+function fv(v){if(!v)return null;if('stringValue'in v)return v.stringValue;if('integerValue'in v)return +v.integerValue;if('mapValue'in v){const o={};for(const[k,x]of Object.entries(v.mapValue.fields||{}))o[k]=fv(x);return o}if('arrayValue'in v)return (v.arrayValue.values||[]).map(fv);return null}
+function conn(ok,sub){document.getElementById('ctitle').textContent=ok?'관제 서버 연결됨':'관제 서버 연결 안 됨';document.getElementById('csub').textContent=sub;
+  document.getElementById('cdot').style.background=ok?'var(--ball)':'var(--idle)'}
+async function pull(){
+  try{const r=await fetch(`${BASE}/_control?key=${KEY}`,{cache:'no-store'});
+    if(r.status===404){draw({},true);conn(true,'아직 받은 신호 없음');return}
+    if(!r.ok)throw 0;const f=(await r.json()).fields||{};
+    draw({agents:fv(f.agents)||{},log:fv(f.log)||[]},true);conn(true,`마지막 신호 ${hm(fv(f.beat))} · 누적 ${fv(f.n)||0}건`);
+  }catch(e){draw(DEMO,false);conn(false,'연결 안 됨 · 데모 데이터로 보여 줘요')}
+}
+// 클럽 전광판: 삼테기 실제 기록 (읽기만)
+async function club(){
+  const el=document.getElementById('club');
+  try{let docs=[],tok='';do{const r=await fetch(`${BASE}?key=${KEY}&pageSize=300${tok?'&pageToken='+tok:''}`);if(!r.ok)throw 0;const j=await r.json();docs=docs.concat(j.documents||[]);tok=j.nextPageToken||''}while(tok);
+    const d=new Date(),mo=d.getFullYear()+'-'+pad(d.getMonth()+1);
+    const ms=docs.map(x=>{const o={};for(const[k,v]of Object.entries(x.fields||{}))o[k]=fv(v);return o}).filter(m=>/^\d{4}-\d{2}-\d{2}$/.test(m.date||'')&&m.date.startsWith(mo));
+    const cnt={};ms.forEach(m=>[...(m.a||[]),...(m.b||[])].forEach(n=>cnt[n]=(cnt[n]||0)+1));
+    const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3),by=new Set(ms.map(m=>m.by).filter(Boolean));
+    el.innerHTML=`<div class="kpi"><div><b class="num">${ms.length}</b><span>경기</span></div><div><b class="num">${Object.keys(cnt).length}</b><span>참여 회원</span></div><div><b class="num">${by.size}</b><span>기록자</span></div></div>
+     <div class="mini"><div style="font-size:12px;color:var(--sub);margin-bottom:2px">최다 출전</div>${top.map(([n,c])=>`<div class="mb"><span>${esc(n)}</span><i style="width:${Math.round(c/top[0][1]*100)}%"></i><span class="v num">${c}</span></div>`).join('')||'<div class="empty">이번 달 기록이 아직 없어요</div>'}</div>`;
+  }catch(e){el.innerHTML='<div class="empty">클럽 기록을 불러오지 못했어요.</div>'}
+}
+// 가르시아 기록: 이 휴대폰의 가르시아 테니스 기록
+function mine(){
+  const el=document.getElementById('mine');let it=[];try{it=JSON.parse(localStorage.getItem('my_items'))||[]}catch(e){}
+  if(!it.length){el.innerHTML='<div class="empty">가르시아 테니스 앱을 쓰는 휴대폰에서 열면 여기에 나와요.</div>';return}
+  const d=new Date(),yr=String(d.getFullYear()),td=yr+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const g=it.filter(e=>e.kind==='game'&&e.date<=td&&e.date.startsWith(yr));
+  const base=p=>String(p||'').replace(/[\s(（\[].*$/,'').replace(/[0-9A-Za-z.,·\-_#번면]+$/,'')||String(p||'');
+  const C={};g.forEach(e=>{if(e.place){const b=base(e.place);C[b]=(C[b]||0)+1}});
+  const top=Object.entries(C).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  el.innerHTML=`<div class="kpi"><div><b class="num">${g.length}</b><span>올해 친 횟수</span></div><div><b class="num">${Object.keys(C).length}</b><span>코트</span></div><div><b class="num">${it.filter(e=>e.date>td).length}</b><span>다가올 일정</span></div></div>
+   <div class="mini">${top.map(([n,c])=>`<div class="mb"><span>${esc(n)}</span><i style="width:${Math.round(c/top[0][1]*100)}%;background:#1f8a4c"></i><span class="v num">${c}</span></div>`).join('')}</div>`;
+}
+// 예약 오픈 (가르시아가 알려 준 규칙)
+const COURTS=[{n:'보라매·동작',r:'매일 오전 9시',k:'d',h:9},{n:'남부도로',r:'매월 10·25일 0시',k:'m',d:[10,25],h:0},{n:'대림운동장',r:'매월 15일 10시',k:'m',d:[15],h:10},{n:'양평누리',r:'매월 25일 11시',k:'m',d:[25],h:11},{n:'한강공원',r:'매월 1일 0시',k:'m',d:[1],h:0}];
+function next(c,now){if(c.k==='d'){let t=new Date(now.getFullYear(),now.getMonth(),now.getDate(),c.h);if(t<=now)t.setDate(t.getDate()+1);return t}
+ for(let i=0;i<3;i++)for(const d of c.d){const t=new Date(now.getFullYear(),now.getMonth()+i,d,c.h);if(t>now)return t}}
+function left(ms){const s=ms/1000|0,d=s/86400|0,h=s%86400/3600|0,m=s%3600/60|0;return d?`${d}일 ${h}시간`:h?`${h}시간 ${m}분`:`${m}분 ${pad(s%60)}초`}
+function tick(){const now=new Date();
+ document.getElementById('clock').textContent=`${now.getFullYear()}.${pad(now.getMonth()+1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+ document.getElementById('opens').innerHTML=COURTS.map(c=>({c,t:next(c,now)})).sort((a,b)=>a.t-b.t).map(({c,t})=>`<div class="op ${t-now<36e5?'soon':''}"><div><b>${c.n}</b><small>${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시 · ${c.r}</small></div><span class="left num">${left(t-now)}</span></div>`).join('');}
+draw(DEMO,false);tick();setInterval(tick,1000);pull();setInterval(pull,5000);club();setInterval(club,60000);mine();
+</script>
+
+</body>
+</html>
