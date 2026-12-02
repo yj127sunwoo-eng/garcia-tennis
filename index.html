@@ -100,7 +100,7 @@ h2 .pn{font-size:14px;font-weight:700;color:var(--sub);background:var(--bg);bord
 .drow:first-child{border-top:0}
 .drow .dd{min-width:92px;font-weight:900;font-size:18px}.drow .dd small{display:block;font-weight:500;font-size:14px;color:var(--sub)}
 .drow .di{flex:1}.drow .di b{font-size:18px}.drow .di small{display:block;color:var(--sub);font-size:15px}
-.ddel{flex:none;border:1px solid #f0c8cd;background:#fff6f7;color:var(--lose);border-radius:10px;padding:8px 10px;font-weight:800;font-size:15px}
+.ddel{flex:none;border:1px solid #f0c8cd;background:#fff6f7;color:var(--lose);border-radius:8px;padding:4px 7px;font-weight:700;font-size:12px}
 /* 입력 창 */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
 .sheet.on{display:flex}
@@ -471,7 +471,7 @@ function openDet(kind,name){
   document.getElementById('detL').innerHTML=ev.map(e=>{const d=new Date(e.date+'T00:00:00');
     const who=[e.partner,e.op1,e.op2].filter(Boolean).concat(peopleOf(e)).filter(n=>n!==name);
     return `<div class="drow" data-goto="${e.date}"><div class="dd">${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})<small>${d.getFullYear()}${e.t1?' · '+esc(e.t1):''}</small></div>
-      <div class="di"><b>${kind==='p'?esc(courtBase(e.place)||'코트 없음'):(who.length?who.map(esc).join('·'):'-')}</b>${kind==='p'&&who.length?`<small>${who.map(esc).join('·')}</small>`:''}</div><button class="ddel" data-delid="${e.id}">🗑 지우기</button></div>`}).join('');
+      <div class="di"><b>${kind==='p'?esc(courtBase(e.place)||'코트 없음'):(who.length?who.map(esc).join('·'):'-')}</b>${kind==='p'&&who.length?`<small>${who.map(esc).join('·')}</small>`:''}</div><button class="ddel" data-delid="${e.id}">지우기</button></div>`}).join('');
   if(kind==='p'&&g.tog&&!g.with&&!g.vs)document.getElementById('detL').insertAdjacentHTML('beforeend',`<button class="more" data-hide="${esc(name)}" style="color:var(--lose);margin-top:14px">🚫 "${esc(name)}"은(는) 이름이 아니에요 · 친구 목록에서 빼기</button>`);
   document.getElementById('det').classList.add('on');document.querySelector('#det .dbox').scrollTop=0;
 }
