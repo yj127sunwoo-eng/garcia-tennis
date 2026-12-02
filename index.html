@@ -129,8 +129,7 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
     <div class="slot"><span>상대 1</span><input name="op1" placeholder="이름"></div>
     <div class="slot"><span>상대 2</span><input name="op2" placeholder="이름"></div>
     <div class="chips" id="peopleChips"></div>
-    <label>점수 (우리 : 상대) <small>— 경기 끝나고 넣어도 돼요</small></label>
-    <div class="score"><input name="me" type="number" inputmode="numeric" min="0" max="99"><b style="font-size:28px">:</b><input name="op" type="number" inputmode="numeric" min="0" max="99"></div>
+    <div class="score hide"><input name="me" type="number" inputmode="numeric" min="0" max="99"><b style="font-size:28px">:</b><input name="op" type="number" inputmode="numeric" min="0" max="99"></div>
   </div>
   <label>메모</label><input name="memo" placeholder="예: 3번 코트, 4명">
   <div class="btns"><button type="button" class="big ghost" data-close>닫기</button><button class="big">저장</button></div>
@@ -217,7 +216,7 @@ function itemRow(e){
   const time=e.t1?esc(e.t1)+(e.t2?'~'+esc(e.t2):''):'';
   if(e.kind==='court')return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-court">코트 예약</span><b>${esc(e.place||'코트')}</b><small>${time} ${esc(e.memo||'')}</small></div></div>`;
   const who=[e.partner?'파트너 '+esc(e.partner):'',[e.op1,e.op2].filter(Boolean).map(esc).join('·')].filter(Boolean).join(' / 상대 ');
-  const right=hasScore(e)?`<span class="sc">${e.me}:${e.op}</span><span class="res r-${resOf(e)}">${RW[resOf(e)]}</span>`:`<button class="sbtn" data-edit="${e.id}">점수 넣기</button>`;
+  const right='';
   return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-game">경기</span><b>${esc(e.place||'')}</b> <small>${time}</small><div class="who">${who||(peopleOf(e).length?'함께 '+peopleOf(e).map(esc).join('·'):'')||(e.memo?'':'<span style="color:var(--sub)">함께한 사람 미입력</span>')}</div>${e.memo?`<small>${esc(e.memo)}</small>`:''}</div><div>${right}</div></div>`;
 }
 
@@ -277,11 +276,11 @@ function recHTML(){
   items.filter(e=>e.date<=td&&e.place).forEach(e=>{const pl=courtBase(e.place);const k=e.date+'|'+pl;if(seen.has(k))return;seen.add(k);const c=C[pl]||(C[pl]={n:pl,cnt:0,last:''});c.cnt++;if(e.date>c.last)c.last=e.date});
   const courts=Object.values(C).sort((a,b)=>b.cnt-a.cnt);
   const md=s=>{const [,m,dd]=s.split('-');return +m+'/'+ +dd};
-  return `<div class="card"><h2>🏆 내 경기 성적</h2>
-    <div class="stats"><div><b>${games.length}</b><span>경기</span></div><div><b style="color:var(--win)">${w}</b><span>승</span></div><div><b style="color:var(--lose)">${l}</b><span>패</span></div><div><b>${rate}%</b><span>승률</span></div></div>
-    <div class="note">${games.length-scored.length?`점수 없는 경기 ${games.length-scored.length}개는 승률에서 빠져요. `:''}무승부는 0.5승으로 계산해요.</div></div>
+  const yr=td.slice(0,4),mo=td.slice(0,7);
+  return `<div class="card"><h2>🎾 테니스 친 횟수</h2>
+    <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>${games.filter(e=>e.date.startsWith(mo)).length}</b><span>이번 달</span></div><div><b>${games.filter(e=>e.date.startsWith(yr)).length}</b><span>올해</span></div><div><b>${games.length}</b><span>전체</span></div></div></div>
   <div class="card"><h2>🤝 누구랑 몇 번</h2>
-    ${people.length?people.map(p=>`<div class="prow"><span class="n">${esc(p.n)}</span><span class="v"><b>${p.with+p.vs+p.tog}번</b>${p.with||p.vs?` (파트너 ${p.with} · 상대 ${p.vs})`:''}${p.wg?'<br>함께 승률 '+Math.round(p.ww/p.wg*100)+'%':''} · 최근 ${md(p.last)}</span></div>`).join(''):'<div class="empty">경기에 함께한 사람을 넣으면 여기에 나와요</div>'}</div>
+    ${people.length?people.map(p=>`<div class="prow"><span class="n">${esc(p.n)}</span><span class="v"><b>${p.with+p.vs+p.tog}번</b>${p.with||p.vs?` (파트너 ${p.with} · 상대 ${p.vs})`:''} · 최근 ${md(p.last)}</span></div>`).join(''):'<div class="empty">경기에 함께한 사람을 넣으면 여기에 나와요</div>'}</div>
   <div class="card"><h2>📍 어느 코트에서 몇 번</h2>
     ${courts.length?courts.map(c=>`<div class="prow"><span class="n">${esc(c.n)}</span><span class="v"><b>${c.cnt}번</b> · 최근 ${md(c.last)}</span></div>`).join(''):'<div class="empty">아직 기록이 없어요</div>'}</div>`;
 }
@@ -296,7 +295,7 @@ function setSlot(s){slot=s;['partner','op1','op2'].forEach(n=>f[n].classList.tog
 function chips(){
   const pc={};COURTS.forEach(c=>pc[c.n]=0);items.forEach(e=>{if(e.place)pc[e.place]=(pc[e.place]||0)+1});
   document.getElementById('placeChips').innerHTML=Object.keys(pc).sort((a,b)=>pc[b]-pc[a]).map(p=>`<button type="button" class="chip ${f.place.value===p?'on':''}" data-place="${esc(p)}">${esc(p)}</button>`).join('');
-  const cnt={};items.forEach(e=>[e.partner,e.op1,e.op2].forEach(n=>{if(n)cnt[n]=(cnt[n]||0)+1}));
+  const cnt={};items.forEach(e=>[e.partner,e.op1,e.op2,...peopleOf(e)].forEach(n=>{if(n)cnt[n]=(cnt[n]||0)+1}));
   const used=[f.partner.value,f.op1.value,f.op2.value];
   const names=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,24);
   document.getElementById('peopleChips').innerHTML=names.length?names.map(n=>`<button type="button" class="chip ${used.includes(n)?'on':''}" data-person="${esc(n)}">${esc(n)}</button>`).join(''):'<span class="note" style="margin:0">처음 한 번은 이름을 직접 쓰세요. 다음부터는 여기 버튼으로 나와요.</span>';
