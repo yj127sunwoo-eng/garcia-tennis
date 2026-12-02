@@ -76,6 +76,21 @@ nav button.on{color:var(--acc)}
 .prow .v{text-align:right;color:var(--sub);font-size:16px}
 .prow .v b{color:var(--ink);font-size:18px}
 .empty{color:var(--sub);text-align:center;padding:10px 0}
+.pers{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.per{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 2px;text-align:center}
+.per b{display:block;font-size:28px;line-height:1.2}
+.per span{font-size:15px;color:var(--sub);font-weight:700}
+.per.on{border-color:var(--deep);background:var(--deep);color:#fff}.per.on span{color:#cfe7d8}
+h2 .pn{font-size:14px;font-weight:700;color:var(--sub);background:var(--bg);border-radius:8px;padding:2px 8px;margin-left:4px;vertical-align:3px}
+.bars{display:flex;flex-direction:column;gap:4px}
+.br{display:grid;grid-template-columns:5.4em 1fr 3.3em;align-items:center;gap:8px;padding:5px 0}
+.br .nm{font-weight:800;font-size:18px;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.br .nm small{display:block;font-weight:500;font-size:13px;color:var(--sub)}
+.br .trk{height:24px;display:flex;align-items:center}
+.br .trk i{display:block;height:24px;border-radius:0 4px 4px 0}
+.br .ct{font-weight:900;font-size:22px;text-align:right;font-variant-numeric:tabular-nums}
+.br .ct span{font-size:14px;font-weight:700;color:var(--sub);margin-left:1px}
+.more{display:block;width:100%;margin-top:8px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px;font-weight:800;color:var(--acc)}
 /* 입력 창 */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
 .sheet.on{display:flex}
@@ -263,28 +278,36 @@ function clockHTML(){
   <div class="note">빨간 글씨는 1시간 안에 열리는 곳이에요. 열리기 5분 전에 미리 로그인해 두세요.</div></div>`;
 }
 
+let recPer=localStorage.getItem('my_per')||'all', showAllPpl=false;
+function barRows(list,color,max,fmt){
+  return list.map(x=>`<div class="br"><div class="nm">${esc(x.n)}<small>${fmt(x)}</small></div>
+    <div class="trk"><i style="width:${Math.max(3,Math.round(x.c/max*100))}%;background:${color}"></i></div><div class="ct">${x.c}<span>번</span></div></div>`).join('');
+}
 function recHTML(){
-  const td=ymd(today);
-  const games=items.filter(e=>e.kind==='game'&&e.date<=td);
-  const scored=games.filter(hasScore);
-  const w=scored.filter(e=>resOf(e)==='w').length,l=scored.filter(e=>resOf(e)==='l').length,d=scored.length-w-l;
-  const rate=scored.length?Math.round((w+d*.5)/scored.length*100):0;
-  // 사람별
-  const P={};const add=(n,role,e)=>{if(!n)return;const p=P[n]||(P[n]={n,with:0,vs:0,tog:0,ww:0,wg:0,last:''});p[role]++;if(e.date>p.last)p.last=e.date;if(role==='with'&&hasScore(e)){p.wg++;p.ww+=resOf(e)==='w'?1:resOf(e)==='d'?.5:0}};
-  games.forEach(e=>{add(e.partner,'with',e);add(e.op1,'vs',e);add(e.op2,'vs',e);peopleOf(e).forEach(n=>add(n,'tog',e))});
-  const people=Object.values(P).sort((a,b)=>(b.with+b.vs+b.tog)-(a.with+a.vs+a.tog)||b.last.localeCompare(a.last));
-  // 코트별 (지난 날짜, 같은 날 같은 코트는 한 번)
-  const C={};const seen=new Set();
-  items.filter(e=>e.date<=td&&e.place&&shown(e)).forEach(e=>{const pl=courtBase(e.place);const k=e.date+'|'+pl;if(seen.has(k))return;seen.add(k);const c=C[pl]||(C[pl]={n:pl,cnt:0,last:''});c.cnt++;if(e.date>c.last)c.last=e.date});
-  const courts=Object.values(C).sort((a,b)=>b.cnt-a.cnt);
+  const td=ymd(today),yr=td.slice(0,4),mo=td.slice(0,7);
+  const all=items.filter(e=>e.kind==='game'&&e.date<=td);
+  const inPer=e=>recPer==='all'||(recPer==='year'?e.date.startsWith(yr):e.date.startsWith(mo));
+  const games=all.filter(inPer);
   const md=s=>{const [,m,dd]=s.split('-');return +m+'/'+ +dd};
-  const yr=td.slice(0,4),mo=td.slice(0,7);
+  // 사람별
+  const P={};const add=(n,role,e)=>{if(!n)return;const p=P[n]||(P[n]={n,with:0,vs:0,tog:0,c:0,last:''});p[role]++;p.c++;if(e.date>p.last)p.last=e.date};
+  games.forEach(e=>{add(e.partner,'with',e);add(e.op1,'vs',e);add(e.op2,'vs',e);peopleOf(e).forEach(n=>add(n,'tog',e))});
+  const people=Object.values(P).sort((a,b)=>b.c-a.c||b.last.localeCompare(a.last));
+  // 코트별 (같은 날 같은 코트는 한 번)
+  const C={};const seen=new Set();
+  items.filter(e=>e.date<=td&&e.place&&shown(e)&&inPer(e)).forEach(e=>{const pl=courtBase(e.place);const k=e.date+'|'+pl;if(seen.has(k))return;seen.add(k);const c=C[pl]||(C[pl]={n:pl,c:0,last:''});c.c++;if(e.date>c.last)c.last=e.date});
+  const courts=Object.values(C).sort((a,b)=>b.c-a.c);
+  const perName={all:'전체',year:'올해',month:'이번 달'}[recPer];
+  const tile=(k,label,n)=>`<button class="per ${recPer===k?'on':''}" data-per="${k}"><b>${n}</b><span>${label}</span></button>`;
+  const TOP=10, pShow=showAllPpl?people:people.slice(0,TOP);
   return `<div class="card"><h2>🎾 테니스 친 횟수</h2>
-    <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>${games.filter(e=>e.date.startsWith(mo)).length}</b><span>이번 달</span></div><div><b>${games.filter(e=>e.date.startsWith(yr)).length}</b><span>올해</span></div><div><b>${games.length}</b><span>전체</span></div></div></div>
-  <div class="card"><h2>🤝 누구랑 몇 번</h2>
-    ${people.length?people.map(p=>`<div class="prow"><span class="n">${esc(p.n)}</span><span class="v"><b>${p.with+p.vs+p.tog}번</b>${p.with||p.vs?` (파트너 ${p.with} · 상대 ${p.vs})`:''} · 최근 ${md(p.last)}</span></div>`).join(''):'<div class="empty">경기에 함께한 사람을 넣으면 여기에 나와요</div>'}</div>
-  <div class="card"><h2>📍 어느 코트에서 몇 번</h2>
-    ${courts.length?courts.map(c=>`<div class="prow"><span class="n">${esc(c.n)}</span><span class="v"><b>${c.cnt}번</b> · 최근 ${md(c.last)}</span></div>`).join(''):'<div class="empty">아직 기록이 없어요</div>'}</div>`;
+    <div class="pers">${tile('month','이번 달',all.filter(e=>e.date.startsWith(mo)).length)}${tile('year','올해',all.filter(e=>e.date.startsWith(yr)).length)}${tile('all','전체',all.length)}</div>
+    <div class="note">칸을 누르면 아래 그래프가 그 기간으로 바뀌어요.</div></div>
+  <div class="card"><h2>🤝 누구랑 몇 번 <small class="pn">${perName}</small></h2>
+    ${people.length?`<div class="bars">${barRows(pShow,'#1f7a4d',people[0].c,x=>'최근 '+md(x.last))}</div>
+      ${people.length>TOP?`<button class="more" data-more>${showAllPpl?'접기 ▲':`${people.length}명 모두 보기 ▼`}</button>`:''}`:'<div class="empty">이 기간에 함께 친 사람이 없어요</div>'}</div>
+  <div class="card"><h2>📍 어느 코트에서 몇 번 <small class="pn">${perName}</small></h2>
+    ${courts.length?`<div class="bars">${barRows(courts,'#2f6fc4',courts[0].c,x=>'최근 '+md(x.last))}</div>`:'<div class="empty">이 기간에 간 코트가 없어요</div>'}</div>`;
 }
 
 // 입력 창
@@ -340,6 +363,8 @@ document.addEventListener('click',ev=>{
   else if(t.dataset.mv){view=new Date(view.getFullYear(),view.getMonth()+ +t.dataset.mv,1);render()}
   else if(t.dataset.day){sel=t.dataset.day;render()}
   else if(t.hasAttribute('data-add'))openSheet(null);
+  else if(t.dataset.per){recPer=t.dataset.per;localStorage.setItem('my_per',recPer);showAllPpl=false;render()}
+  else if(t.hasAttribute('data-more')){showAllPpl=!showAllPpl;render()}
   else if(t.hasAttribute('data-import'))document.getElementById('icsFile').click();
 });
 // 카카오 톡캘린더(iCal .ics 파일) 가져오기
