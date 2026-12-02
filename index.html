@@ -150,7 +150,7 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
   <input name="place" placeholder="코트 이름 (아래에서 눌러도 돼요)">
   <div class="chips" id="placeChips"></div>
   <div id="gameBox">
-    <label>함께한 사람 <small>(칸을 누르고 아래 이름을 누르세요)</small></label>
+    <label>테니스 친구 <small>(칸을 누르고 아래 이름을 누르세요)</small></label>
     <div class="slot"><span>파트너</span><input name="partner" placeholder="이름"></div>
     <div class="slot"><span>상대 1</span><input name="op1" placeholder="이름"></div>
     <div class="slot"><span>상대 2</span><input name="op2" placeholder="이름"></div>
@@ -247,7 +247,7 @@ function itemRow(e){
   if(e.kind==='court')return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-court">코트 예약</span><b>${esc(e.place||'코트')}</b><small>${time} ${esc(e.memo||'')}</small></div></div>`;
   const who=[e.partner?'파트너 '+esc(e.partner):'',[e.op1,e.op2].filter(Boolean).map(esc).join('·')].filter(Boolean).join(' / 상대 ');
   const right='';
-  return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-game">경기</span><b>${esc(e.place||'')}</b> <small>${time}</small><div class="who">${who||(peopleOf(e).length?'함께 '+peopleOf(e).map(esc).join('·'):'')||(e.memo?'':'<span style="color:var(--sub)">함께한 사람 미입력</span>')}</div>${e.memo?`<small>${esc(e.memo)}</small>`:''}</div><div>${right}</div></div>`;
+  return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-game">경기</span><b>${esc(e.place||'')}</b> <small>${time}</small><div class="who">${who||(peopleOf(e).length?peopleOf(e).map(esc).join('·'):'')||(e.memo?'':'<span style="color:var(--sub)">친구 미입력</span>')}</div>${e.memo?`<small>${esc(e.memo)}</small>`:''}</div><div>${right}</div></div>`;
 }
 
 function calHTML(){
@@ -319,7 +319,7 @@ function recHTML(){
     <div class="note">칸을 누르면 아래 그래프가 그 기간으로 바뀌어요.</div></div>
   <div class="card"><h2>🤝 테니스 친구 <small class="pn">${perName}</small></h2><div class="note" style="margin:-4px 0 6px">이름을 누르면 언제·어디서 쳤는지 나와요.</div>
     ${people.length?`<div class="bars">${barRows(pShow,'#1f7a4d',people[0].c,x=>'최근 '+md(x.last),'p')}</div>
-      ${people.length>TOP?`<button class="more" data-more>${showAllPpl?'접기 ▲':`${people.length}명 모두 보기 ▼`}</button>`:''}`:'<div class="empty">이 기간에 함께 친 사람이 없어요</div>'}
+      ${people.length>TOP?`<button class="more" data-more>${showAllPpl?'접기 ▲':`${people.length}명 모두 보기 ▼`}</button>`:''}`:'<div class="empty">이 기간에 테니스 친구 기록이 없어요</div>'}
     <button class="more" data-sendfr>📋 친구 이름 목록 보내기</button>${HIDE.size?`<button class="more" data-unhide style="color:var(--sub)">뺀 이름 ${HIDE.size}개 되살리기</button>`:''}</div>
   <div class="card"><h2>📍 어느 코트에서 몇 번 <small class="pn">${perName}</small></h2>
     ${courts.length?`<div class="bars">${barRows(courts,'#2f6fc4',courts[0].c,x=>'최근 '+md(x.last),'c')}</div>`:'<div class="empty">이 기간에 간 코트가 없어요</div>'}</div>`;
@@ -435,7 +435,7 @@ function openDet(kind,name){
   document.getElementById('detL').innerHTML=ev.map(e=>{const d=new Date(e.date+'T00:00:00');
     const who=[e.partner,e.op1,e.op2].filter(Boolean).concat(peopleOf(e)).filter(n=>n!==name);
     return `<div class="drow" data-goto="${e.date}"><div class="dd">${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})<small>${d.getFullYear()}${e.t1?' · '+esc(e.t1):''}</small></div>
-      <div class="di"><b>${kind==='p'?esc(courtBase(e.place)||'코트 없음'):(who.length?'함께 '+who.map(esc).join('·'):'함께한 사람 없음')}</b>${kind==='p'&&who.length?`<small>함께 ${who.map(esc).join('·')}</small>`:''}</div></div>`}).join('');
+      <div class="di"><b>${kind==='p'?esc(courtBase(e.place)||'코트 없음'):(who.length?who.map(esc).join('·'):'-')}</b>${kind==='p'&&who.length?`<small>${who.map(esc).join('·')}</small>`:''}</div></div>`}).join('');
   if(kind==='p'&&g.tog&&!g.with&&!g.vs)document.getElementById('detL').insertAdjacentHTML('beforeend',`<button class="more" data-hide="${esc(name)}" style="color:var(--lose);margin-top:14px">🚫 "${esc(name)}"은(는) 이름이 아니에요 · 친구 목록에서 빼기</button>`);
   document.getElementById('det').classList.add('on');document.querySelector('#det .dbox').scrollTop=0;
 }
