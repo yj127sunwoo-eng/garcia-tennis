@@ -91,6 +91,16 @@ h2 .pn{font-size:14px;font-weight:700;color:var(--sub);background:var(--bg);bord
 .br .ct{font-weight:900;font-size:22px;text-align:right;font-variant-numeric:tabular-nums}
 .br .ct span{font-size:14px;font-weight:700;color:var(--sub);margin-left:1px}
 .more{display:block;width:100%;margin-top:8px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px;font-weight:800;color:var(--acc)}
+.br{cursor:pointer;border-radius:10px}.br:active{background:var(--bg)}
+
+.dbox{background:#fff;width:100%;max-width:640px;margin:0 auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.dhead{display:flex;align-items:center;gap:8px;position:sticky;top:-16px;background:#fff;padding:4px 0 8px}
+.dhead h2{flex:1;margin:0}.dx{border:2px solid var(--acc);background:#fff;color:var(--acc);border-radius:12px;padding:8px 14px;font-weight:800}
+.drow{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);padding:12px 2px;cursor:pointer}
+.drow:first-child{border-top:0}
+.drow .dd{min-width:92px;font-weight:900;font-size:18px}.drow .dd small{display:block;font-weight:500;font-size:14px;color:var(--sub)}
+.drow .di{flex:1}.drow .di b{font-size:18px}.drow .di small{display:block;color:var(--sub);font-size:15px}
+.drow:after{content:"›";color:var(--sub);font-size:22px}
 /* 입력 창 */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
 .sheet.on{display:flex}
@@ -125,6 +135,7 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
   <button data-tab="rec"><b>📊</b>내 기록</button>
 </nav>
 
+<div class="sheet" id="det"><div class="dbox"><div class="dhead"><h2 id="detT"></h2><button type="button" class="dx" data-dclose>닫기</button></div><div id="detL"></div></div></div>
 <div class="sheet" id="sheet"><form id="f">
   <div class="seg" id="kind">
     <button type="button" data-k="court">🟩 코트 예약</button>
@@ -279,8 +290,9 @@ function clockHTML(){
 }
 
 let recPer=localStorage.getItem('my_per')||'all', showAllPpl=false;
-function barRows(list,color,max,fmt){
-  return list.map(x=>`<div class="br"><div class="nm">${esc(x.n)}<small>${fmt(x)}</small></div>
+let lastP={},lastC={};
+function barRows(list,color,max,fmt,kind){
+  return list.map(x=>`<div class="br" data-det="${kind}" data-nm="${esc(x.n)}"><div class="nm">${esc(x.n)}<small>${fmt(x)}</small></div>
     <div class="trk"><i style="width:${Math.max(3,Math.round(x.c/max*100))}%;background:${color}"></i></div><div class="ct">${x.c}<span>번</span></div></div>`).join('');
 }
 function recHTML(){
@@ -290,24 +302,24 @@ function recHTML(){
   const games=all.filter(inPer);
   const md=s=>{const [,m,dd]=s.split('-');return +m+'/'+ +dd};
   // 사람별
-  const P={};const add=(n,role,e)=>{if(!n)return;const p=P[n]||(P[n]={n,with:0,vs:0,tog:0,c:0,last:''});p[role]++;p.c++;if(e.date>p.last)p.last=e.date};
+  const P={};const add=(n,role,e)=>{if(!n)return;const p=P[n]||(P[n]={n,with:0,vs:0,tog:0,c:0,last:'',ev:[]});p[role]++;p.c++;p.ev.push(e);if(e.date>p.last)p.last=e.date};
   games.forEach(e=>{add(e.partner,'with',e);add(e.op1,'vs',e);add(e.op2,'vs',e);peopleOf(e).forEach(n=>add(n,'tog',e))});
   const people=Object.values(P).sort((a,b)=>b.c-a.c||b.last.localeCompare(a.last));
   // 코트별 (같은 날 같은 코트는 한 번)
   const C={};const seen=new Set();
-  items.filter(e=>e.date<=td&&e.place&&shown(e)&&inPer(e)).forEach(e=>{const pl=courtBase(e.place);const k=e.date+'|'+pl;if(seen.has(k))return;seen.add(k);const c=C[pl]||(C[pl]={n:pl,c:0,last:''});c.c++;if(e.date>c.last)c.last=e.date});
-  const courts=Object.values(C).sort((a,b)=>b.c-a.c);
+  items.filter(e=>e.date<=td&&e.place&&shown(e)&&inPer(e)).forEach(e=>{const pl=courtBase(e.place);const k=e.date+'|'+pl;if(seen.has(k))return;seen.add(k);const c=C[pl]||(C[pl]={n:pl,c:0,last:'',ev:[]});c.c++;c.ev.push(e);if(e.date>c.last)c.last=e.date});
+  const courts=Object.values(C).sort((a,b)=>b.c-a.c);lastP=P;lastC=C;
   const perName={all:'전체',year:'올해',month:'이번 달'}[recPer];
   const tile=(k,label,n)=>`<button class="per ${recPer===k?'on':''}" data-per="${k}"><b>${n}</b><span>${label}</span></button>`;
   const TOP=10, pShow=showAllPpl?people:people.slice(0,TOP);
   return `<div class="card"><h2>🎾 테니스 친 횟수</h2>
     <div class="pers">${tile('month','이번 달',all.filter(e=>e.date.startsWith(mo)).length)}${tile('year','올해',all.filter(e=>e.date.startsWith(yr)).length)}${tile('all','전체',all.length)}</div>
     <div class="note">칸을 누르면 아래 그래프가 그 기간으로 바뀌어요.</div></div>
-  <div class="card"><h2>🤝 누구랑 몇 번 <small class="pn">${perName}</small></h2>
-    ${people.length?`<div class="bars">${barRows(pShow,'#1f7a4d',people[0].c,x=>'최근 '+md(x.last))}</div>
+  <div class="card"><h2>🤝 누구랑 몇 번 <small class="pn">${perName}</small></h2><div class="note" style="margin:-4px 0 6px">이름을 누르면 언제·어디서 쳤는지 나와요.</div>
+    ${people.length?`<div class="bars">${barRows(pShow,'#1f7a4d',people[0].c,x=>'최근 '+md(x.last),'p')}</div>
       ${people.length>TOP?`<button class="more" data-more>${showAllPpl?'접기 ▲':`${people.length}명 모두 보기 ▼`}</button>`:''}`:'<div class="empty">이 기간에 함께 친 사람이 없어요</div>'}</div>
   <div class="card"><h2>📍 어느 코트에서 몇 번 <small class="pn">${perName}</small></h2>
-    ${courts.length?`<div class="bars">${barRows(courts,'#2f6fc4',courts[0].c,x=>'최근 '+md(x.last))}</div>`:'<div class="empty">이 기간에 간 코트가 없어요</div>'}</div>`;
+    ${courts.length?`<div class="bars">${barRows(courts,'#2f6fc4',courts[0].c,x=>'최근 '+md(x.last),'c')}</div>`:'<div class="empty">이 기간에 간 코트가 없어요</div>'}</div>`;
 }
 
 // 입력 창
@@ -363,6 +375,7 @@ document.addEventListener('click',ev=>{
   else if(t.dataset.mv){view=new Date(view.getFullYear(),view.getMonth()+ +t.dataset.mv,1);render()}
   else if(t.dataset.day){sel=t.dataset.day;render()}
   else if(t.hasAttribute('data-add'))openSheet(null);
+  else if(t.hasAttribute('data-dclose')){document.getElementById('det').classList.remove('on')}
   else if(t.dataset.per){recPer=t.dataset.per;localStorage.setItem('my_per',recPer);showAllPpl=false;render()}
   else if(t.hasAttribute('data-more')){showAllPpl=!showAllPpl;render()}
   else if(t.hasAttribute('data-import'))document.getElementById('icsFile').click();
@@ -409,6 +422,25 @@ document.getElementById('icsFile').onchange=async ev=>{
   const last=add.map(x=>x.date).sort().pop();sel=last;const d=new Date(last+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);
   tab='cal';render();alert(`${add.length}개를 가져왔어요.`);
 };
+
+// 이름·코트를 누르면 언제·어디서 쳤는지
+function openDet(kind,name){
+  const g=(kind==='p'?lastP:lastC)[name];if(!g)return;
+  const perName={all:'전체',year:'올해',month:'이번 달'}[recPer];
+  document.getElementById('detT').textContent=`${kind==='p'?'🤝':'📍'} ${name} · ${perName} ${g.c}번`;
+  const ev=[...g.ev].sort((a,b)=>(b.date+(b.t1||'')).localeCompare(a.date+(a.t1||'')));
+  document.getElementById('detL').innerHTML=ev.map(e=>{const d=new Date(e.date+'T00:00:00');
+    const who=[e.partner,e.op1,e.op2].filter(Boolean).concat(peopleOf(e)).filter(n=>n!==name);
+    return `<div class="drow" data-goto="${e.date}"><div class="dd">${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})<small>${d.getFullYear()}${e.t1?' · '+esc(e.t1):''}</small></div>
+      <div class="di"><b>${kind==='p'?esc(courtBase(e.place)||'코트 없음'):(who.length?'함께 '+who.map(esc).join('·'):'함께한 사람 없음')}</b>${kind==='p'&&who.length?`<small>함께 ${who.map(esc).join('·')}</small>`:''}</div></div>`}).join('');
+  document.getElementById('det').classList.add('on');document.querySelector('#det .dbox').scrollTop=0;
+}
+document.addEventListener('click',ev=>{
+  const r=ev.target.closest('.br[data-det]');if(r){openDet(r.dataset.det,r.dataset.nm);return}
+  const g=ev.target.closest('[data-goto]');if(g){const d=new Date(g.dataset.goto+'T00:00:00');sel=g.dataset.goto;view=new Date(d.getFullYear(),d.getMonth(),1);
+    document.getElementById('det').classList.remove('on');tab='cal';localStorage.setItem('my_tab',tab);render();scrollTo(0,0)}
+  if(ev.target.id==='det')document.getElementById('det').classList.remove('on');
+});
 // 예전에 가져온 일정 손보기: 시간 채우기, 코트 번호 떼기
 {let ch=0;items.forEach(e=>{if(e.from!=='kakao')return;
   if(!e.t1){const t=timeIn(e.memo||'');if(t){e.t1=t;ch++}}
