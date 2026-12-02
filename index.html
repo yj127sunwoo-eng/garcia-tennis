@@ -218,7 +218,10 @@ async function cloudPull(){
 }
 const save=()=>{localStorage.setItem('my_items',JSON.stringify(items));touch()};
 // 코트 번호·글자 떼기: 이촌한강4 → 이촌한강, 남부도로A → 남부도로, 망원1. → 망원
-const courtBase=p=>String(p||'').replace(/[\s(（\[].*$/,'').replace(/[0-9A-Za-z.,·\-_#번면]+$/,'')||String(p||'');
+// 코트 이름 정리: 번호·글자·시간·'예약' 떼고, 같은 곳은 한 이름으로
+const COURT_ALIAS={'남부':'남부도로','남부에이':'남부도로','이촌':'이촌한강'};
+const courtBase=p=>{let x=String(p||'').split(/[,，]/)[0].replace(/예약/g,'').replace(/[\s(（\[].*$/,'').replace(/\d{1,2}시$/,'').replace(/[0-9A-Za-z.,·\-_#번면]+$/,'').trim();
+  return COURT_ALIAS[x]||x||String(p||'')};
 // 제목에서 시간 찾기: "10시", "7시 30분", "10:00"
 function timeIn(t){let m=String(t).match(/(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?/);if(m&&+m[1]<24)return pad(+m[1])+':'+pad(+(m[2]||0));
   m=String(t).match(/\b(\d{1,2}):(\d{2})\b/);return m&&+m[1]<24?pad(+m[1])+':'+m[2]:''}
@@ -232,7 +235,7 @@ function namesIn(e){
   const out=[];
   words.forEach((w,i)=>{
     if(i===0&&e.place&&w.includes(courtBase(e.place)))return;           // 맨 앞 코트 이름
-    if(PLACE_KEYS.some(k=>w.includes(k))&&/[0-9A-Za-z]/.test(w))return;
+    if(PLACE_KEYS.some(k=>w.includes(k))||/예약/.test(w)||COURT_ALIAS[w.replace(/[,.]/g,'')])return;   // 코트 이름·예약 글자
     w.split(/[,.、·/+&]+/).forEach(n=>{n=n.replace(/[()（）\[\]~!?]/g,'').trim();
       if(!n||/\d/.test(n)||n.length>6||NOT_NAME.has(n)||HIDE.has(n)||PLACE_KEYS.includes(n))return;
       if(!out.includes(n))out.push(n)});
