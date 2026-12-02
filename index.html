@@ -220,8 +220,8 @@ const save=()=>{localStorage.setItem('my_items',JSON.stringify(items));touch()};
 // 코트 번호·글자 떼기: 이촌한강4 → 이촌한강, 남부도로A → 남부도로, 망원1. → 망원
 // 코트 이름 정리: 번호·글자·시간·'예약' 떼고, 같은 곳은 한 이름으로
 const COURT_ALIAS={'남부':'남부도로','남부에이':'남부도로','이촌':'이촌한강','망원':'망원한강','망뭔한강':'망원한강','잠원':'잠원한강',
-  '목동':'목동에너지','서울에너지':'목동에너지','에너지':'목동에너지','양평':'양평누리','난지':'난지한강','난지시합':'난지한강'};
-const COURT_DROP=new Set(['광나루','광나루브론즈','동작상품권','삼환테니스','뚝섬','한강']);   // 가르시아가 지우라고 한 것
+  '목동':'목동에너지','서울에너지':'목동에너지','에너지':'목동에너지','양평':'양평누리','난지':'난지한강','난지시합':'난지한강','대림':'대림운동장'};
+const COURT_DROP=new Set(['광나루','광나루브론즈','동작상품권','삼환테니스','뚝섬','한강','한강공원']);   // 가르시아가 지우라고 한 것
 const courtBase=p=>{let x=String(p||'').split(/[,，]/)[0].replace(/예약/g,'').replace(/[\s(（\[].*$/,'').replace(/\d{1,2}시$/,'').replace(/[0-9A-Za-z.,·\-_#번면]+$/,'').trim();
   if(COURT_DROP.has(x))return '';return COURT_ALIAS[x]||x||String(p||'')};
 // 제목에서 시간 찾기: "10시", "7시 30분", "10:00"
@@ -368,7 +368,7 @@ function setKind(k){kind=k;document.querySelectorAll('#kind button').forEach(b=>
   document.getElementById('gameBox').classList.toggle('hide',k!=='game')}
 function setSlot(s){slot=s;['partner','op1','op2'].forEach(n=>f[n].classList.toggle('focus',n===s))}
 function chips(){
-  const pc={};COURTS.forEach(c=>pc[c.n]=0);items.forEach(e=>{if(e.place)pc[e.place]=(pc[e.place]||0)+1});
+  const pc={};COURTS.forEach(c=>{const b=courtBase(c.n);if(b)pc[b]=0});items.forEach(e=>{if(e.place)pc[e.place]=(pc[e.place]||0)+1});
   document.getElementById('placeChips').innerHTML=Object.keys(pc).sort((a,b)=>pc[b]-pc[a]).map(p=>`<button type="button" class="chip ${f.place.value===p?'on':''}" data-place="${esc(p)}">${esc(p)}</button>`).join('');
   const cnt={};items.forEach(e=>[e.partner,e.op1,e.op2,...peopleOf(e)].forEach(n=>{if(n)cnt[n]=(cnt[n]||0)+1}));
   const used=[f.partner.value,f.op1.value,f.op2.value];
