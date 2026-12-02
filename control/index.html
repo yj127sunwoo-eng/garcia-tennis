@@ -215,9 +215,12 @@ async function club(){
   }catch(e){el.innerHTML='<div class="empty">클럽 기록을 불러오지 못했어요.</div>'}
 }
 // 가르시아 기록: 이 휴대폰의 가르시아 테니스 기록
-function mine(){
+async function mine(){
   const el=document.getElementById('mine');let it=[];try{it=JSON.parse(localStorage.getItem('my_items'))||[]}catch(e){}
-  if(!it.length){el.innerHTML='<div class="empty">가르시아 테니스 앱을 쓰는 휴대폰에서 열면 여기에 나와요.</div>';return}
+  {const m=location.hash.match(/k=([A-Za-z0-9]{24,64})/),ck=(m&&m[1])||localStorage.getItem('my_cloud');
+   if(ck){try{const r=await fetch(`https://firestore.googleapis.com/v1/projects/samhwan-tennis/databases/(default)/documents/garcia/${ck}/data/all?key=${KEY}`,{cache:'no-store'});
+     if(r.ok){const f=(await r.json()).fields;const d=JSON.parse(f.json.stringValue);if(Array.isArray(d.items))it=d.items}}catch(e){}}}
+  if(!it.length){el.innerHTML='<div class="empty">가르시아 기록 보관함 링크로 열면 여기에 나와요.</div>';return}
   const d=new Date(),yr=String(d.getFullYear()),td=yr+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   const g=it.filter(e=>e.kind==='game'&&e.date<=td&&e.date.startsWith(yr));
   const base=p=>String(p||'').replace(/[\s(（\[].*$/,'').replace(/[0-9A-Za-z.,·\-_#번면]+$/,'')||String(p||'');
@@ -234,7 +237,7 @@ function left(ms){const s=ms/1000|0,d=s/86400|0,h=s%86400/3600|0,m=s%3600/60|0;r
 function tick(){const now=new Date();
  document.getElementById('clock').textContent=`${now.getFullYear()}.${pad(now.getMonth()+1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
  document.getElementById('opens').innerHTML=COURTS.map(c=>({c,t:next(c,now)})).sort((a,b)=>a.t-b.t).map(({c,t})=>`<div class="op ${t-now<36e5?'soon':''}"><div><b>${c.n}</b><small>${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시 · ${c.r}</small></div><span class="left num">${left(t-now)}</span></div>`).join('');}
-draw(DEMO,false);tick();setInterval(tick,1000);pull();setInterval(pull,5000);club();setInterval(club,60000);mine();
+draw(DEMO,false);tick();setInterval(tick,1000);pull();setInterval(pull,5000);club();setInterval(club,60000);mine();setInterval(mine,60000);
 </script>
 
 </body>

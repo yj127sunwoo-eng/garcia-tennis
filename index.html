@@ -190,7 +190,33 @@ function opensOn(c,date){
 
 // 저장 (이 휴대폰 안에만)
 let items;try{items=JSON.parse(localStorage.getItem('my_items'))||[]}catch(e){items=[]}
-const save=()=>localStorage.setItem('my_items',JSON.stringify(items));
+// ☁️ 기록 보관함: Firestore garcia/{열쇠}/data/all 한 문서에 전체 기록을 보관한다.
+// 열쇠(긴 무작위 글자)를 아는 기기만 읽고 쓸 수 있다. 열쇠는 이 휴대폰(localStorage my_cloud)과 "다른 기기 링크"에만 있다.
+const FB='https://firestore.googleapis.com/v1/projects/samhwan-tennis/databases/(default)/documents',FBKEY='AIzaSyD7PvURX0UsnvUD6sLomP568HShphiFSFE';
+let cloudKey=localStorage.getItem('my_cloud')||'',cloudSt='',pushT=null;
+{const m=location.hash.match(/k=([A-Za-z0-9]{24,64})/);if(m){cloudKey=m[1];localStorage.setItem('my_cloud',cloudKey);localStorage.setItem('my_updated','0');history.replaceState(null,'',location.pathname)}}
+if(!cloudKey){const a=new Uint8Array(24);crypto.getRandomValues(a);cloudKey=[...a].map(b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('');localStorage.setItem('my_cloud',cloudKey)}
+const cloudUrl=()=>`${FB}/garcia/${cloudKey}/data/all?key=${FBKEY}`;
+function touch(){localStorage.setItem('my_updated',String(Date.now()));clearTimeout(pushT);pushT=setTimeout(cloudPush,1500);setCloud('저장 중…')}
+function setCloud(t){cloudSt=t;const el=document.getElementById('cloudSt');if(el)el.textContent=t}
+async function cloudPush(){
+  try{const up=localStorage.getItem('my_updated')||String(Date.now());
+    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE]})},updated:{integerValue:up}}};
+    const r=await fetch(cloudUrl(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok)throw 0;const d=new Date();setCloud(`☁️ 저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);
+  }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
+}
+async function cloudPull(){
+  try{const r=await fetch(cloudUrl(),{cache:'no-store'});
+    if(r.status===404){cloudPush();return}
+    if(!r.ok)throw 0;const f=(await r.json()).fields||{};
+    const cu=+(f.updated&&f.updated.integerValue||0),lu=+(localStorage.getItem('my_updated')||0);
+    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);
+      localStorage.setItem('my_items',JSON.stringify(items));localStorage.setItem('my_notname',JSON.stringify([...HIDE]));localStorage.setItem('my_updated',String(cu));render();setCloud('☁️ 보관함에서 불러옴')}
+    else if(cu<lu)cloudPush();else setCloud('☁️ 보관함과 같아요');
+  }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
+}
+const save=()=>{localStorage.setItem('my_items',JSON.stringify(items));touch()};
 // 코트 번호·글자 떼기: 이촌한강4 → 이촌한강, 남부도로A → 남부도로, 망원1. → 망원
 const courtBase=p=>String(p||'').replace(/[\s(（\[].*$/,'').replace(/[0-9A-Za-z.,·\-_#번면]+$/,'')||String(p||'');
 // 제목에서 시간 찾기: "10시", "7시 30분", "10:00"
@@ -199,7 +225,7 @@ function timeIn(t){let m=String(t).match(/(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?
 // 가져온 일정 제목에서 같이 친 사람 이름 찾기
 const NOT_NAME=new Set(['페어','레슨','게임','예약','취소','단식','복식','연습','랠리','시합','대회','코트','테니스','우천','경기','팀','및','외','등','명','나','오전','오후','저녁','아침','야간','주간','개인','클럽','정모','번개']);
 let HIDE;try{HIDE=new Set(JSON.parse(localStorage.getItem('my_notname'))||[])}catch(e){HIDE=new Set()}
-const saveHide=()=>localStorage.setItem('my_notname',JSON.stringify([...HIDE]));
+const saveHide=()=>{localStorage.setItem('my_notname',JSON.stringify([...HIDE]));touch()};
 function namesIn(e){
   if(e.from!=='kakao')return [];
   const words=String(e.memo||'').split(/\s+/);
@@ -322,7 +348,11 @@ function recHTML(){
       ${people.length>TOP?`<button class="more" data-more>${showAllPpl?'접기 ▲':`${people.length}명 모두 보기 ▼`}</button>`:''}`:'<div class="empty">이 기간에 테니스 친구 기록이 없어요</div>'}
     <button class="more" data-sendfr>📋 친구 이름 목록 보내기</button>${HIDE.size?`<button class="more" data-unhide style="color:var(--sub)">뺀 이름 ${HIDE.size}개 되살리기</button>`:''}</div>
   <div class="card"><h2>📍 어느 코트에서 몇 번 <small class="pn">${perName}</small></h2>
-    ${courts.length?`<div class="bars">${barRows(courts,'#2f6fc4',courts[0].c,x=>'최근 '+md(x.last),'c')}</div>`:'<div class="empty">이 기간에 간 코트가 없어요</div>'}</div>`;
+    ${courts.length?`<div class="bars">${barRows(courts,'#2f6fc4',courts[0].c,x=>'최근 '+md(x.last),'c')}</div>`:'<div class="empty">이 기간에 간 코트가 없어요</div>'}</div>
+  <div class="card"><h2>☁️ 기록 보관함</h2><div id="cloudSt" style="font-weight:800">${esc(cloudSt||'확인 중…')}</div>
+    <div class="note">기록이 인터넷 보관함에도 저장돼요. 휴대폰을 바꾸거나 다른 기기에서 볼 때는 아래 링크로 여세요.</div>
+    <button class="more" data-cloudlink>🔑 다른 기기에서 보기 링크 보내기</button>
+    <div class="note" style="color:var(--lose)">이 링크를 아는 사람은 기록을 볼 수 있어요. 가르시아만 간직하세요.</div></div>`;
 }
 
 // 입력 창
@@ -458,11 +488,18 @@ document.addEventListener('click',async ev=>{
     try{await navigator.clipboard.writeText(text);alert('친구 목록을 복사했어요. Claude 대화창에 붙여 넣어 주세요.')}catch(e){prompt('아래 글을 길게 눌러 복사해 주세요',text)}
   }
 });
+
+document.addEventListener('click',async ev=>{
+  if(!ev.target.closest('[data-cloudlink]'))return;
+  const url=location.origin+location.pathname+'#k='+cloudKey,text='가르시아 테니스 내 기록 열기 (나만 보기)\n'+url;
+  try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);alert('링크를 복사했어요. 카톡 "나와의 채팅"에 붙여 넣어 두세요.')}catch(e){prompt('아래 링크를 길게 눌러 복사하세요',url)}
+});
 // 예전에 가져온 일정 손보기: 시간 채우기, 코트 번호 떼기
 {let ch=0;items.forEach(e=>{if(e.from!=='kakao')return;
   if(!e.t1){const t=timeIn(e.memo||'');if(t){e.t1=t;ch++}}
   const b=courtBase(e.place);if(e.place&&b!==e.place){e.place=b;ch++}});if(ch)save()}
-render();
+render();cloudPull();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
