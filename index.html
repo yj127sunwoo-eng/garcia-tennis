@@ -321,7 +321,7 @@ document.addEventListener('click',ev=>{
   else if(t.hasAttribute('data-import'))document.getElementById('icsFile').click();
 });
 // 카카오 톡캘린더(iCal .ics 파일) 가져오기
-const PLACE_KEYS=['보라매','동작','한강','이촌','망원','잠원','난지','뚝섬','광나루','남부','목동','에너지','대림','양평','누리'];
+const PLACE_KEYS=['테니스','코트','보라매','동작','한강','이촌','망원','잠원','난지','뚝섬','광나루','남부','목동','에너지','대림','양평','누리'];
 function parseICS(txt){
   const lines=txt.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,'').split('\n').map(x=>x.trim());
   const out=[];let cur=null;
@@ -349,12 +349,15 @@ function toItem(v){
 }
 document.getElementById('icsFile').onchange=async ev=>{
   const file=ev.target.files[0];ev.target.value='';if(!file)return;
-  const list=parseICS(await file.text()).map(toItem);
+  const all=parseICS(await file.text());
+  const isTennis=v=>PLACE_KEYS.some(k=>((v.sum||'')+' '+(v.loc||'')).includes(k));
+  const list=all.filter(isTennis).map(toItem);const skipped=all.length-all.filter(isTennis).length;
   const have=new Set(items.map(x=>x.id));const add=list.filter(x=>!have.has(x.id));
+  if(!list.length&&all.length){alert(`일정 ${all.length}개 중에 테니스 일정(코트 이름이 들어간 일정)이 없어요.`);return}
   if(!list.length){const t=(await file.text());alert('파일에서 일정을 찾지 못했어요. 이 창을 캡처해서 보내 주세요.\n\n[파일] '+file.name+' · '+file.size+'바이트 · 일정 표시 '+(t.match(/BEGIN:VEVENT/gi)||[]).length+'개\n[앞부분] '+t.slice(0,160).replace(/\s+/g,' '));return}
   if(!add.length){alert('새 일정이 없어요. 이미 모두 가져왔어요.');return}
   const ex=add.slice(0,5).map(x=>'· '+x.date.slice(5).replace('-','/')+' '+x.memo).join('\n');
-  if(!confirm(`카카오 달력에서 새 일정 ${add.length}개를 가져올까요?\n\n${ex}${add.length>5?'\n…':''}\n\n잘못 들어간 일정은 나중에 눌러서 고치거나 지울 수 있어요.`))return;
+  if(!confirm(`카카오 달력에서 새 일정 ${add.length}개를 가져올까요?\n\n${ex}${add.length>5?'\n…':''}${skipped?`\n\n(코트 이름이 없는 일정 ${skipped}개는 테니스가 아니라서 뺐어요)`:''}\n\n잘못 들어간 일정은 나중에 눌러서 고치거나 지울 수 있어요.`))return;
   items.push(...add);save();
   const last=add.map(x=>x.date).sort().pop();sel=last;const d=new Date(last+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);
   tab='cal';render();alert(`${add.length}개를 가져왔어요.`);
