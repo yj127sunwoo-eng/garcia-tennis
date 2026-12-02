@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>가르시아 테니스</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14402c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="가르시아 테니스">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f1f5ef;--card:#fff;--ink:#14241a;--sub:#5d6f62;--line:#dbe5d8;--deep:#14402c;--acc:#1f7a4d;--win:#1f6fd1;--lose:#c23b4a;--draw:#8a8f2a;--open:#e0a400}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Noto Sans KR",system-ui,sans-serif;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+header{background:var(--deep);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;font-size:22px;font-weight:800}
+header small{font-size:14px;font-weight:500;color:#bfe0cc;margin-left:6px}
+main{max-width:640px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+h2{font-size:20px;margin:0 0 10px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:16px;font-weight:700;color:var(--sub)}
+nav button b{display:block;font-size:26px;line-height:1.2}
+nav button.on{color:var(--acc)}
+.big{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:19px;font-weight:800;background:var(--acc);color:#fff}
+.ghost{border:2px solid var(--acc);background:#fff;color:var(--acc)}
+/* 달력 */
+.mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mhead button{border:1px solid var(--line);background:#fff;border-radius:12px;width:52px;height:46px;font-size:22px}
+.mhead .t{font-size:22px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow{text-align:center;font-size:14px;color:var(--sub);font-weight:700}
+.dow:first-child{color:var(--lose)}.dow:last-child{color:var(--win)}
+.day{border:1px solid var(--line);border-radius:10px;min-height:58px;padding:3px 2px;text-align:center;background:#fff;font-size:17px;font-weight:700}
+.day.out{visibility:hidden}
+.day.today{border:2px solid var(--acc)}
+.day.sel{background:var(--deep);color:#fff}
+.day.sun{color:var(--lose)}.day.sat{color:var(--win)}.day.sel.sun,.day.sel.sat{color:#fff}
+.dots{display:flex;justify-content:center;gap:3px;margin-top:2px;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.d-court{background:var(--acc)}.d-game{background:var(--win)}.d-open{background:var(--open)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--sub);margin-top:8px}
+.legend span{display:flex;align-items:center;gap:4px}
+.ev{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:10px;align-items:center}
+.ev:first-of-type{border-top:0}
+.ev .tx{flex:1}
+.ev .tx small{display:block;color:var(--sub);font-size:15px}
+.ev .who{font-size:16px}
+.tag{display:inline-block;font-size:13px;font-weight:800;border-radius:6px;padding:1px 6px;color:#fff;margin-right:4px;vertical-align:2px}
+.t-court{background:var(--acc)}.t-game{background:var(--win)}.t-open{background:var(--open)}
+.sc{font-size:24px;font-weight:900;white-space:nowrap}
+.res{display:inline-block;width:30px;height:30px;line-height:30px;border-radius:50%;color:#fff;font-weight:900;text-align:center;font-size:15px;margin-left:4px}
+.r-w{background:var(--win)}.r-l{background:var(--lose)}.r-d{background:var(--draw)}
+.sbtn{border:2px solid var(--win);background:#fff;color:var(--win);border-radius:10px;padding:6px 10px;font-weight:800;font-size:15px;white-space:nowrap}
+/* 예약 시계 */
+.clk{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);padding:14px 0}
+.clk:first-of-type{border-top:0}
+.clk .nm{font-size:19px;font-weight:800}
+.clk .left{font-size:22px;font-weight:900;color:var(--deep);font-variant-numeric:tabular-nums}
+.clk.soon .left{color:var(--lose)}
+.clk .when{font-size:15px;color:var(--sub)}
+.clk a{flex:none;text-decoration:none;background:var(--acc);color:#fff;border-radius:12px;padding:12px;font-size:16px;font-weight:800;text-align:center;line-height:1.25}
+.clk .info{flex:1}
+.note{font-size:14px;color:var(--sub);margin-top:8px}
+/* 기록 */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats div{background:var(--bg);border-radius:12px;padding:8px 2px}
+.stats b{display:block;font-size:26px}
+.stats span{font-size:14px;color:var(--sub)}
+.prow{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:10px 0}
+.prow:first-of-type{border-top:0}
+.prow .n{font-weight:800}
+.prow .v{text-align:right;color:var(--sub);font-size:16px}
+.prow .v b{color:var(--ink);font-size:18px}
+.empty{color:var(--sub);text-align:center;padding:10px 0}
+/* 입력 창 */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
+.sheet.on{display:flex}
+.sheet form{background:#fff;width:100%;max-width:640px;margin:0 auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:94vh;overflow:auto}
+label{display:block;font-weight:800;margin:14px 0 6px}
+label small{font-weight:500;color:var(--sub);font-size:15px}
+input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:18px;background:#fff}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;border:2px solid var(--line);background:#fff;border-radius:12px;padding:14px 4px;font-weight:800;font-size:18px}
+.seg button.on{border-color:var(--acc);background:var(--acc);color:#fff}
+.seg.game button.on{border-color:var(--win);background:var(--win)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:7px 13px;font-size:16px;font-weight:700}
+.chip.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+.slot{display:flex;align-items:center;gap:8px;margin-top:6px}
+.slot span{width:58px;flex:none;font-weight:700;color:var(--sub);font-size:16px}
+.slot input.focus{border:2px solid var(--win)}
+.score{display:flex;align-items:center;gap:10px;justify-content:center}
+.score input{width:84px;text-align:center;font-size:28px;font-weight:900}
+.btns{display:flex;gap:8px;margin-top:18px}.btns>*{flex:1}
+.del{display:block;margin:14px auto 0;border:0;background:none;color:var(--lose);text-decoration:underline;font-size:16px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>🎾 가르시아 테니스<small>나만의 테니스 수첩</small></header>
+<main id="app"></main>
+<nav>
+  <button data-tab="cal"><b>📅</b>내 달력</button>
+  <button data-tab="clock"><b>⏰</b>예약 오픈</button>
+  <button data-tab="rec"><b>📊</b>내 기록</button>
+</nav>
+
+<div class="sheet" id="sheet"><form id="f">
+  <div class="seg" id="kind">
+    <button type="button" data-k="court">🟩 코트 예약</button>
+    <button type="button" data-k="game">🎾 경기</button>
+  </div>
+  <label>날짜</label><input type="date" name="date" required>
+  <div class="row">
+    <div><label>시작</label><input type="time" name="t1"></div>
+    <div><label>끝</label><input type="time" name="t2"></div>
+  </div>
+  <label>코트</label>
+  <input name="place" placeholder="코트 이름 (아래에서 눌러도 돼요)">
+  <div class="chips" id="placeChips"></div>
+  <div id="gameBox">
+    <label>함께한 사람 <small>(칸을 누르고 아래 이름을 누르세요)</small></label>
+    <div class="slot"><span>파트너</span><input name="partner" placeholder="이름"></div>
+    <div class="slot"><span>상대 1</span><input name="op1" placeholder="이름"></div>
+    <div class="slot"><span>상대 2</span><input name="op2" placeholder="이름"></div>
+    <div class="chips" id="peopleChips"></div>
+    <label>점수 (우리 : 상대) <small>— 경기 끝나고 넣어도 돼요</small></label>
+    <div class="score"><input name="me" type="number" inputmode="numeric" min="0" max="99"><b style="font-size:28px">:</b><input name="op" type="number" inputmode="numeric" min="0" max="99"></div>
+  </div>
+  <label>메모</label><input name="memo" placeholder="예: 3번 코트, 4명">
+  <div class="btns"><button type="button" class="big ghost" data-close>닫기</button><button class="big">저장</button></div>
+  <button type="button" class="del hide" id="delBtn">이 일정 지우기</button>
+</form></div>
+
+<input type="file" id="icsFile" accept=".ics,text/calendar" style="display:none">
+<script>
+const SEOUL='https://yeyak.seoul.go.kr/web/main.do';
+const YDP='https://srent.y-sisul.or.kr/page/rent/s04.od.list.asp';
+// 예약 오픈 규칙 (가르시아가 알려 준 내용, 2026-12-01)
+const COURTS=[
+  {n:'보라매',   site:SEOUL, rule:'매일 오전 9시',          kind:'daily',  h:9},
+  {n:'동작',     site:SEOUL, rule:'매일 오전 9시',          kind:'daily',  h:9},
+  {n:'한강공원', site:SEOUL, rule:'매월 1일 0시',           kind:'month',  days:[1],     h:0},
+  {n:'남부도로', site:SEOUL, rule:'매월 10일·25일 0시',     kind:'month',  days:[10,25], h:0},
+  {n:'목동 에너지공사', site:SEOUL, rule:'2주마다 토요일 0시', kind:'biweek', anchor:'2026-12-05', h:0, warn:'격주 기준일 확인 중'},
+  {n:'대림운동장', site:YDP, rule:'매월 15일 오전 10시',    kind:'month',  days:[15],    h:10},
+  {n:'양평누리', site:YDP,   rule:'매월 25일 오전 11시',    kind:'month',  days:[25],    h:11},
+];
+function nextOpen(c,now){
+  const at=(y,m,d)=>new Date(y,m,d,c.h,0,0);
+  if(c.kind==='daily'){let t=at(now.getFullYear(),now.getMonth(),now.getDate());if(t<=now)t=at(now.getFullYear(),now.getMonth(),now.getDate()+1);return t}
+  if(c.kind==='month'){for(let k=0;k<3;k++){const y=now.getFullYear(),m=now.getMonth()+k;for(const d of c.days){const t=at(y,m,d);if(t>now)return t}}}
+  if(c.kind==='biweek'){let t=new Date(c.anchor+'T00:00:00');t.setHours(c.h);while(t<=now)t.setDate(t.getDate()+14);return t}
+}
+function opensOn(c,date){
+  if(c.kind==='month')return c.days.includes(date.getDate());
+  if(c.kind==='biweek'){const diff=Math.round((date-new Date(c.anchor+'T00:00:00'))/864e5);return diff>=0&&diff%14===0}
+  return false; // 매일 여는 곳은 달력에 표시하지 않음
+}
+
+// 저장 (이 휴대폰 안에만)
+let items;try{items=JSON.parse(localStorage.getItem('my_items'))||[]}catch(e){items=[]}
+const save=()=>localStorage.setItem('my_items',JSON.stringify(items));
+
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const DOW=['일','월','화','수','목','금','토'];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kor=d=>(d.getMonth()+1)+'월 '+d.getDate()+'일('+DOW[d.getDay()]+')';
+function hm(d){const h=d.getHours();if(h===0&&!d.getMinutes())return '0시(전날 밤 12시)';return (h<12?'오전 ':'오후 ')+((h%12)||12)+'시'+(d.getMinutes()?' '+d.getMinutes()+'분':'')}
+const hasScore=e=>e.kind==='game'&&e.me!==''&&e.me!=null&&e.op!==''&&e.op!=null;
+const resOf=e=>+e.me>+e.op?'w':+e.me<+e.op?'l':'d';
+const RW={w:'승',l:'패',d:'무'};
+
+let tab=localStorage.getItem('my_tab')||'cal';
+const today=new Date();
+let view=new Date(today.getFullYear(),today.getMonth(),1);
+let sel=ymd(today);
+let timer=null;
+
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  clearInterval(timer);
+  const app=document.getElementById('app');
+  if(tab==='cal')app.innerHTML=calHTML();
+  if(tab==='clock'){app.innerHTML=clockHTML();timer=setInterval(()=>{app.innerHTML=clockHTML()},1000)}
+  if(tab==='rec')app.innerHTML=recHTML();
+}
+
+function itemRow(e){
+  const time=e.t1?esc(e.t1)+(e.t2?'~'+esc(e.t2):''):'';
+  if(e.kind==='court')return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-court">코트 예약</span><b>${esc(e.place||'코트')}</b><small>${time} ${esc(e.memo||'')}</small></div></div>`;
+  const who=[e.partner?'파트너 '+esc(e.partner):'',[e.op1,e.op2].filter(Boolean).map(esc).join('·')].filter(Boolean).join(' / 상대 ');
+  const right=hasScore(e)?`<span class="sc">${e.me}:${e.op}</span><span class="res r-${resOf(e)}">${RW[resOf(e)]}</span>`:`<button class="sbtn" data-edit="${e.id}">점수 넣기</button>`;
+  return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-game">경기</span><b>${esc(e.place||'')}</b> <small>${time}</small><div class="who">${who||(e.memo?'':'<span style="color:var(--sub)">함께한 사람 미입력</span>')}</div>${e.memo?`<small>${esc(e.memo)}</small>`:''}</div><div>${right}</div></div>`;
+}
+
+function calHTML(){
+  const y=view.getFullYear(),m=view.getMonth();
+  const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
+  let g=DOW.map(d=>`<div class="dow">${d}</div>`).join('');
+  for(let i=0;i<first;i++)g+='<div class="day out"></div>';
+  for(let d=1;d<=n;d++){
+    const dt=new Date(y,m,d),k=ymd(dt),w=dt.getDay();
+    let dots=items.filter(e=>e.date===k).map(e=>`<i class="dot d-${e.kind}"></i>`).join('');
+    if(COURTS.some(c=>opensOn(c,dt)))dots+='<i class="dot d-open"></i>';
+    g+=`<button class="day ${k===ymd(today)?'today':''} ${k===sel?'sel':''} ${w===0?'sun':w===6?'sat':''}" data-day="${k}">${d}<div class="dots">${dots}</div></button>`;
+  }
+  const sd=new Date(sel+'T00:00:00');
+  const opens=COURTS.filter(c=>opensOn(c,sd)).map(c=>`<div class="ev"><div class="tx"><span class="tag t-open">예약 오픈</span><b>${esc(c.n)}</b><small>${hm(new Date(2000,0,1,c.h))}에 예약이 열려요</small></div></div>`).join('');
+  const day=items.filter(e=>e.date===sel).sort((a,b)=>(a.t1||'').localeCompare(b.t1||''));
+  return `<div class="card">
+    <div class="mhead"><button data-mv="-1">‹</button><span class="t">${y}년 ${m+1}월</span><button data-mv="1">›</button></div>
+    <div class="grid">${g}</div>
+    <div class="legend"><span><i class="dot d-court"></i>코트 예약</span><span><i class="dot d-game"></i>경기</span><span><i class="dot d-open"></i>예약 오픈일</span></div>
+  </div>
+  <div class="card"><h2>${kor(sd)}</h2>${opens}${day.map(itemRow).join('')}${!opens&&!day.length?'<div class="empty">일정이 없어요</div>':''}
+    ${day.length?'<div class="note">일정을 누르면 고치거나 지울 수 있어요.</div>':''}</div>
+  <button class="big" data-add>＋ 이 날에 일정 넣기</button><div style="height:10px"></div><button class="big ghost" data-import>📥 카카오 달력 일정 가져오기</button>`;
+}
+
+function left(ms){
+  const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),mi=Math.floor(s%3600/60),se=s%60;
+  if(d>0)return `${d}일 ${h}시간 ${mi}분`;
+  if(h>0)return `${h}시간 ${mi}분 ${pad(se)}초`;
+  return `${mi}분 ${pad(se)}초`;
+}
+function clockHTML(){
+  const now=new Date();
+  const rows=COURTS.map(c=>({c,t:nextOpen(c,now)})).sort((a,b)=>a.t-b.t);
+  return `<div class="card"><h2>⏰ 다음 예약 오픈</h2>
+  ${rows.map(({c,t})=>{const ms=t-now;return `<div class="clk ${ms<3600e3?'soon':''}">
+    <div class="info"><div class="nm">${esc(c.n)}</div><div class="left">${left(ms)} 남음</div>
+      <div class="when">${kor(t)} ${hm(t)} · ${esc(c.rule)}${c.warn?' ('+c.warn+')':''}</div></div>
+    <a href="${c.site}" target="_blank" rel="noopener">예약<br>사이트</a></div>`}).join('')}
+  <div class="note">빨간 글씨는 1시간 안에 열리는 곳이에요. 열리기 5분 전에 미리 로그인해 두세요.</div></div>`;
+}
+
+function recHTML(){
+  const td=ymd(today);
+  const games=items.filter(e=>e.kind==='game'&&e.date<=td);
+  const scored=games.filter(hasScore);
+  const w=scored.filter(e=>resOf(e)==='w').length,l=scored.filter(e=>resOf(e)==='l').length,d=scored.length-w-l;
+  const rate=scored.length?Math.round((w+d*.5)/scored.length*100):0;
+  // 사람별
+  const P={};const add=(n,role,e)=>{if(!n)return;const p=P[n]||(P[n]={n,with:0,vs:0,ww:0,wg:0,last:''});p[role]++;if(e.date>p.last)p.last=e.date;if(role==='with'&&hasScore(e)){p.wg++;p.ww+=resOf(e)==='w'?1:resOf(e)==='d'?.5:0}};
+  games.forEach(e=>{add(e.partner,'with',e);add(e.op1,'vs',e);add(e.op2,'vs',e)});
+  const people=Object.values(P).sort((a,b)=>(b.with+b.vs)-(a.with+a.vs)||b.last.localeCompare(a.last));
+  // 코트별 (지난 날짜, 같은 날 같은 코트는 한 번)
+  const C={};const seen=new Set();
+  items.filter(e=>e.date<=td&&e.place).forEach(e=>{const k=e.date+'|'+e.place;if(seen.has(k))return;seen.add(k);const c=C[e.place]||(C[e.place]={n:e.place,cnt:0,last:''});c.cnt++;if(e.date>c.last)c.last=e.date});
+  const courts=Object.values(C).sort((a,b)=>b.cnt-a.cnt);
+  const md=s=>{const [,m,dd]=s.split('-');return +m+'/'+ +dd};
+  return `<div class="card"><h2>🏆 내 경기 성적</h2>
+    <div class="stats"><div><b>${games.length}</b><span>경기</span></div><div><b style="color:var(--win)">${w}</b><span>승</span></div><div><b style="color:var(--lose)">${l}</b><span>패</span></div><div><b>${rate}%</b><span>승률</span></div></div>
+    <div class="note">${games.length-scored.length?`점수 없는 경기 ${games.length-scored.length}개는 승률에서 빠져요. `:''}무승부는 0.5승으로 계산해요.</div></div>
+  <div class="card"><h2>🤝 누구랑 몇 번</h2>
+    ${people.length?people.map(p=>`<div class="prow"><span class="n">${esc(p.n)}</span><span class="v"><b>${p.with+p.vs}번</b> (파트너 ${p.with} · 상대 ${p.vs})${p.wg?'<br>함께 승률 '+Math.round(p.ww/p.wg*100)+'%':''} · 최근 ${md(p.last)}</span></div>`).join(''):'<div class="empty">경기에 함께한 사람을 넣으면 여기에 나와요</div>'}</div>
+  <div class="card"><h2>📍 어느 코트에서 몇 번</h2>
+    ${courts.length?courts.map(c=>`<div class="prow"><span class="n">${esc(c.n)}</span><span class="v"><b>${c.cnt}번</b> · 최근 ${md(c.last)}</span></div>`).join(''):'<div class="empty">아직 기록이 없어요</div>'}</div>`;
+}
+
+// 입력 창
+const sheet=document.getElementById('sheet'),f=document.getElementById('f');
+let kind='game',editId=null,slot='partner';
+function setKind(k){kind=k;document.querySelectorAll('#kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  document.getElementById('kind').classList.toggle('game',k==='game');
+  document.getElementById('gameBox').classList.toggle('hide',k!=='game')}
+function setSlot(s){slot=s;['partner','op1','op2'].forEach(n=>f[n].classList.toggle('focus',n===s))}
+function chips(){
+  const pc={};COURTS.forEach(c=>pc[c.n]=0);items.forEach(e=>{if(e.place)pc[e.place]=(pc[e.place]||0)+1});
+  document.getElementById('placeChips').innerHTML=Object.keys(pc).sort((a,b)=>pc[b]-pc[a]).map(p=>`<button type="button" class="chip ${f.place.value===p?'on':''}" data-place="${esc(p)}">${esc(p)}</button>`).join('');
+  const cnt={};items.forEach(e=>[e.partner,e.op1,e.op2].forEach(n=>{if(n)cnt[n]=(cnt[n]||0)+1}));
+  const used=[f.partner.value,f.op1.value,f.op2.value];
+  const names=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,24);
+  document.getElementById('peopleChips').innerHTML=names.length?names.map(n=>`<button type="button" class="chip ${used.includes(n)?'on':''}" data-person="${esc(n)}">${esc(n)}</button>`).join(''):'<span class="note" style="margin:0">처음 한 번은 이름을 직접 쓰세요. 다음부터는 여기 버튼으로 나와요.</span>';
+}
+function openSheet(e){
+  f.reset();editId=e?e.id:null;
+  setKind(e?e.kind:'game');
+  f.date.value=e?e.date:sel;
+  ['t1','t2','place','memo','partner','op1','op2','me','op'].forEach(k=>f[k].value=e&&e[k]!=null?e[k]:'');
+  document.getElementById('delBtn').classList.toggle('hide',!e);
+  setSlot('partner');chips();sheet.classList.add('on');
+}
+f.place.oninput=chips;
+['partner','op1','op2'].forEach(n=>{f[n].onfocus=()=>setSlot(n);f[n].oninput=chips});
+f.onclick=ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.k)setKind(b.dataset.k);
+  else if(b.dataset.place!=null){f.place.value=b.dataset.place;chips()}
+  else if(b.dataset.person!=null){const n=b.dataset.person;
+    const where=['partner','op1','op2'].find(k=>f[k].value===n);
+    if(where){f[where].value='';setSlot(where)}            // 다시 누르면 빼기
+    else{f[slot].value=n;const nx=['partner','op1','op2'].find(k=>!f[k].value);if(nx)setSlot(nx)}
+    chips()}
+  else if(b.hasAttribute('data-close'))sheet.classList.remove('on');
+  else if(b.id==='delBtn'){if(confirm('이 일정을 지울까요?')){items=items.filter(x=>x.id!==editId);save();sheet.classList.remove('on');render()}}
+};
+f.onsubmit=ev=>{ev.preventDefault();
+  const v=k=>f[k].value.trim();
+  const old=items.find(x=>x.id===editId)||{};const e={...old,id:editId||Date.now().toString(36),kind,date:v('date'),t1:v('t1'),t2:v('t2'),place:v('place'),memo:v('memo')};
+  if(kind==='game')Object.assign(e,{partner:v('partner'),op1:v('op1'),op2:v('op2'),me:v('me'),op:v('op')});
+  items=items.filter(x=>x.id!==e.id);items.push(e);save();
+  sel=e.date;const d=new Date(sel+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);
+  sheet.classList.remove('on');tab='cal';render()};
+
+document.addEventListener('click',ev=>{
+  if(sheet.contains(ev.target))return;
+  const ed=ev.target.closest('[data-edit]');if(ed){openSheet(items.find(x=>x.id===ed.dataset.edit));return}
+  const t=ev.target.closest('button');if(!t)return;
+  if(t.dataset.tab){tab=t.dataset.tab;localStorage.setItem('my_tab',tab);render();scrollTo(0,0)}
+  else if(t.dataset.mv){view=new Date(view.getFullYear(),view.getMonth()+ +t.dataset.mv,1);render()}
+  else if(t.dataset.day){sel=t.dataset.day;render()}
+  else if(t.hasAttribute('data-add'))openSheet(null);
+  else if(t.hasAttribute('data-import'))document.getElementById('icsFile').click();
+});
+// 카카오 톡캘린더(iCal .ics 파일) 가져오기
+const PLACE_KEYS=['보라매','동작','한강','이촌','망원','잠원','난지','뚝섬','광나루','남부','목동','에너지','대림','양평','누리'];
+function parseICS(txt){
+  const lines=txt.replace(/\r\n[ \t]/g,'').replace(/\n[ \t]/g,'').split(/\r?\n/);
+  const out=[];let cur=null;
+  const un=v=>v.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim();
+  const dt=v=>{const m=v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})\d{0,2}(Z?))?/);if(!m)return null;
+    if(m[4]==null)return {date:`${m[1]}-${m[2]}-${m[3]}`,time:''};
+    let d=m[6]?new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5])):new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]);
+    return {date:ymd(d),time:pad(d.getHours())+':'+pad(d.getMinutes())}};
+  for(const L of lines){
+    if(L==='BEGIN:VEVENT')cur={};
+    else if(L==='END:VEVENT'){if(cur&&cur.s)out.push(cur);cur=null}
+    else if(cur){const i=L.indexOf(':');if(i<0)continue;const key=L.slice(0,i).split(';')[0],val=L.slice(i+1);
+      if(key==='SUMMARY')cur.sum=un(val);else if(key==='LOCATION')cur.loc=un(val);else if(key==='UID')cur.uid=val.trim();
+      else if(key==='DTSTART')cur.s=dt(val);else if(key==='DTEND')cur.e=dt(val);else if(key==='RRULE')cur.rr=1}
+  }
+  return out;
+}
+function toItem(v){
+  const text=(v.sum||'')+' '+(v.loc||'');
+  let place='';const words=text.split(/\s+/);
+  const w=words.find(x=>PLACE_KEYS.some(k=>x.includes(k)));if(w)place=w;
+  return {id:'k'+(v.uid||v.s.date+v.sum).replace(/[^\w-]/g,'').slice(-40),from:'kakao',
+    kind:/예약/.test(text)?'court':'game',date:v.s.date,t1:v.s.time,t2:v.e&&v.e.date===v.s.date?v.e.time:'',
+    place,memo:v.sum||'',partner:'',op1:'',op2:'',me:'',op:''};
+}
+document.getElementById('icsFile').onchange=async ev=>{
+  const file=ev.target.files[0];ev.target.value='';if(!file)return;
+  const list=parseICS(await file.text()).map(toItem);
+  const have=new Set(items.map(x=>x.id));const add=list.filter(x=>!have.has(x.id));
+  if(!list.length){alert('파일에서 일정을 찾지 못했어요. 카카오 달력 파일이 맞는지 확인해 주세요.');return}
+  if(!add.length){alert('새 일정이 없어요. 이미 모두 가져왔어요.');return}
+  const ex=add.slice(0,5).map(x=>'· '+x.date.slice(5).replace('-','/')+' '+x.memo).join('\n');
+  if(!confirm(`카카오 달력에서 새 일정 ${add.length}개를 가져올까요?\n\n${ex}${add.length>5?'\n…':''}\n\n잘못 들어간 일정은 나중에 눌러서 고치거나 지울 수 있어요.`))return;
+  items.push(...add);save();
+  const last=add.map(x=>x.date).sort().pop();sel=last;const d=new Date(last+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);
+  tab='cal';render();alert(`${add.length}개를 가져왔어요.`);
+};
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
