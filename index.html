@@ -83,7 +83,8 @@ nav button.on{color:var(--acc)}
 .per.on{border-color:var(--deep);background:var(--deep);color:#fff}.per.on span{color:#cfe7d8}
 h2 .pn{font-size:14px;font-weight:700;color:var(--sub);background:var(--bg);border-radius:8px;padding:2px 8px;margin-left:4px;vertical-align:3px}
 .bars{display:flex;flex-direction:column;gap:4px}
-.br{display:grid;grid-template-columns:5.4em 1fr 3.3em;align-items:center;gap:8px;padding:5px 0}
+.br .pref{display:inline-block;margin-left:5px;font-size:12px;font-weight:800;color:#6b5a00;background:#eef7b8;border-radius:6px;padding:1px 6px;vertical-align:2px}
+.br{display:grid;grid-template-columns:7.6em 1fr 3.1em;align-items:center;gap:8px;padding:5px 0}
 .br .nm{font-weight:800;font-size:18px;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .br .nm small{display:block;font-weight:500;font-size:13px;color:var(--sub)}
 .br .trk{height:24px;display:flex;align-items:center}
@@ -324,11 +325,27 @@ function clockHTML(){
 
 let recPer=localStorage.getItem('my_per')||'all', showAllPpl=false;
 let lastP={},lastC={};
+// 5번 이상 같이 친 친구의 좋아하는 요일·시간대 (전체 기간 기준)
+let PREF={};
+function calcPref(){
+  const td=ymd(today),M={};
+  items.filter(e=>e.kind==='game'&&e.date<=td).forEach(e=>[e.partner,e.op1,e.op2].filter(Boolean).concat(peopleOf(e)).forEach(n=>(M[n]=M[n]||[]).push(e)));
+  PREF={};
+  for(const[n,ev]of Object.entries(M)){if(ev.length<5)continue;
+    const dw=[0,0,0,0,0,0,0],tm={am:0,pm:0};
+    ev.forEach(e=>{dw[new Date(e.date+'T00:00:00').getDay()]++;if(e.t1){+e.t1.slice(0,2)<12?tm.am++:tm.pm++}});
+    const top=Math.max(...dw),ds=dw.map((c,i)=>c===top?DOW[i]:null).filter(Boolean);
+    const t=tm.am>tm.pm?'오전':tm.pm>tm.am?'오후':'오전·오후';
+    if(ds.length>2)continue;   // 요일이 고르게 섞이면 표시하지 않음
+    PREF[n]={d:ds.join('·'),dn:top,t,am:tm.am,pm:tm.pm,n:ev.length};
+  }
+}
 function barRows(list,color,max,fmt,kind){
-  return list.map(x=>`<div class="br" data-det="${kind}" data-nm="${esc(x.n)}"><div class="nm">${esc(x.n)}<small>${fmt(x)}</small></div>
-    <div class="trk"><i style="width:${Math.max(3,Math.round(x.c/max*100))}%;background:${color}"></i></div><div class="ct">${x.c}<span>번</span></div></div>`).join('');
+  return list.map(x=>{const pf=kind==='p'&&PREF[x.n];return `<div class="br" data-det="${kind}" data-nm="${esc(x.n)}"><div class="nm">${esc(x.n)}${pf?`<span class="pref">${pf.d} ${pf.t}</span>`:''}<small>${fmt(x)}</small></div>
+    <div class="trk"><i style="width:${Math.max(3,Math.round(x.c/max*100))}%;background:${color}"></i></div><div class="ct">${x.c}<span>번</span></div></div>`}).join('');
 }
 function recHTML(){
+  calcPref();
   const td=ymd(today),yr=td.slice(0,4),mo=td.slice(0,7);
   const all=items.filter(e=>e.kind==='game'&&e.date<=td);
   const inPer=e=>recPer==='all'||(recPer==='year'?e.date.startsWith(yr):e.date.startsWith(mo));
@@ -467,8 +484,10 @@ function openDet(kind,name){
   const g=(kind==='p'?lastP:lastC)[name];if(!g){document.getElementById('det').classList.remove('on');return}
   const perName={all:'전체',year:'올해',month:'이번 달'}[recPer];
   document.getElementById('detT').textContent=`${kind==='p'?'🤝':'📍'} ${name} · ${perName} ${g.c}번`;
+  const pf=kind==='p'&&PREF[name];
+  const prefLine=pf?`<div class="note" style="margin:0 0 6px;font-size:16px;color:var(--ink)">📅 자주 치는 때: <b>${pf.d}요일 ${pf.t}</b> <small style="color:var(--sub)">(전체 ${pf.n}번 중 ${pf.d}요일 각 ${pf.dn}번 · 오전 ${pf.am} / 오후 ${pf.pm})</small></div>`:'';
   const ev=[...g.ev].sort((a,b)=>(b.date+(b.t1||'')).localeCompare(a.date+(a.t1||'')));
-  document.getElementById('detL').innerHTML=ev.map(e=>{const d=new Date(e.date+'T00:00:00');
+  document.getElementById('detL').innerHTML=prefLine+ev.map(e=>{const d=new Date(e.date+'T00:00:00');
     const who=[e.partner,e.op1,e.op2].filter(Boolean).concat(peopleOf(e)).filter(n=>n!==name);
     return `<div class="drow" data-goto="${e.date}"><div class="dd">${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})<small>${d.getFullYear()}${e.t1?' · '+esc(e.t1):''}</small></div>
       <div class="di"><b>${kind==='p'?esc(courtBase(e.place)||'코트 없음'):(who.length?who.map(esc).join('·'):'-')}</b>${kind==='p'&&who.length?`<small>${who.map(esc).join('·')}</small>`:''}</div><button class="ddel" data-delid="${e.id}">지우기</button></div>`}).join('');
