@@ -136,6 +136,11 @@ nav button{font-size:15px}
 .gbtns{display:flex;gap:8px;margin-top:12px}.gbtns button{flex:2;border:0;border-radius:12px;padding:13px 6px;font-size:17px;font-weight:800;background:#d4e83a;color:#3d1f0e}
 .gbtns button.sub{flex:1;background:rgba(255,255,255,.15);color:#fff}
 .gmin{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.gmin button{border:2px solid var(--acc);background:#fff;color:var(--acc);border-radius:12px;padding:12px 2px;font-weight:800;font-size:16px}
+.vtabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.vtabs button{flex:none;border:2px solid var(--line);background:#fff;border-radius:20px;padding:9px 14px;font-weight:800;font-size:16px;color:var(--sub);white-space:nowrap}
+.vtabs button.on{border-color:var(--deep);background:var(--deep);color:#fff}.vtabs .add{color:var(--acc);border-style:dashed}
+.vb{font-style:normal;display:inline-block;min-width:20px;border-radius:10px;background:var(--lose);color:#fff;font-size:12px;padding:0 5px;margin-left:2px}
+.bike.car{background:linear-gradient(150deg,#1d3b6e,#0e1d38)}
 /* 입력 창 */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
 .sheet.on{display:flex}
@@ -167,7 +172,7 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
 <nav>
   <button data-hob="home"><b>🏠</b>홈</button>
   <button data-hob="tennis"><b>🎾</b>테니스</button>
-  <button data-hob="moto"><b>🏍️</b>오토바이</button>
+  <button data-hob="moto"><b>🚗</b>차량</button>
   <button data-hob="guitar"><b>🎸</b>기타</button>
 </nav>
 
@@ -227,6 +232,7 @@ function opensOn(c,date){
 // 저장 (이 휴대폰 안에만)
 let items;try{items=JSON.parse(localStorage.getItem('my_items'))||[]}catch(e){items=[]}
 let moto;try{moto=JSON.parse(localStorage.getItem('my_moto'))||null}catch(e){moto=null}
+let cars;try{cars=JSON.parse(localStorage.getItem('my_cars'))||null}catch(e){cars=null}
 let guitar;try{guitar=JSON.parse(localStorage.getItem('my_guitar'))||null}catch(e){guitar=null}
 let custom;try{custom=JSON.parse(localStorage.getItem('my_custom'))||[]}catch(e){custom=[]}
 // ☁️ 기록 보관함: Firestore garcia/{열쇠}/data/all 한 문서에 전체 기록을 보관한다.
@@ -240,7 +246,7 @@ function touch(){localStorage.setItem('my_updated',String(Date.now()));clearTime
 function setCloud(t){cloudSt=t;const el=document.getElementById('cloudSt');if(el)el.textContent=t}
 async function cloudPush(){
   try{const up=localStorage.getItem('my_updated')||String(Date.now());
-    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE],moto,guitar,custom})},updated:{integerValue:up}}};
+    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE],cars,guitar,custom})},updated:{integerValue:up}}};
     const r=await fetch(cloudUrl(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok)throw 0;const d=new Date();setCloud(`☁️ 저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -250,7 +256,7 @@ async function cloudPull(){
     if(r.status===404){cloudPush();return}
     if(!r.ok)throw 0;const f=(await r.json()).fields||{};
     const cu=+(f.updated&&f.updated.integerValue||0),lu=+(localStorage.getItem('my_updated')||0);
-    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(d.moto&&typeof d.moto==='object'){moto=d.moto;localStorage.setItem('my_moto',JSON.stringify(moto))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}if(Array.isArray(d.custom)){custom=d.custom;localStorage.setItem('my_custom',JSON.stringify(custom))}
+    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(d.cars&&Array.isArray(d.cars.list)){cars=d.cars;localStorage.setItem('my_cars',JSON.stringify(cars))}else if(d.moto&&d.moto.bike&&!cars.list.length){cars={sel:'',list:[{id:mid(),type:'moto',name:d.moto.bike.name,year:d.moto.bike.year,km:d.moto.bike.km,kmDate:d.moto.bike.kmDate,items:d.moto.items||[],logs:d.moto.logs||[]}]};localStorage.setItem('my_cars',JSON.stringify(cars))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}if(Array.isArray(d.custom)){custom=d.custom;localStorage.setItem('my_custom',JSON.stringify(custom))}
       localStorage.setItem('my_items',JSON.stringify(items));localStorage.setItem('my_notname',JSON.stringify([...HIDE]));localStorage.setItem('my_updated',String(cu));render();setCloud('☁️ 보관함에서 불러옴')}
     else if(cu<lu)cloudPush();else setCloud('☁️ 보관함과 같아요');
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -304,7 +310,7 @@ let sel=ymd(today);
 let timer=null;
 
 let hob=localStorage.getItem('my_hob')||'home';
-const HOBNAME={home:'🗂️ 가르시아 취미노트',tennis:'🎾 테니스',moto:'🏍️ 오토바이 정비 수첩',guitar:'🎸 클래식기타 레슨 수첩'};
+const HOBNAME={home:'🗂️ 가르시아 취미노트',tennis:'🎾 테니스',moto:'🚗 차량 관리',guitar:'🎸 클래식기타 레슨 수첩'};
 function subTabs(){return `<div class="subt">${[['cal','📅 달력'],['clock','⏰ 예약 오픈'],['rec','📊 기록']].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>`}
 function render(){
   localStorage.setItem('my_hob',hob);
@@ -621,19 +627,27 @@ document.addEventListener('click',async ev=>{
   try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(url);alert('링크를 복사했어요. 카톡 "나와의 채팅"에 붙여 넣어 두세요.')}catch(e){prompt('아래 링크를 길게 눌러 복사하세요',url)}
 });
-// ===== 🏍️ 오토바이 정비 수첩 =====
-// moto = {bike:{name,year,km,kmDate}, items:[{id,name,km,months,lastKm,lastDate}], logs:[{id,date,km,item,cost,shop,memo}]}
-// 주기는 흔히 쓰는 기본값이고, 가르시아가 바이크 설명서에 맞게 고칠 수 있다. km 또는 기간 중 먼저 오는 것을 기준으로 본다.
+// ===== 🚗 차량 관리 (자동차·오토바이 여러 대) =====
+// cars = {sel:id, list:[{id,type:'car'|'moto',name,year,km,kmDate,items:[{id,name,km,months,lastKm,lastDate}],logs:[{id,date,km,item,cost,shop,memo}]}]}
+// 주기는 흔히 쓰는 기본값이고, 가르시아가 차량 설명서에 맞게 고칠 수 있다. km 또는 기간 중 먼저 오는 것을 기준으로 본다.
 const MOTO_DEFAULT=[['엔진오일',3000,6],['오일필터',6000,12],['체인 청소·주유',800,1],['브레이크 패드 점검',5000,6],['타이어 점검',3000,3],
   ['냉각수',20000,24],['점화플러그',12000,24],['배터리 점검',0,12],['보험 만기',0,12],['정기검사',0,24]];
+const CAR_DEFAULT=[['엔진오일',10000,12],['오일필터',10000,12],['에어컨 필터',15000,12],['에어필터',20000,24],['타이어 위치 교환',10000,12],
+  ['브레이크 패드 점검',20000,12],['브레이크액',40000,24],['냉각수',40000,24],['와이퍼',0,12],['배터리 점검',0,24],['자동차보험 만기',0,12],['정기검사',0,24]];
+const VT={car:['🚗','자동차'],moto:['🏍️','오토바이']};
 const mid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const fmtKm=n=>Number(n||0).toLocaleString('ko-KR');
-const saveMoto=()=>{localStorage.setItem('my_moto',JSON.stringify(moto));touch()};
 function addMonths(ds,m){const d=new Date(ds+'T00:00:00');d.setMonth(d.getMonth()+m);return ymd(d)}
-function motoStatus(it){
-  if(!moto||!moto.bike)return {c:'gry',t:'기록 없음',left:''};
+function askNum(msg,def){const v=prompt(msg,def==null?'':String(def));if(v==null)return null;const n=parseInt(String(v).replace(/[^\d]/g,''),10);return isNaN(n)?null:n}
+function askDate(msg,def){const v=prompt(msg+'\n(예: 2026-12-03)',def||ymd(today));if(v==null)return null;const m=String(v).trim().replace(/[./]/g,'-').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(!m){alert('날짜를 2026-12-03 모양으로 써 주세요.');return null}return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`}
+// 예전 오토바이 한 대 기록을 차량 목록으로 옮김
+if(!cars||!Array.isArray(cars.list)){cars={sel:'',list:[]};if(moto&&moto.bike){const v={id:mid(),type:'moto',name:moto.bike.name,year:moto.bike.year,km:moto.bike.km,kmDate:moto.bike.kmDate,items:moto.items||[],logs:moto.logs||[]};cars.list.push(v);cars.sel=v.id}
+  localStorage.setItem('my_cars',JSON.stringify(cars))}
+const saveCars=()=>{localStorage.setItem('my_cars',JSON.stringify(cars));touch()};
+const curVeh=()=>cars.list.find(v=>v.id===cars.sel)||cars.list[0]||null;
+function motoStatus(it,v){
   if(!it.lastDate&&!it.lastKm)return {c:'gry',t:'마지막으로 한 날을 넣어 주세요',left:'',none:true};
-  const cur=+moto.bike.km||0,td=ymd(today);
+  const cur=+v.km||0,td=ymd(today);
   let kmLeft=null,dayLeft=null,nextKm='',nextDate='';
   if(it.km>0&&it.lastKm!==''&&it.lastKm!=null){nextKm=+it.lastKm+ +it.km;kmLeft=nextKm-cur}
   if(it.months>0&&it.lastDate){nextDate=addMonths(it.lastDate,+it.months);dayLeft=Math.round((new Date(nextDate+'T00:00:00')-new Date(td+'T00:00:00'))/864e5)}
@@ -641,20 +655,29 @@ function motoStatus(it){
   const soon=(kmLeft!=null&&kmLeft<=Math.max(200,it.km*0.1))||(dayLeft!=null&&dayLeft<=14);
   const parts=[];if(nextKm!=='')parts.push(`${fmtKm(nextKm)}km`);if(nextDate)parts.push(nextDate.replace(/-/g,'.'));
   const lefts=[];if(kmLeft!=null)lefts.push(kmLeft>0?`${fmtKm(kmLeft)}km 남음`:`${fmtKm(-kmLeft)}km 지남`);if(dayLeft!=null)lefts.push(dayLeft>0?`${dayLeft}일 남음`:`${-dayLeft}일 지남`);
-  return {c:over?'red':soon?'yel':'grn',t:'다음: '+(parts.join(' 또는 ')||'-'),left:lefts.join(' · '),over,soon,kmLeft,dayLeft};
+  const kmSoon=kmLeft!=null&&kmLeft<=Math.max(200,it.km*0.1);
+  const short=over?'지남':kmSoon?`${fmtKm(kmLeft)}km 남음`:dayLeft!=null?`${dayLeft}일 남음`:'';
+  return {c:over?'red':soon?'yel':'grn',t:'다음: '+(parts.join(' 또는 ')||'-'),left:over?'지남':lefts.join(' · '),over,soon,short};
 }
-function motoHTML(){
-  if(!moto||!moto.bike)return `<div class="card"><h2>🏍️ 내 바이크 등록</h2>
-    <div class="note" style="margin-bottom:6px">처음 한 번만 넣으면 돼요. 정비 주기는 흔히 쓰는 값으로 미리 넣어 두고, 나중에 바꿀 수 있어요.</div>
-    <label>바이크 이름 (차종)</label><input id="mbName" placeholder="예: 혼다 CB500">
+function vehNeeds(v){return v.items.map(it=>motoStatus(it,v)).filter(s=>s.over||s.soon).length}
+function regForm(type){return `<div class="card"><h2>${VT[type][0]} ${VT[type][1]} 등록</h2>
+    <div class="note" style="margin-bottom:6px">정비 주기는 흔히 쓰는 값으로 미리 넣어 두고, 나중에 바꿀 수 있어요.</div>
+    <label>이름 (차종)</label><input id="mbName" placeholder="${type==='car'?'예: 그랜저, 쏘렌토':'예: 혼다 CB500X'}">
     <label>연식</label><input id="mbYear" inputmode="numeric" placeholder="예: 2021">
     <label>지금 주행거리 (km)</label><input id="mbKm" inputmode="numeric" placeholder="예: 12500">
-    <div style="height:14px"></div><button class="big" data-mreg>등록하기</button></div>`;
-  const b=moto.bike,st=moto.items.map(it=>({it,s:motoStatus(it)}));
-  const order={red:0,yel:1,gry:2,grn:3};st.sort((a,c)=>order[a.s.c]-order[c.s.c]);
-  const yr=String(today.getFullYear()),cost=moto.logs.filter(l=>l.date.startsWith(yr)).reduce((a,l)=>a+(+l.cost||0),0);
-  return `<div class="bike"><div class="nm">${esc(b.name)} <small>${esc(b.year||'')}</small></div>
-    <div class="km">${fmtKm(b.km)}<span>km</span></div><small>${b.kmDate?b.kmDate.replace(/-/g,'.')+' 기준':''}</small>
+    <div style="height:14px"></div><button class="big" data-mreg="${type}">등록하기</button>
+    ${cars.list.length?'<button class="more" data-mcancel style="color:var(--sub)">취소</button>':''}</div>`}
+let addingVeh='';
+function motoHTML(){
+  if(addingVeh)return regForm(addingVeh);
+  if(!cars.list.length)return `<div class="card"><h2>🚘 내 차량 등록</h2><div class="note">관리할 차량을 한 대씩 넣어 주세요. 자동차와 오토바이를 함께 관리할 수 있어요.</div>
+    <div style="height:10px"></div><button class="big" data-mnew="car">🚗 자동차 등록</button><div style="height:8px"></div><button class="big" data-mnew="moto">🏍️ 오토바이 등록</button></div>`;
+  const v=curVeh();cars.sel=v.id;
+  const tabs=`<div class="vtabs">${cars.list.map(x=>{const n=vehNeeds(x);return `<button data-msel="${x.id}" class="${x.id===v.id?'on':''}">${VT[x.type][0]} ${esc(x.name)}${n?` <i class="vb">${n}</i>`:''}</button>`}).join('')}<button data-madd-veh class="add">＋</button></div>`;
+  const st=v.items.map(it=>({it,s:motoStatus(it,v)})),order={red:0,yel:1,gry:2,grn:3};st.sort((a,c)=>order[a.s.c]-order[c.s.c]);
+  const yr=String(today.getFullYear()),cost=v.logs.filter(l=>l.date.startsWith(yr)).reduce((a,l)=>a+(+l.cost||0),0);
+  return `${tabs}<div class="bike ${v.type}"><div class="nm">${VT[v.type][0]} ${esc(v.name)} <small>${esc(v.year||'')}</small></div>
+    <div class="km">${fmtKm(v.km)}<span>km</span></div><small>${v.kmDate?v.kmDate.replace(/-/g,'.')+' 기준':''}</small>
     <button data-mkm>🛣️ 지금 주행거리 넣기</button></div>
    <div class="card"><h2>🔧 정비 신호등</h2>
     ${st.map(({it,s})=>`<div class="mi"><i class="sig s-${s.c}"></i><div class="tx" data-medit="${it.id}"><b>${esc(it.name)}</b><small>${esc(s.t)}${s.left?' · '+s.left:''}</small>
@@ -663,41 +686,46 @@ function motoHTML(){
     <div class="note">🔴 지남 · 🟡 곧 해야 함 · 🟢 여유. 항목 이름을 누르면 주기를 고치거나 지울 수 있어요.</div>
     <button class="more" data-madd>＋ 정비 항목 추가</button></div>
    <div class="card"><h2>🧾 정비 기록 <small class="pn">올해 ${fmtKm(cost)}원</small></h2>
-    ${moto.logs.length?[...moto.logs].sort((a,c)=>c.date.localeCompare(a.date)).slice(0,30).map(l=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.item)}<br><small style="color:var(--sub)">${fmtKm(l.km)}km${l.shop?' · '+esc(l.shop):''}${l.memo?' · '+esc(l.memo):''}</small></span><span class="c">${l.cost?fmtKm(l.cost)+'원':''}</span></div>`).join(''):'<div class="empty">"✔ 했어요"를 누르면 여기에 쌓여요.</div>'}
-    <button class="more" data-mbike style="color:var(--sub)">바이크 정보 고치기</button></div>`;
+    ${v.logs.length?[...v.logs].sort((a,c)=>c.date.localeCompare(a.date)).slice(0,30).map(l=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.item)}<br><small style="color:var(--sub)">${fmtKm(l.km)}km${l.shop?' · '+esc(l.shop):''}${l.memo?' · '+esc(l.memo):''}</small></span><span class="c">${l.cost?fmtKm(l.cost)+'원':''}</span></div>`).join(''):'<div class="empty">"✔ 했어요"를 누르면 여기에 쌓여요.</div>'}
+    <button class="more" data-mbike style="color:var(--sub)">차량 정보 고치기</button><button class="more" data-mdelveh style="color:var(--lose)">이 차량 지우기</button></div>`;
 }
-function motoTodos(){
-  if(!moto||!moto.bike)return [];
-  return moto.items.map(it=>({it,s:motoStatus(it)})).filter(x=>x.s.over||x.s.soon).map(x=>({ic:'🏍️',c:x.s.c,t:x.it.name,w:x.s.left}));
-}
-function askNum(msg,def){const v=prompt(msg,def==null?'':String(def));if(v==null)return null;const n=parseInt(String(v).replace(/[^\d]/g,''),10);return isNaN(n)?null:n}
-function askDate(msg,def){const v=prompt(msg+'\n(예: 2026-12-03)',def||ymd(today));if(v==null)return null;const m=String(v).trim().replace(/[./]/g,'-').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(!m){alert('날짜를 2026-12-03 모양으로 써 주세요.');return null}return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`}
+function motoTodos(){const out=[];cars.list.forEach(v=>v.items.forEach(it=>{const s=motoStatus(it,v);if(s.over||s.soon)out.push({ic:VT[v.type][0],c:s.c,t:`${v.name} · ${it.name}`,w:s.short})}));return out}
+function carsCard(){const n=motoTodos().length;
+  return cars.list.length?`${cars.list.map(v=>`${VT[v.type][0]} ${esc(v.name)}`).join(' · ')}${n?` · 🔴🟡 정비 ${n}개`:' · 정비 여유'}`:'차량을 등록해 주세요'}
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('[data-mreg],[data-mkm],[data-mdone],[data-medit],[data-madd],[data-mbike]');if(!t)return;
-  if(t.hasAttribute('data-mreg')){const name=document.getElementById('mbName').value.trim(),year=document.getElementById('mbYear').value.trim(),km=parseInt(document.getElementById('mbKm').value.replace(/[^\d]/g,''),10)||0;
-    if(!name){alert('바이크 이름을 넣어 주세요.');return}
-    moto={bike:{name,year,km,kmDate:ymd(today)},items:MOTO_DEFAULT.map(([n,k,m])=>({id:mid(),name:n,km:k,months:m,lastKm:'',lastDate:''})),logs:[]};saveMoto();render();
-    alert('등록했어요! 이제 항목마다 "✔ 했어요"를 눌러 마지막으로 한 날과 km를 넣어 주세요.');return}
-  if(t.hasAttribute('data-mkm')){const n=askNum('지금 계기판 주행거리(km)를 넣어 주세요',moto.bike.km);if(n==null)return;
-    if(n<(+moto.bike.km||0)&&!confirm('전보다 작은 숫자예요. 그래도 바꿀까요?'))return;moto.bike.km=n;moto.bike.kmDate=ymd(today);saveMoto();render();return}
-  if(t.dataset.mdone){const it=moto.items.find(x=>x.id===t.dataset.mdone);if(!it)return;
+  const t=ev.target.closest('[data-mreg],[data-mkm],[data-mdone],[data-medit],[data-madd],[data-mbike],[data-mnew],[data-msel],[data-madd-veh],[data-mcancel],[data-mdelveh]');if(!t)return;
+  if(t.dataset.mnew){addingVeh=t.dataset.mnew;render();return}
+  if(t.hasAttribute('data-mcancel')){addingVeh='';render();return}
+  if(t.hasAttribute('data-madd-veh')){const w=prompt('어떤 차량을 등록할까요?\n1 = 🚗 자동차\n2 = 🏍️ 오토바이','1');if(w==null)return;addingVeh=String(w).trim()==='2'?'moto':'car';render();scrollTo(0,0);return}
+  if(t.dataset.msel){cars.sel=t.dataset.msel;localStorage.setItem('my_cars',JSON.stringify(cars));render();return}
+  if(t.dataset.mreg){const type=t.dataset.mreg,name=document.getElementById('mbName').value.trim(),year=document.getElementById('mbYear').value.trim(),km=parseInt(document.getElementById('mbKm').value.replace(/[^\d]/g,''),10)||0;
+    if(!name){alert('이름을 넣어 주세요.');return}
+    const v={id:mid(),type,name,year,km,kmDate:ymd(today),items:(type==='car'?CAR_DEFAULT:MOTO_DEFAULT).map(([n,k,m])=>({id:mid(),name:n,km:k,months:m,lastKm:'',lastDate:''})),logs:[]};
+    cars.list.push(v);cars.sel=v.id;addingVeh='';saveCars();render();scrollTo(0,0);
+    alert(`${name} 등록했어요! 항목마다 "✔ 했어요"를 눌러 마지막으로 한 날과 km를 넣어 주세요.`);return}
+  const v=curVeh();if(!v)return;
+  if(t.hasAttribute('data-mkm')){const n=askNum(`${v.name} 지금 계기판 주행거리(km)`,v.km);if(n==null)return;
+    if(n<(+v.km||0)&&!confirm('전보다 작은 숫자예요. 그래도 바꿀까요?'))return;v.km=n;v.kmDate=ymd(today);saveCars();render();return}
+  if(t.dataset.mdone){const it=v.items.find(x=>x.id===t.dataset.mdone);if(!it)return;
     const date=askDate(`"${it.name}" 한 날짜`,ymd(today));if(!date)return;
-    const km=askNum('그때 주행거리(km)',moto.bike.km);if(km==null)return;
+    const km=askNum('그때 주행거리(km)',v.km);if(km==null)return;
     const cost=askNum('비용(원) — 모르면 비워 두세요','');const shop=prompt('정비소 — 모르면 비워 두세요','')||'';
-    it.lastDate=date;it.lastKm=km;if(km>(+moto.bike.km||0)){moto.bike.km=km;moto.bike.kmDate=date}
-    moto.logs.push({id:mid(),date,km,item:it.name,cost:cost||0,shop:shop.trim(),memo:''});saveMoto();render();return}
-  if(t.dataset.medit){const it=moto.items.find(x=>x.id===t.dataset.medit);if(!it)return;
+    it.lastDate=date;it.lastKm=km;if(km>(+v.km||0)){v.km=km;v.kmDate=date}
+    v.logs.push({id:mid(),date,km,item:it.name,cost:cost||0,shop:shop.trim(),memo:''});saveCars();render();return}
+  if(t.dataset.medit){const it=v.items.find(x=>x.id===t.dataset.medit);if(!it)return;
     const what=prompt(`"${it.name}"\n1 = 주행거리 주기 바꾸기 (지금 ${fmtKm(it.km)}km)\n2 = 기간 주기 바꾸기 (지금 ${it.months}개월)\n3 = 이 항목 지우기\n번호를 넣어 주세요`,'');
-    if(what==='1'){const n=askNum('몇 km마다? (안 쓰면 0)',it.km);if(n!=null){it.km=n;saveMoto();render()}}
-    else if(what==='2'){const n=askNum('몇 개월마다? (안 쓰면 0)',it.months);if(n!=null){it.months=n;saveMoto();render()}}
-    else if(what==='3'){if(confirm(`"${it.name}" 항목을 지울까요? (정비 기록은 남아요)`)){moto.items=moto.items.filter(x=>x!==it);saveMoto();render()}}
+    if(what==='1'){const n=askNum('몇 km마다? (안 쓰면 0)',it.km);if(n!=null){it.km=n;saveCars();render()}}
+    else if(what==='2'){const n=askNum('몇 개월마다? (안 쓰면 0)',it.months);if(n!=null){it.months=n;saveCars();render()}}
+    else if(what==='3'){if(confirm(`"${it.name}" 항목을 지울까요? (정비 기록은 남아요)`)){v.items=v.items.filter(x=>x!==it);saveCars();render()}}
     return}
   if(t.hasAttribute('data-madd')){const name=(prompt('새 정비 항목 이름','')||'').trim();if(!name)return;
     const km=askNum('몇 km마다? (안 쓰면 0)',0);if(km==null)return;const months=askNum('몇 개월마다? (안 쓰면 0)',0);if(months==null)return;
-    moto.items.push({id:mid(),name,km,months,lastKm:'',lastDate:''});saveMoto();render();return}
-  if(t.hasAttribute('data-mbike')){const name=(prompt('바이크 이름',moto.bike.name)||'').trim();if(!name)return;const year=(prompt('연식',moto.bike.year||'')||'').trim();
-    moto.bike.name=name;moto.bike.year=year;saveMoto();render();return}
+    v.items.push({id:mid(),name,km,months,lastKm:'',lastDate:''});saveCars();render();return}
+  if(t.hasAttribute('data-mbike')){const name=(prompt('차량 이름',v.name)||'').trim();if(!name)return;const year=(prompt('연식',v.year||'')||'').trim();
+    v.name=name;v.year=year;saveCars();render();return}
+  if(t.hasAttribute('data-mdelveh')){if(!confirm(`${v.name}와(과) 정비 기록을 모두 지울까요?\n되살릴 수 없어요.`))return;cars.list=cars.list.filter(x=>x!==v);cars.sel='';saveCars();render();return}
 });
+
 // ===== 🎸 클래식기타 레슨 수첩 =====
 // guitar = {pass:{total,start,cost}, lessons:[{id,date,memo}], plan:{dow,time}, practice:[{date,min}], songs:[{id,name,st}], strings:{last,months}}
 function gInit(){if(!guitar||typeof guitar!=='object')guitar={};guitar.pass=guitar.pass||null;guitar.lessons=guitar.lessons||[];guitar.plan=guitar.plan||null;
@@ -843,7 +871,7 @@ function homeHTML(){
   const mt=motoTodos();
   return `<div class="card"><h2>📌 이번 주 할 일</h2>${todos.length?todos.map(x=>`<div class="todo"><i class="sig s-${x.c}"></i><span>${x.ic} ${esc(x.t)}</span><span class="w">${esc(x.w)}</span></div>`).join(''):'<div class="empty">이번 주 할 일이 없어요</div>'}</div>
    <button class="hcard" data-hob="tennis"><span class="ic">🎾</span><span class="tx"><b>테니스</b><small>이번 달 ${tg.filter(e=>e.date.startsWith(mo)).length}번 · 전체 ${tg.length}번${nextT?` · 다음 ${+nextT.date.slice(5,7)}/${+nextT.date.slice(8)}`:''}</small></span>›</button>
-   <button class="hcard" data-hob="moto"><span class="ic">🏍️</span><span class="tx"><b>오토바이</b><small>${moto&&moto.bike?`${esc(moto.bike.name)} · ${fmtKm(moto.bike.km)}km${mt.length?` · 🔴🟡 정비 ${mt.length}개`:' · 정비 여유'}`:'바이크를 등록해 주세요'}</small></span>›</button>
+   <button class="hcard" data-hob="moto"><span class="ic">🚗</span><span class="tx"><b>차량 관리</b><small>${carsCard()}</small></span>›</button>
    <button class="hcard" data-hob="guitar"><span class="ic">🎸</span><span class="tx"><b>클래식기타</b><small>${guitar&&guitar.pass?`레슨 ${gPassUsed()}/${guitar.pass.total}회`:'레슨권을 등록해 주세요'} · 이번 주 연습 ${hm2(gWeekMin())}</small></span>›</button>
    ${customCards()}
    <button class="hcard" data-addhobby><span class="ic">➕</span><span class="tx"><b>취미 추가</b><small>일정형 · 정비형 · 레슨형 중 골라서 만들어요</small></span></button>`;

@@ -126,7 +126,7 @@ td .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:cu
 <body>
 <header>
   <div class="logo"></div>
-  <div class="tt"><small>테니스 · 오토바이 · 클래식기타</small><b>가르시아 취미 관제센터</b><i>HOBBY AGENT CONTROL</i></div>
+  <div class="tt"><small>테니스 · 차량 · 클래식기타</small><b>가르시아 취미 관제센터</b><i>HOBBY AGENT CONTROL</i></div>
   <div class="clock num" id="clock">2026.12.02 21:39:08</div>
   <div class="conn"><i class="d" id="cdot"></i><div><b style="font-size:14px" id="ctitle">연결 중…</b><small id="csub">관제 신호를 찾는 중</small></div></div>
   <div class="mode"><span id="mLive">실시간</span><span id="mDemo" class="on">데모</span></div>
@@ -137,7 +137,7 @@ td .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:cu
     <div class="pn"><h3>세트 스코어 <em>PROJECTS</em><span class="r">진행 상황</span></h3>
       <div class="set"><span class="n">🗂️ 가르시아 취미노트</span><span class="chip c-ok">운영 중</span><span class="p">홈 · 이번 주 할 일 · 보관함</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="run"></i></div></div>
       <div class="set"><span class="n">🎾 테니스 수첩</span><span class="chip c-ok">운영 중</span><span class="p">달력 · 예약 오픈 · 테니스 친구</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i></div></div>
-      <div class="set"><span class="n">🏍️ 오토바이 정비 수첩</span><span class="chip c-ok">운영 중</span><span class="p">주행거리 · 정비 신호등 · 기록</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i></i></div></div>
+      <div class="set"><span class="n">🚗 차량 관리</span><span class="chip c-ok">운영 중</span><span class="p">자동차 1 · 오토바이 2 · 정비 신호등</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i></i></div></div>
       <div class="set"><span class="n">🎸 클래식기타 레슨 수첩</span><span class="chip c-ok">운영 중</span><span class="p">레슨권 · 연습 · 곡 · 줄 교체</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i></i></div></div>
       <div class="set"><span class="n">🛰️ 취미 관제센터</span><span class="chip c-run">3단계</span><span class="p">코트 · 차고 · 연습실</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="run"></i><i></i></div></div>
       <div class="set"><span class="n">🏆 삼테기 (클럽)</span><span class="chip c-ok">운영 중</span><span class="p">삼환테니스회 경기기록</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i></div></div>
@@ -183,7 +183,7 @@ const AGENTS=[
  {k:'booking_manager',e:'⏰',nm:'예약 매니저 AI',id:'booking-manager',z:'court',desc:'테니스장 예약 오픈 시간표·알림 (대신 예약은 안 함)'},
  {k:'scorekeeper',e:'📝',nm:'기록원 AI',id:'scorekeeper',z:'court',desc:'삼테기 경기 기록 점검 (읽기만)'},
  {k:'match_analyst',e:'📊',nm:'전력분석 AI',id:'match-analyst',z:'court',desc:'순위·파트너 궁합·테니스 친구 분석'},
- {k:'moto_mechanic',e:'🔧',nm:'정비사 AI',id:'moto-mechanic',z:'garage',desc:'정비 주기 계산·교체 알림·오일/부품 정보'},
+ {k:'moto_mechanic',e:'🔧',nm:'정비사 AI',id:'moto-mechanic',z:'garage',desc:'자동차·오토바이 정비 주기·교체 알림·부품 정보'},
  {k:'guitar_teacher',e:'🎸',nm:'기타 선생님 AI',id:'guitar-teacher',z:'studio',desc:'레슨 회차·연습 루틴·곡 진도 정리'},
  {k:'schedule_secretary',e:'📆',nm:'일정 비서 AI',id:'schedule-secretary',z:'common',desc:'모든 취미 알림을 구글 캘린더에 정리'},
  {k:'app_developer',e:'🛠️',nm:'코트 관리 AI',id:'app-developer',z:'common',desc:'취미노트·삼테기 화면 수정 (미리보기 먼저)'},
@@ -239,11 +239,12 @@ async function loadCloud(){const m=location.hash.match(/k=([A-Za-z0-9]{24,64})/)
 const ymdL=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 function addM(ds,m){const d=new Date(ds+'T00:00:00');d.setMonth(d.getMonth()+m);return ymdL(d)}
 function hobbyDays(){const out=[],td=ymdL(new Date()),c=CLOUD||{};
-  const mo=c.moto;if(mo&&mo.bike&&Array.isArray(mo.items))mo.items.forEach(it=>{if(!it.lastDate&&!it.lastKm)return;
-    let kl=null,dl=null;if(it.km>0&&it.lastKm!==''&&it.lastKm!=null)kl=+it.lastKm+ +it.km-(+mo.bike.km||0);
+  const vl=(c.cars&&Array.isArray(c.cars.list))?c.cars.list:(c.moto&&c.moto.bike?[{type:'moto',name:c.moto.bike.name,km:c.moto.bike.km,items:c.moto.items||[]}]:[]);
+  vl.forEach(mo=>(mo.items||[]).forEach(it=>{if(!it.lastDate&&!it.lastKm)return;
+    let kl=null,dl=null;if(it.km>0&&it.lastKm!==''&&it.lastKm!=null)kl=+it.lastKm+ +it.km-(+mo.km||0);
     if(it.months>0&&it.lastDate)dl=Math.round((new Date(addM(it.lastDate,+it.months)+'T00:00:00')-new Date(td+'T00:00:00'))/864e5);
     const over=(kl!=null&&kl<=0)||(dl!=null&&dl<=0),soon=(kl!=null&&kl<=Math.max(200,it.km*.1))||(dl!=null&&dl<=30);
-    if(over||soon)out.push({ic:'🏍️',c:over?'red':'yel',t:it.name,w:over?'지남':[kl!=null?kl.toLocaleString()+'km':'',dl!=null?'D-'+dl:''].filter(Boolean).join(' · '),o:dl!=null?dl:(kl>0?kl/50:-1)})});
+    if(over||soon)out.push({ic:mo.type==='car'?'🚗':'🏍️',c:over?'red':'yel',t:mo.name+' · '+it.name,w:over?'지남':[kl!=null?kl.toLocaleString()+'km':'',dl!=null?'D-'+dl:''].filter(Boolean).join(' · '),o:dl!=null?dl:(kl>0?kl/50:-1)})}));
   const g=c.guitar;if(g){if(g.plan){const d=new Date();for(let i=0;i<8;i++){if(d.getDay()===g.plan.dow)break;d.setDate(d.getDate()+1)}
       const di=Math.round((d-new Date(td+'T00:00:00'))/864e5);out.push({ic:'🎸',c:'grn',t:'기타 레슨',w:di?`D-${di} ${g.plan.time||''}`:`오늘 ${g.plan.time||''}`,o:di})}
     if(g.strings&&g.strings.last){const dl=Math.round((new Date(addM(g.strings.last,+g.strings.months||3)+'T00:00:00')-new Date(td+'T00:00:00'))/864e5);if(dl<=30)out.push({ic:'🎸',c:dl<=0?'red':'yel',t:'기타 줄 교체',w:dl>0?'D-'+dl:'지남',o:dl})}}
@@ -259,11 +260,11 @@ async function mine(){
   const base=p=>String(p||'').replace(/[\s(（\[].*$/,'').replace(/[0-9A-Za-z.,·\-_#번면]+$/,'')||String(p||'');
   const C={};g.forEach(e=>{if(e.place){const b=base(e.place);C[b]=(C[b]||0)+1}});
   const top=Object.entries(C).sort((a,b)=>b[1]-a[1]).slice(0,3);
-  const mo=CLOUD&&CLOUD.moto,gt=CLOUD&&CLOUD.guitar;
-  const cost=mo&&Array.isArray(mo.logs)?mo.logs.filter(l=>String(l.date).startsWith(yr)).reduce((a,l)=>a+(+l.cost||0),0):0;
+  const vl2=CLOUD&&CLOUD.cars&&Array.isArray(CLOUD.cars.list)?CLOUD.cars.list:[],gt=CLOUD&&CLOUD.guitar;
+  const cost=vl2.reduce((t,v)=>t+(v.logs||[]).filter(l=>String(l.date).startsWith(yr)).reduce((a,l)=>a+(+l.cost||0),0),0);
   const mo2=yr+'-'+pad(d.getMonth()+1),prac=gt&&Array.isArray(gt.practice)?gt.practice.filter(p=>p.date.startsWith(mo2)).reduce((a,p)=>a+(+p.min||0),0):0;
   const les=gt&&Array.isArray(gt.lessons)?gt.lessons.filter(l=>l.date.startsWith(yr)).length:0;
-  el.innerHTML=`<div class="kpi"><div><b class="num">${g.length}</b><span>🎾 테니스</span></div><div><b class="num">${mo&&mo.bike?(+mo.bike.km).toLocaleString():'-'}</b><span>🏍️ 주행 km</span></div><div><b class="num">${les}</b><span>🎸 레슨</span></div></div>
+  el.innerHTML=`<div class="kpi"><div><b class="num">${g.length}</b><span>🎾 테니스</span></div><div><b class="num">${vl2.length||'-'}</b><span>🚗 차량</span></div><div><b class="num">${les}</b><span>🎸 레슨</span></div></div>
    <div class="mini"><div class="mb"><span>정비비</span><i style="width:${cost?100:2}%;background:#5b6573"></i><span class="v num">${cost?Math.round(cost/1000)+'천':'0'}</span></div>
    <div class="mb"><span>연습</span><i style="width:${Math.min(100,prac/6)}%;background:#8a5a34"></i><span class="v num">${prac}분</span></div>
    ${top.map(([n,c])=>`<div class="mb"><span>${esc(n)}</span><i style="width:${Math.round(c/top[0][1]*100)}%;background:#1f8a4c"></i><span class="v num">${c}</span></div>`).join('')}</div>`;
