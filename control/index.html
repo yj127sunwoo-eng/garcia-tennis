@@ -174,6 +174,21 @@ td .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:cu
 .vmode{display:flex;border:1px solid rgba(255,255,255,.25);border-radius:12px;overflow:hidden}
 .vmode span{padding:9px 12px;font-weight:700;color:#c9d6f5;cursor:pointer;white-space:nowrap}.vmode span.on{background:#fff;color:var(--deep)}
 body.art .wb{display:none}body:not(.art) .arena{display:none}
+.arena.town{padding:0!important;background:#fff!important;border:1px solid var(--line);display:flex!important;flex-direction:column;gap:0!important;overflow:hidden}
+.tw{position:relative;width:100%;aspect-ratio:1200/600;flex:none}
+.tnow{flex:1;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;border-top:1px solid var(--line)}
+.tnow .h{width:100%;font-weight:800;font-size:14px}.tnow .it{display:flex;gap:6px;align-items:center;background:#f6f9fd;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px}
+.tsvg{position:absolute;inset:0;width:100%;height:100%}
+#tpins{position:absolute;inset:0}
+.tp{position:absolute;transform:translate(-50%,-50%) scale(var(--k,1));display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #d5deea;border-radius:10px;padding:4px 8px 4px 4px;box-shadow:0 3px 10px rgba(15,45,92,.18);white-space:nowrap}
+.tp .e{width:28px;height:28px;border-radius:50%;background:#f1f5fb;display:flex;align-items:center;justify-content:center;font-size:15px;border:2px solid #c3cad6}
+.tp b{font-size:12.5px;color:#0f1d3a;display:block}.tp small{display:block;font-size:10.5px;color:#5a6888;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.tp .s{font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:2px}
+.tp.run{border-color:#c7d84a;box-shadow:0 0 0 3px rgba(212,232,58,.55),0 4px 14px rgba(15,45,92,.25)}.tp.run .e{border-color:#a8bd17;animation:pulse 1.8s infinite}
+.tp.run .s{background:#e5efff;color:#2f6fc4}.tp.ok .s{background:#e3f5ea;color:#1f8a4c}.tp.wait .s{background:#fff1dc;color:#c27400}.tp.idle .s{background:#eef1f5;color:#8a96ad}.tp.err .s{background:#fde6e8;color:#c23b4a}
+.tp.ok .e{border-color:#1f8a4c}.tp.wait .e{border-color:#c27400}
+.tp .bub{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:#0f2d5c;color:#fff;font-size:11px;border-radius:8px;padding:3px 8px;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.tp .bub:after{content:"";position:absolute;left:50%;top:100%;border:5px solid transparent;border-top-color:#0f2d5c;transform:translateX(-50%)}
 /* 한 화면에 맞추기 */
 .wt td.dp{color:var(--sub);font-size:12px;white-space:nowrap}
 html,body{height:100%}body{display:flex;flex-direction:column;overflow:hidden}
@@ -206,15 +221,77 @@ main{flex:1;min-height:0;grid-template-columns:300px 1fr 320px!important;padding
   </div>
 
   <div class="courtwrap">
-    <div class="arena">
-      <div class="hq" id="z-hq"></div>
-      <div class="zones">
-        <div class="zone z-court"><div class="zt">🎾 테니스 코트 <small>TENNIS</small></div><div class="court-lines"></div><div class="zag" id="z-court"></div></div>
-        <div class="zone z-garage"><div class="zt">🔧 차량 정비소 <small>GARAGE</small></div><div class="zag" id="z-garage"></div><span class="deco">🚗🏍️🏍️</span><div class="lift"></div></div>
-        <div class="zone z-studio"><div class="zt">🎼 기타 연습실 <small>STUDIO</small></div><div class="zag" id="z-studio"></div><span class="deco">🎸🎶</span></div>
-      </div>
-      <div class="common"><div class="zt">🏢 본부 <small>COMMON</small></div><div class="zag row" id="z-common"></div></div>
-    </div>
+    <div class="arena town"><div class="tw">
+<svg class="tsvg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3ff"/><stop offset="1" stop-color="#eaf6ff"/></linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9d89a"/><stop offset="1" stop-color="#8ccb7d"/></linearGradient>
+    <pattern id="fence" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 0L14 14M14 0L0 14" stroke="#8a9aa8" stroke-width="1"/></pattern>
+    <pattern id="brick" width="26" height="14" patternUnits="userSpaceOnUse"><rect width="26" height="14" fill="#e9b48c"/><path d="M0 13.5H26M13 0V7M0 7H26M26 7V14" stroke="#d79c72" stroke-width="1"/></pattern>
+  </defs>
+  <!-- 하늘·구름·산 -->
+  <rect width="1200" height="600" fill="url(#sky)"/>
+  <g fill="#fff" opacity=".9"><ellipse cx="180" cy="70" rx="60" ry="18"/><ellipse cx="220" cy="60" rx="40" ry="20"/><ellipse cx="760" cy="55" rx="70" ry="18"/><ellipse cx="805" cy="45" rx="40" ry="18"/><ellipse cx="1080" cy="90" rx="50" ry="14"/></g>
+  <circle cx="1110" cy="58" r="26" fill="#ffe27a"/>
+  <path d="M0 300 Q150 220 320 280 T660 260 T1000 250 T1200 270 V420 H0Z" fill="url(#hill)"/>
+  <!-- 땅 -->
+  <rect y="390" width="1200" height="60" fill="#cfe7c4"/>
+  <rect y="450" width="1200" height="22" fill="#d9d2c4"/>
+  <rect y="472" width="1200" height="128" fill="#6f7884"/>
+  <g stroke="#f4f4f4" stroke-width="5" stroke-dasharray="40 30"><line x1="0" y1="536" x2="1200" y2="536"/></g>
+  <!-- 테니스 코트 -->
+  <g>
+    <rect x="28" y="235" width="350" height="215" fill="url(#fence)" opacity=".55"/>
+    <rect x="28" y="232" width="350" height="5" fill="#7c8b98"/>
+    <g fill="#7c8b98"><rect x="26" y="232" width="5" height="218"/><rect x="200" y="232" width="5" height="218"/><rect x="375" y="232" width="5" height="218"/></g>
+    <path d="M48 448 L88 330 H318 L358 448Z" fill="#3e8f5a"/>
+    <path d="M70 440 L100 342 H306 L336 440Z" fill="#2f66c2"/>
+    <g stroke="#fff" stroke-width="2.4" fill="none"><path d="M70 440 L100 342 H306 L336 440Z"/><path d="M85 391 H321"/><path d="M203 342 V440"/><path d="M128 342 L113 440M278 342 L293 440"/></g>
+    <rect x="80" y="384" width="246" height="10" fill="#f2f2f2" opacity=".9"/><g fill="#666"><rect x="78" y="374" width="4" height="22"/><rect x="324" y="374" width="4" height="22"/></g>
+    <circle cx="250" cy="412" r="6" fill="#d4e83a"/>
+    <rect x="128" y="300" width="150" height="26" rx="5" fill="#14402c"/><text x="203" y="318" text-anchor="middle" font-size="15" font-weight="900" fill="#fff" font-family="Noto Sans KR,sans-serif">🎾 테니스 코트</text>
+  </g>
+  <!-- 나무 -->
+  <g><rect x="393" y="360" width="10" height="70" fill="#8a5a34"/><circle cx="398" cy="345" r="30" fill="#5fae5a"/><circle cx="385" cy="360" r="18" fill="#4e9c4a"/></g>
+  <!-- 본부 건물 -->
+  <g>
+    <rect x="440" y="170" width="220" height="280" fill="#e7eef8" stroke="#b9c7da" stroke-width="2"/>
+    <rect x="430" y="160" width="240" height="18" fill="#0f2d5c"/>
+    <g fill="#9cc3f0"><rect x="462" y="192" width="30" height="34" rx="2"/><rect x="462" y="244" width="30" height="34" rx="2"/><rect x="462" y="296" width="30" height="34" rx="2"/><rect x="507" y="192" width="30" height="34" rx="2"/><rect x="507" y="244" width="30" height="34" rx="2"/><rect x="507" y="296" width="30" height="34" rx="2"/><rect x="552" y="192" width="30" height="34" rx="2"/><rect x="552" y="244" width="30" height="34" rx="2"/><rect x="552" y="296" width="30" height="34" rx="2"/><rect x="597" y="192" width="30" height="34" rx="2"/><rect x="597" y="244" width="30" height="34" rx="2"/><rect x="597" y="296" width="30" height="34" rx="2"/><rect x="462" y="348" width="30" height="24" rx="2"/><rect x="597" y="348" width="30" height="24" rx="2"/></g>
+    <rect x="525" y="380" width="50" height="70" fill="#0f2d5c"/><rect x="530" y="385" width="40" height="60" fill="#5b8fd6"/>
+    <rect x="470" y="140" width="160" height="26" rx="5" fill="#d4e83a"/><text x="550" y="158" text-anchor="middle" font-size="15" font-weight="900" fill="#0f2d5c" font-family="Noto Sans KR,sans-serif">🏢 가르시아 본부</text>
+  </g>
+  <!-- 정비소 -->
+  <g>
+    <rect x="690" y="250" width="240" height="200" fill="url(#brick)" stroke="#c98a5e" stroke-width="2"/>
+    <path d="M680 250 L810 205 L940 250Z" fill="#596474"/>
+    <rect x="712" y="300" width="196" height="150" fill="#3d4450"/>
+    <g stroke="#555d69" stroke-width="3"><line x1="712" y1="346" x2="908" y2="346"/><line x1="712" y1="358" x2="908" y2="358"/><line x1="712" y1="370" x2="908" y2="370"/><line x1="712" y1="382" x2="908" y2="382"/><line x1="712" y1="394" x2="908" y2="394"/><line x1="712" y1="406" x2="908" y2="406"/><line x1="712" y1="418" x2="908" y2="418"/><line x1="712" y1="430" x2="908" y2="430"/><line x1="712" y1="442" x2="908" y2="442"/></g>
+    <rect x="712" y="300" width="196" height="40" fill="#9aa6b5"/>
+    <g transform="translate(735 395)"><rect x="0" y="0" width="120" height="34" rx="12" fill="#e2473f"/><path d="M18 0 L35 -22 H85 L102 0Z" fill="#e2473f"/><path d="M34 -2 L44 -18 H78 L88 -2Z" fill="#cfe6ff"/><circle cx="26" cy="36" r="12" fill="#222"/><circle cx="94" cy="36" r="12" fill="#222"/><circle cx="26" cy="36" r="5" fill="#bbb"/><circle cx="94" cy="36" r="5" fill="#bbb"/></g>
+    <g transform="translate(872 418)"><circle cx="0" cy="22" r="11" fill="#222"/><circle cx="34" cy="22" r="11" fill="#222"/><path d="M0 22 L12 4 H26 L34 22" fill="none" stroke="#1f6fd1" stroke-width="5"/><rect x="10" y="-2" width="16" height="7" rx="3" fill="#1f6fd1"/></g>
+    <rect x="735" y="436" width="150" height="8" fill="#f2c400"/>
+    <rect x="730" y="262" width="160" height="28" rx="5" fill="#f2c400"/><text x="810" y="282" text-anchor="middle" font-size="15" font-weight="900" fill="#2b2b2b" font-family="Noto Sans KR,sans-serif">🔧 차량 정비소</text>
+  </g>
+  <!-- 나무 -->
+  <g><rect x="947" y="370" width="9" height="60" fill="#8a5a34"/><circle cx="951" cy="358" r="24" fill="#5fae5a"/></g>
+  <!-- 기타 교습소 -->
+  <g>
+    <rect x="975" y="230" width="200" height="220" fill="#fff5e6" stroke="#e2c79e" stroke-width="2"/>
+    <path d="M965 232 L1075 175 L1185 232Z" fill="#b5553b"/>
+    <rect x="1000" y="300" width="70" height="60" fill="#ffe3a8" stroke="#d8b06a" stroke-width="3"/>
+    <g transform="translate(1035 330) rotate(-20)"><ellipse cx="0" cy="10" rx="13" ry="16" fill="#c27a3a"/><ellipse cx="0" cy="-8" rx="10" ry="12" fill="#c27a3a"/><circle cx="0" cy="2" r="4" fill="#5a3416"/><rect x="-2" y="-40" width="4" height="30" fill="#5a3416"/></g>
+    <rect x="1090" y="300" width="60" height="60" fill="#ffe3a8" stroke="#d8b06a" stroke-width="3"/>
+    <text x="1120" y="340" text-anchor="middle" font-size="26" fill="#b5553b">♪</text>
+    <rect x="1050" y="385" width="46" height="65" fill="#b5553b"/><circle cx="1088" cy="420" r="3" fill="#ffe3a8"/>
+    <rect x="995" y="244" width="160" height="28" rx="5" fill="#b5553b"/><text x="1075" y="264" text-anchor="middle" font-size="15" font-weight="900" fill="#fff" font-family="Noto Sans KR,sans-serif">🎸 기타 교습소</text>
+  </g>
+  <!-- 길 위의 차 -->
+  <g transform="translate(160 500)"><rect width="90" height="26" rx="10" fill="#2f9a5c"/><path d="M14 0 L28 -16 H64 L78 0Z" fill="#2f9a5c"/><path d="M28 -2 L36 -13 H58 L66 -2Z" fill="#cfe6ff"/><circle cx="20" cy="28" r="9" fill="#222"/><circle cx="70" cy="28" r="9" fill="#222"/></g>
+</svg>
+
+      <div id="tpins"></div>
+    </div><div class="tnow" id="tnow"></div></div>
     <div class="wb" id="court">
       <div class="wb-h"><h3>업무 현황판 <em>WORK STATUS</em></h3><span class="demo" id="demoTag">데모 데이터</span></div>
       <div class="wkpi" id="wkpi"></div>
@@ -263,7 +340,12 @@ function draw(data,live){
   const stOf=k=>{const a=A[k];if(!a)return 'idle';
     if(live&&(a.st==='run'||a.st==='wait')&&a.at&&now-new Date(a.at.replace(' ','T')+'+09:00')>2*36e5)return 'idle';return a.st in ST?a.st:'idle'};
   const card=a=>{const st=stOf(a.k),r=A[a.k];return `<div class="ac ${st}"><div class="av2">${a.e}</div><div class="ti"><b>${a.nm}</b><small>${r&&r.t?'「'+esc(r.t)+'」 '+hm(r.at).slice(0,5):a.id}</small></div><span class="st ${ST[st][1]}">${ST[st][0]}</span></div>`};
-  for(const z of ['hq','court','garage','studio','common']){const el=document.getElementById('z-'+z);if(el)el.innerHTML=AGENTS.filter(a=>a.z===z).map(card).join('')}
+const TPOS={head_coach:[45.8,17],booking_manager:[11,33],scorekeeper:[26.5,33],match_analyst:[17,79],moto_mechanic:[67.5,37],guitar_teacher:[89.6,24],schedule_secretary:[38,88],app_developer:[60,88],qa_umpire:[82,88]};
+  {const tn=document.getElementById('tnow');if(tn){const act=AGENTS.filter(a=>['run','wait'].includes(stOf(a.k))),done=AGENTS.filter(a=>stOf(a.k)==='ok'&&A[a.k]);
+    tn.innerHTML=`<div class="h">🛠️ 지금 하는 일 ${act.length?'':'<small style="color:var(--sub);font-weight:500">— 모두 쉬는 중</small>'}</div>`+act.map(a=>`<div class="it"><span class="badge b-${stOf(a.k)}">${ST[stOf(a.k)][0]}</span>${a.e} <b>${a.nm}</b> · ${esc((A[a.k]||{}).t||'')}</div>`).join('')
+     +(done.length?`<div class="h" style="margin-top:4px">✅ 최근 끝낸 일</div>`+done.map(a=>`<div class="it">${a.e} <b>${a.nm}</b> · ${esc(A[a.k].t)} <small style="color:var(--sub)">${hm(A[a.k].at).slice(0,5)}</small></div>`).join(''):'')}}
+  {const tp=document.getElementById('tpins');if(tp)tp.innerHTML=AGENTS.map(a=>{const st=stOf(a.k),r=A[a.k],[x,y]=TPOS[a.k]||[50,50];
+    return `<div class="tp ${st}" style="left:${x}%;top:${y}%">${st==='run'&&r&&r.t?`<span class="bub">💬 ${esc(r.t)}</span>`:''}<span class="e">${a.e}</span><span><b>${a.nm.replace(' AI','')}</b><small>${r&&r.t&&st!=='run'?esc(r.t):a.id}</small></span><span class="s">${ST[st][0]}</span></div>`}).join('')}
   const cnt={run:0,wait:0,ok:0,idle:0,err:0};AGENTS.forEach(a=>cnt[stOf(a.k)]++);
   const lg=data.log||[];
   document.getElementById('wkpi').innerHTML=`<div class="k-run"><b>${cnt.run}</b><span>진행 중</span></div><div class="k-wait"><b>${cnt.wait}</b><span>확인 대기</span></div><div class="k-ok"><b>${cnt.ok}</b><span>완료</span></div><div><b>${lg.length}</b><span>최근 작업 기록</span></div>`;
@@ -364,7 +446,9 @@ function renderDday(){const now=new Date();
  document.getElementById('opens').innerHTML=COURTS.map(c=>({c,t:next(c,now)})).sort((a,b)=>a.t-b.t).map(({c,t})=>`<div class="dd ${t-now<36e5?'red':''}"><span class="t">${esc(c.n)}<small style="display:block;color:var(--sub);font-weight:500;font-size:11px">${esc(c.r)}</small></span><span class="w">${left(t-now)}</span></div>`).join('');
  document.getElementById('dday').innerHTML=all.map(x=>`<div class="dd ${x.c}"><span class="ic">${x.ic}</span><span class="t">${esc(x.t)}</span><span class="w">${esc(x.w)}</span></div>`).join('')||'<div class="empty">다가오는 일이 없어요</div>';
  document.getElementById('ddnote').textContent=CLOUD?'':'차량·기타 일정은 이 컴퓨터를 보관함에 연결하면 보여요 (오른쪽 안내).';}
-function setView(v){document.body.classList.toggle('art',v==='art');localStorage.setItem('cc_view',v);document.querySelectorAll('#vmode span').forEach(x=>x.classList.toggle('on',x.dataset.v===v))}
+function fitTown(){const w=document.querySelector('.tw');if(w&&w.clientWidth)w.style.setProperty('--k',Math.max(.62,Math.min(1,w.clientWidth/1240)).toFixed(3))}
+addEventListener('resize',fitTown);
+function setView(v){document.body.classList.toggle('art',v==='art');setTimeout(fitTown,0);localStorage.setItem('cc_view',v);document.querySelectorAll('#vmode span').forEach(x=>x.classList.toggle('on',x.dataset.v===v))}
 document.getElementById('vmode').onclick=e=>{const t=e.target.closest('[data-v]');if(t)setView(t.dataset.v)};
 setView(localStorage.getItem('cc_view')||'board');
 draw(DEMO,false);tick();renderDday();setInterval(tick,1000);pull();setInterval(pull,5000);club();setInterval(club,60000);mine();setInterval(mine,60000);
