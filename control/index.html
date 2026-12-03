@@ -143,6 +143,9 @@ td .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:cu
 .pie{display:flex;align-items:center;gap:14px}.pie svg{flex:none}
 .pie ul{list-style:none;padding:0;margin:0;font-size:13px}.pie li{display:flex;align-items:center;gap:6px;padding:2px 0}.pie li i{width:10px;height:10px;border-radius:2px;display:inline-block}
 @media (max-width:700px){.wkpi{grid-template-columns:repeat(2,1fr)}.wt th:nth-child(5),.wt td:nth-child(5),.wt th:nth-child(1),.wt td:nth-child(1){display:none}.wt .task{max-width:130px}.wcharts{grid-template-columns:1fr}}
+.cg{display:flex;gap:8px;font-size:12.5px;padding:3px 0;border-top:1px solid var(--line)}.cg .d{color:var(--sub);min-width:38px}.cg .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.howto{background:#f6f9ff;border:1px dashed #b9c9e6;border-radius:10px;padding:10px 12px;font-size:13px}.howto ol{margin:6px 0 6px 18px;padding:0}.howto li{margin:2px 0}.howto small{color:var(--sub)}
+.wlog td{padding:4px 10px!important}.wlog .tm{white-space:nowrap}
 /* 한 화면에 맞추기 */
 .wt td.dp{color:var(--sub);font-size:12px;white-space:nowrap}
 html,body{height:100%}body{display:flex;flex-direction:column;overflow:hidden}
@@ -169,6 +172,7 @@ main{flex:1;min-height:0;grid-template-columns:300px 1fr 320px!important;padding
 <main>
   <div class="col">
     <div class="pn"><h3>D-day 전광판 <em>UPCOMING</em></h3><div id="dday"></div><div class="note" style="font-size:12px;color:var(--sub);margin-top:6px" id="ddnote"></div></div>
+    <div class="pn"><h3>테니스 예약 오픈 <em>BOOKING</em></h3><div id="opens"></div></div>
     <div class="pn"><h3>확인 요청 <em>APPROVALS</em></h3><div id="appr"></div></div>
   </div>
 
@@ -181,17 +185,19 @@ main{flex:1;min-height:0;grid-template-columns:300px 1fr 320px!important;padding
         <div><div class="wc-t">분야별 작업 건수 <small>최근 기록 기준</small></div><div id="wbar"></div></div>
         <div><div class="wc-t">상태 비율</div><div id="wpie"></div></div>
       </div>
+      <div class="wc-t" style="margin-top:12px">최근 작업 기록 <small>최신 순</small></div>
+      <table class="wt wlog"><thead><tr><th>시각</th><th>담당 AI</th><th>작업</th><th>결과</th></tr></thead><tbody id="runs"></tbody></table>
     </div>
   </div>
 
   <div class="col">
     <div class="pn"><h3>내 취미 기록 <em>MY HOBBIES</em><span class="r">올해</span></h3><div id="mine"></div></div>
-    <div class="pn"><h3>클럽 전광판 <em>SAMTEGI</em><span class="r">이번 달</span></h3><div id="club"></div></div>
+    <div class="pn"><h3>클럽 전광판 <em>SAMTEGI</em><span class="r">삼환테니스회</span></h3><div id="club"></div></div>
     <div id="alist" hidden></div>
   </div>
 </main>
 
-<div hidden><table><tbody id="runs"></tbody></table></div>
+
 
 <script>
 const KEY='AIzaSyD7PvURX0UsnvUD6sLomP568HShphiFSFE',BASE='https://firestore.googleapis.com/v1/projects/samhwan-tennis/databases/(default)/documents/clubs/samhwan5500/matches';
@@ -235,7 +241,7 @@ function draw(data,live){
   document.getElementById('wpie').innerHTML=`<div class="pie"><svg width="110" height="110" viewBox="0 0 100 100">${arcs}<text x="50" y="55" text-anchor="middle" font-size="16" font-weight="800" fill="#0f1d3a">${tot}명</text></svg><ul>${Object.entries(cnt).filter(([,v])=>v).map(([k,v])=>`<li><i style="background:${PC[k]}"></i>${ST[k][0]} ${v}</li>`).join('')}</ul></div>`;
   document.getElementById('alist').innerHTML=AGENTS.map(a=>{const st=stOf(a.k),r=A[a.k];return `<div class="al ${ST[st][1]}"><i class="dt"></i><div><b style="color:var(--ink)">${a.e} ${a.nm}</b><code>${a.id}</code></div><span class="chip ${ST[st][1]}">${ST[st][0]}</span><p>${r?`최근: ${esc(r.t)} · ${hm(r.at)}`:(live?'아직 출동 기록이 없어요':a.desc)}</p></div>`}).join('');
   const nm=k=>(AGENTS.find(a=>a.k===k)||{nm:k}).nm,log=data.log||[];
-  document.getElementById('runs').innerHTML=log.length?log.slice(0,8).map(r=>{const st=r.st in ST?r.st:'idle';return `<tr><td class="${ST[st][1]}"><i class="dt"></i><span style="color:var(--ink)">${esc(nm(r.a))}</span></td><td>${esc(r.t)}</td><td class="num">${esc(hm(r.at))}</td><td class="${ST[st][1]}" style="font-weight:700">${ST[st][0]}</td></tr>`}).join(''):'<tr><td colspan="4" style="color:var(--sub)">아직 기록이 없어요. 다음 작업부터 여기에 쌓여요.</td></tr>';
+  document.getElementById('runs').innerHTML=log.length?log.slice(0,10).map(r=>{const st=r.st in ST?r.st:'idle';return `<tr><td class="tm">${esc(String(r.at||'').slice(5,16).replace('-','/'))}</td><td><b>${esc(nm(r.a))}</b></td><td class="task">${esc(r.t)}</td><td><span class="badge b-${st}">${ST[st][0]}</span></td></tr>`}).join(''):'<tr><td colspan="4" style="color:var(--sub)">아직 기록이 없어요. 다음 작업부터 여기에 쌓여요.</td></tr>';
   const waits=AGENTS.filter(a=>stOf(a.k)==='wait');
   document.getElementById('appr').innerHTML=waits.length?waits.map(a=>`<div class="appr" style="margin-bottom:6px"><b>🙋 ${a.nm} · 확인 요청</b><p>「${esc(A[a.k].t)}」 — Claude 앱에서 답해 주세요.</p></div>`).join(''):'<div class="empty">기다리는 확인 요청이 없어요.</div>';
   document.getElementById('mLive').classList.toggle('on',live);document.getElementById('mDemo').classList.toggle('on',!live);
@@ -256,11 +262,14 @@ async function club(){
   const el=document.getElementById('club');
   try{let docs=[],tok='';do{const r=await fetch(`${BASE}?key=${KEY}&pageSize=300${tok?'&pageToken='+tok:''}`);if(!r.ok)throw 0;const j=await r.json();docs=docs.concat(j.documents||[]);tok=j.nextPageToken||''}while(tok);
     const d=new Date(),mo=d.getFullYear()+'-'+pad(d.getMonth()+1);
-    const ms=docs.map(x=>{const o={};for(const[k,v]of Object.entries(x.fields||{}))o[k]=fv(v);return o}).filter(m=>/^\d{4}-\d{2}-\d{2}$/.test(m.date||'')&&m.date.startsWith(mo));
-    const cnt={};ms.forEach(m=>[...(m.a||[]),...(m.b||[])].forEach(n=>cnt[n]=(cnt[n]||0)+1));
-    const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3),by=new Set(ms.map(m=>m.by).filter(Boolean));
-    el.innerHTML=`<div class="kpi"><div><b class="num">${ms.length}</b><span>경기</span></div><div><b class="num">${Object.keys(cnt).length}</b><span>참여 회원</span></div><div><b class="num">${by.size}</b><span>기록자</span></div></div>
-     <div class="mini"><div style="font-size:12px;color:var(--sub);margin-bottom:2px">최다 출전</div>${top.map(([n,c])=>`<div class="mb"><span>${esc(n)}</span><i style="width:${Math.round(c/top[0][1]*100)}%"></i><span class="v num">${c}</span></div>`).join('')||'<div class="empty">이번 달 기록이 아직 없어요</div>'}</div>`;
+    const all=docs.map(x=>{const o={};for(const[k,v]of Object.entries(x.fields||{}))o[k]=fv(v);return o}).filter(m=>/^\d{4}-\d{2}-\d{2}$/.test(m.date||'')&&Array.isArray(m.a)&&Array.isArray(m.b));
+    const ms=all.filter(m=>m.date.startsWith(mo));
+    const cnt={},win={};all.forEach(m=>{const sa=+m.sa||0,sb=+m.sb||0;[[m.a,sa>sb?1:sa===sb?.5:0],[m.b,sb>sa?1:sa===sb?.5:0]].forEach(([t,w])=>t.forEach(n=>{cnt[n]=(cnt[n]||0)+1;win[n]=(win[n]||0)+w}))});
+    const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    const last=all.sort((a,b)=>(b.date+(b.at||'')).localeCompare(a.date+(a.at||''))).slice(0,3);
+    el.innerHTML=`<div class="kpi"><div><b class="num">${ms.length}</b><span>이번 달 경기</span></div><div><b class="num">${all.length}</b><span>전체 경기</span></div><div><b class="num">${Object.keys(cnt).length}</b><span>참여 회원</span></div></div>
+     <div class="mini"><div style="font-size:12px;color:var(--sub);margin:4px 0 2px">최다 출전 (전체)</div>${top.map(([n,c])=>`<div class="mb"><span>${esc(n)}</span><i style="width:${Math.round(c/top[0][1]*100)}%"></i><span class="v num">${c}</span></div>`).join('')||'<div class="empty">아직 기록이 없어요</div>'}</div>
+     <div style="font-size:12px;color:var(--sub);margin:8px 0 2px">최근 경기</div>${last.map(m=>`<div class="cg"><span class="d">${m.date.slice(5).replace('-','/')}</span><span class="t">${esc(m.a.join('·'))} <b>${+m.sa||0}:${+m.sb||0}</b> ${esc(m.b.join('·'))}</span></div>`).join('')}`;
   }catch(e){el.innerHTML='<div class="empty">클럽 기록을 불러오지 못했어요.</div>'}
 }
 // 가르시아 취미노트 보관함 (열쇠가 있는 기기에서만)
@@ -286,7 +295,7 @@ function hobbyDays(){const out=[],td=ymdL(new Date()),c=CLOUD||{};
 async function mine(){
   await loadCloud();
   const el=document.getElementById('mine');let it=(CLOUD&&Array.isArray(CLOUD.items))?CLOUD.items:[];if(!it.length)try{it=JSON.parse(localStorage.getItem('my_items'))||[]}catch(e){}
-  if(!it.length){el.innerHTML='<div class="empty">가르시아 기록 보관함 링크로 열면 여기에 나와요.</div>';return}
+  if(!it.length){el.innerHTML='<div class="howto"><b>🔑 이 컴퓨터를 연결해 주세요</b><ol><li>휴대폰 취미노트 → 테니스 → 기록</li><li>맨 아래 <b>☁️ 기록 보관함</b> → <b>다른 기기에서 보기 링크 보내기</b></li><li>카톡 나와의 채팅으로 보내고, 이 컴퓨터에서 그 링크를 한 번 열기</li></ol><small>그다음부터 테니스·차량·기타 기록과 D-day가 여기에 나와요.</small></div>';return}
   const d=new Date(),yr=String(d.getFullYear()),td=yr+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   const g=it.filter(e=>e.kind==='game'&&e.date<=td&&e.date.startsWith(yr));
   const base=p=>String(p||'').replace(/[\s(（\[].*$/,'').replace(/[0-9A-Za-z.,·\-_#번면]+$/,'')||String(p||'');
@@ -309,12 +318,13 @@ function next(c,now){if(c.k==='d'){let t=new Date(now.getFullYear(),now.getMonth
 function left(ms){const s=ms/1000|0,d=s/86400|0,h=s%86400/3600|0,m=s%3600/60|0;return d?`${d}일 ${h}시간`:h?`${h}시간 ${m}분`:`${m}분 ${pad(s%60)}초`}
 function tick(){const now=new Date();
  document.getElementById('clock').textContent=`${now.getFullYear()}.${pad(now.getMonth()+1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
- if(now.getSeconds()===0)renderDday();}
+ if(now.getSeconds()%30===0)renderDday();}
 function renderDday(){const now=new Date();
  const rows=COURTS.map(c=>({c,t:next(c,now)})).filter(x=>x.t-now<7*864e5&&x.c.k!=='d').map(({c,t})=>({ic:'⏰',c:t-now<36e5?'red':'grn',t:c.n+' 예약 오픈',w:`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시`,o:(t-now)/864e5}));
  const all=rows.concat(hobbyDays()).sort((a,b)=>a.o-b.o).slice(0,8);
+ document.getElementById('opens').innerHTML=COURTS.map(c=>({c,t:next(c,now)})).sort((a,b)=>a.t-b.t).map(({c,t})=>`<div class="dd ${t-now<36e5?'red':''}"><span class="t">${esc(c.n)}<small style="display:block;color:var(--sub);font-weight:500;font-size:11px">${esc(c.r)}</small></span><span class="w">${left(t-now)}</span></div>`).join('');
  document.getElementById('dday').innerHTML=all.map(x=>`<div class="dd ${x.c}"><span class="ic">${x.ic}</span><span class="t">${esc(x.t)}</span><span class="w">${esc(x.w)}</span></div>`).join('')||'<div class="empty">다가오는 일이 없어요</div>';
- document.getElementById('ddnote').textContent=CLOUD?'':'오토바이·기타 일정은 취미노트 보관함 링크로 연 기기에서 보여요.';}
+ document.getElementById('ddnote').textContent=CLOUD?'':'차량·기타 일정은 이 컴퓨터를 보관함에 연결하면 보여요 (오른쪽 안내).';}
 draw(DEMO,false);tick();renderDday();setInterval(tick,1000);pull();setInterval(pull,5000);club();setInterval(club,60000);mine();setInterval(mine,60000);
 </script>
 
