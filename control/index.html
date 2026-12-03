@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>테니스 AI 관제센터</title>
+<title>가르시아 취미 관제센터</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef3fb;--panel:#fff;--panel2:#fff;--line:#dbe3f1;--ink:#0f1d3a;--sub:#5a6888;--pur:#1d4fa3;
@@ -91,6 +91,27 @@ td .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:cu
 .mb i{display:block;height:12px;border-radius:0 3px 3px 0;background:var(--court)}
 .mb .v{text-align:right;font-weight:700}
 .demo{position:absolute;right:12px;top:12px;font-size:11px;color:var(--deep);background:var(--ball);border:0;border-radius:6px;padding:0 6px}
+.arena{position:relative;flex:1;min-height:540px;border-radius:20px;background:linear-gradient(160deg,var(--court),var(--deep));padding:16px;display:flex;flex-direction:column;gap:12px}
+.hq{display:flex;justify-content:center}
+.zones{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1}
+.zone,.common{border-radius:16px;padding:10px;position:relative;overflow:hidden}
+.zt{color:#fff;font-weight:900;font-size:16px;margin-bottom:8px;text-shadow:0 1px 2px rgba(0,0,0,.3)}.zt small{font-size:10px;letter-spacing:2px;opacity:.75;margin-left:4px}
+.z-court{background:#2a63c4;border:3px solid rgba(255,255,255,.85)}
+.z-court:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:3px dashed rgba(255,255,255,.7)}
+.z-garage{background:repeating-linear-gradient(135deg,#3a4048 0 14px,#33383f 14px 28px);border:3px solid #f2c400}
+.z-studio{background:repeating-linear-gradient(90deg,#8a5a34 0 22px,#7d5130 22px 44px);border:3px solid #e9c9a8}
+.common{background:rgba(255,255,255,.1);border:2px dashed rgba(255,255,255,.4)}
+.zag{display:flex;flex-direction:column;gap:8px;align-items:stretch;position:relative;z-index:1}.zag.row{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.ac{display:flex;gap:8px;align-items:center;background:#fff;border-radius:12px;padding:7px 9px;box-shadow:0 3px 10px rgba(0,0,0,.25);min-width:0}
+.zag.row .ac{flex:1;min-width:180px;max-width:260px}
+.hq .ac{min-width:260px;border:2px solid var(--ball)}
+.ac .av2{width:40px;height:40px;flex:none;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:22px;border:3px solid var(--idle)}
+.ac.run .av2{border-color:var(--ball);box-shadow:0 0 0 4px rgba(212,232,58,.4);animation:pulse 1.8s infinite}.ac.ok .av2{border-color:var(--ok)}.ac.wait .av2{border-color:var(--wait)}
+.ac .ti{min-width:0;flex:1}.ac .ti b{display:block;font-size:14px;color:var(--ink)}.ac .ti small{display:block;font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac .st{font-size:11px;font-weight:800;border:1px solid currentColor;border-radius:20px;padding:0 7px;white-space:nowrap}
+.dd{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.dd:first-child{border-top:0}
+.dd .ic{font-size:18px}.dd .t{flex:1;font-weight:700}.dd .w{font-weight:800;color:var(--court)}.dd.red .w{color:var(--err)}.dd.yel .w{color:var(--wait)}
+@media (max-width:1100px){.zones{grid-template-columns:1fr}.arena{min-height:0}}
 @media (max-width:1100px){
   header{flex-wrap:wrap}.clock{font-size:22px;margin-left:0}
   main{grid-template-columns:1fr}.courtwrap{order:-1}.court{min-height:560px}
@@ -105,7 +126,7 @@ td .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:cu
 <body>
 <header>
   <div class="logo"></div>
-  <div class="tt"><small>삼환테니스회 · 가르시아 테니스</small><b>테니스 AI 관제센터</b><i>TENNIS AGENT CONTROL</i></div>
+  <div class="tt"><small>테니스 · 오토바이 · 클래식기타</small><b>가르시아 취미 관제센터</b><i>HOBBY AGENT CONTROL</i></div>
   <div class="clock num" id="clock">2026.12.02 21:39:08</div>
   <div class="conn"><i class="d" id="cdot"></i><div><b style="font-size:14px" id="ctitle">연결 중…</b><small id="csub">관제 신호를 찾는 중</small></div></div>
   <div class="mode"><span id="mLive">실시간</span><span id="mDemo" class="on">데모</span></div>
@@ -113,32 +134,26 @@ td .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:cu
 
 <main>
   <div class="col">
-    <div class="pn"><h3>세트 스코어 <em>PROJECTS</em><span class="r">앱별 진행</span></h3>
-      <div class="set"><span class="n">🎾 삼테기 (클럽 경기기록)</span><span class="chip c-ok">운영 중</span><span class="p">v77 · 회원 23명 · 기록자 표시까지</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="run"></i></div></div>
-      <div class="set"><span class="n">🟢 가르시아 테니스 (개인)</span><span class="chip c-run">개발 중</span><span class="p">달력 · 예약 시계 · 막대그래프</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="run"></i><i></i><i></i></div></div>
-      <div class="set"><span class="n">⏰ 예약 오픈 알림</span><span class="chip c-wait">확인 필요</span><span class="p">구글 캘린더 5곳 · 목동 기준일 미정</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="wait"></i><i></i></div></div>
-      <div class="set"><span class="n">🏟️ 명테기 (명동테니스회)</span><span class="chip c-idle">보류</span><span class="p">공개 전환 · 규칙 추가 남음</span><div class="games"><i class="ok"></i><i class="ok"></i><i></i><i></i><i></i></div></div>
+    <div class="pn"><h3>세트 스코어 <em>PROJECTS</em><span class="r">진행 상황</span></h3>
+      <div class="set"><span class="n">🗂️ 가르시아 취미노트</span><span class="chip c-ok">운영 중</span><span class="p">홈 · 이번 주 할 일 · 보관함</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="run"></i></div></div>
+      <div class="set"><span class="n">🎾 테니스 수첩</span><span class="chip c-ok">운영 중</span><span class="p">달력 · 예약 오픈 · 테니스 친구</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i></div></div>
+      <div class="set"><span class="n">🏍️ 오토바이 정비 수첩</span><span class="chip c-ok">운영 중</span><span class="p">주행거리 · 정비 신호등 · 기록</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i></i></div></div>
+      <div class="set"><span class="n">🎸 클래식기타 레슨 수첩</span><span class="chip c-ok">운영 중</span><span class="p">레슨권 · 연습 · 곡 · 줄 교체</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i></i></div></div>
+      <div class="set"><span class="n">🛰️ 취미 관제센터</span><span class="chip c-run">3단계</span><span class="p">코트 · 차고 · 연습실</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="run"></i><i></i></div></div>
+      <div class="set"><span class="n">🏆 삼테기 (클럽)</span><span class="chip c-ok">운영 중</span><span class="p">삼환테니스회 경기기록</span><div class="games"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i></div></div>
     </div>
-    <div class="pn"><h3>다음 예약 오픈 <em>BOOKING</em></h3><div id="opens"></div></div>
+    <div class="pn"><h3>D-day 전광판 <em>UPCOMING</em></h3><div id="dday"></div><div class="note" style="font-size:12px;color:var(--sub);margin-top:6px" id="ddnote"></div></div>
   </div>
 
   <div class="courtwrap">
-    <div class="court" id="court">
-      <svg viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true">
-        <rect x="90" y="55" width="820" height="510" rx="4" fill="#2a63c4" opacity=".55"/>
-        <g stroke="#fff" stroke-width="3" fill="none" opacity=".9">
-          <rect x="90" y="55" width="820" height="510"/>
-          <line x1="90" y1="112" x2="910" y2="112"/><line x1="90" y1="508" x2="910" y2="508"/>
-          <line x1="290" y1="112" x2="290" y2="508"/><line x1="710" y1="112" x2="710" y2="508"/>
-          <line x1="290" y1="310" x2="710" y2="310"/>
-          <line x1="90" y1="310" x2="104" y2="310"/><line x1="896" y1="310" x2="910" y2="310"/>
-        </g>
-        <line x1="500" y1="38" x2="500" y2="582" stroke="#f4f4f0" stroke-width="6" stroke-dasharray="2 5"/>
-        <rect x="492" y="30" width="16" height="12" rx="2" fill="#cfd9e2"/><rect x="492" y="578" width="16" height="12" rx="2" fill="#cfd9e2"/>
-        <path id="rally" d="M 200 190 Q 500 120 800 190 Q 500 300 200 430 Q 500 520 800 430" fill="none" stroke="var(--ball)" stroke-width="2" stroke-dasharray="4 8" opacity=".35"/>
-        <circle r="8" fill="var(--ball)"><animateMotion dur="6s" repeatCount="indefinite"><mpath href="#rally"/></animateMotion></circle>
-      </svg>
-      <div id="agents"></div>
+    <div class="arena" id="court">
+      <div class="hq" id="z-hq"></div>
+      <div class="zones">
+        <div class="zone z-court"><div class="zt">🎾 코트 <small>TENNIS</small></div><div class="zag" id="z-court"></div></div>
+        <div class="zone z-garage"><div class="zt">🔧 차고 <small>GARAGE</small></div><div class="zag" id="z-garage"></div></div>
+        <div class="zone z-studio"><div class="zt">🎼 연습실 <small>STUDIO</small></div><div class="zag" id="z-studio"></div></div>
+      </div>
+      <div class="common"><div class="zt">🏢 본부 <small>COMMON</small></div><div class="zag row" id="z-common"></div></div>
       <span class="demo" id="demoTag">데모 데이터</span>
     </div>
     <div class="legend"><span class="c-run">진행 중</span><span class="c-ok">완료</span><span class="c-wait">승인 대기</span><span class="c-err">오류</span><span class="c-idle">대기</span></div>
@@ -158,20 +173,23 @@ td .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:cu
     <table><thead><tr><th>선수</th><th>작업</th><th>시각</th><th>결과</th></tr></thead><tbody id="runs"></tbody></table>
   </div>
   <div class="pn"><h3>클럽 전광판 <em>SAMTEGI</em><span class="r">이번 달</span></h3><div id="club"></div></div>
-  <div class="pn"><h3>가르시아 기록 <em>MY TENNIS</em><span class="r">올해</span></h3><div id="mine"></div></div>
+  <div class="pn"><h3>내 취미 기록 <em>MY HOBBIES</em><span class="r">올해</span></h3><div id="mine"></div></div>
 </div>
 
 <script>
 const KEY='AIzaSyD7PvURX0UsnvUD6sLomP568HShphiFSFE',BASE='https://firestore.googleapis.com/v1/projects/samhwan-tennis/databases/(default)/documents/clubs/samhwan5500/matches';
 const AGENTS=[
- {k:'head_coach',e:'🧢',nm:'총괄 감독 AI',id:'head-coach',x:50,y:50,desc:'가르시아 요청을 받아 선수들에게 나눠 줌'},
- {k:'booking_manager',e:'⏰',nm:'예약 매니저 AI',id:'booking-manager',x:22,y:24,desc:'예약 오픈 시간표·알림 관리 (대신 예약은 안 함)'},
- {k:'scorekeeper',e:'📝',nm:'기록원 AI',id:'scorekeeper',x:78,y:24,desc:'삼테기 경기 기록 점검·이름 정리 (읽기만)'},
- {k:'match_analyst',e:'📊',nm:'전력분석 AI',id:'match-analyst',x:22,y:78,desc:'순위·보정승률·파트너 궁합, 단톡 순위표 이미지'},
- {k:'app_developer',e:'🛠️',nm:'코트 관리 AI',id:'app-developer',x:78,y:78,desc:'삼테기·가르시아 테니스 화면 수정 (미리보기 먼저)'},
- {k:'qa_umpire',e:'⚖️',nm:'심판 AI',id:'qa-umpire',x:50,y:13,desc:'휴대폰별 시험·보안 점검 (고치지 않음)'},
+ {k:'head_coach',e:'🧢',nm:'총괄 매니저 AI',id:'head-coach',z:'hq',desc:'가르시아 요청을 받아 선수들에게 나눠 줌'},
+ {k:'booking_manager',e:'⏰',nm:'예약 매니저 AI',id:'booking-manager',z:'court',desc:'테니스장 예약 오픈 시간표·알림 (대신 예약은 안 함)'},
+ {k:'scorekeeper',e:'📝',nm:'기록원 AI',id:'scorekeeper',z:'court',desc:'삼테기 경기 기록 점검 (읽기만)'},
+ {k:'match_analyst',e:'📊',nm:'전력분석 AI',id:'match-analyst',z:'court',desc:'순위·파트너 궁합·테니스 친구 분석'},
+ {k:'moto_mechanic',e:'🔧',nm:'정비사 AI',id:'moto-mechanic',z:'garage',desc:'정비 주기 계산·교체 알림·오일/부품 정보'},
+ {k:'guitar_teacher',e:'🎸',nm:'기타 선생님 AI',id:'guitar-teacher',z:'studio',desc:'레슨 회차·연습 루틴·곡 진도 정리'},
+ {k:'schedule_secretary',e:'📆',nm:'일정 비서 AI',id:'schedule-secretary',z:'common',desc:'모든 취미 알림을 구글 캘린더에 정리'},
+ {k:'app_developer',e:'🛠️',nm:'코트 관리 AI',id:'app-developer',z:'common',desc:'취미노트·삼테기 화면 수정 (미리보기 먼저)'},
+ {k:'qa_umpire',e:'⚖️',nm:'심판 AI',id:'qa-umpire',z:'common',desc:'휴대폰별 시험·보안 점검 (고치지 않음)'},
 ];
-const DEMO={agents:{head_coach:{st:'run',t:'가르시아 요청 처리',at:'21:36:30'},booking_manager:{st:'ok',t:'12/10 남부도로 알림 확인',at:'20:05:02'},app_developer:{st:'wait',t:'막대그래프 미리보기 확인 대기',at:'21:20:12'},qa_umpire:{st:'ok',t:'휴대폰 5종 입장 흐름 시험',at:'21:28:44'}},
+const DEMO={agents:{head_coach:{st:'run',t:'가르시아 요청 처리',at:'21:36:30'},moto_mechanic:{st:'ok',t:'엔진오일 다음 교체 계산',at:'21:10:00'},guitar_teacher:{st:'idle',t:'',at:''},booking_manager:{st:'ok',t:'12/10 남부도로 알림 확인',at:'20:05:02'},app_developer:{st:'wait',t:'막대그래프 미리보기 확인 대기',at:'21:20:12'},qa_umpire:{st:'ok',t:'휴대폰 5종 입장 흐름 시험',at:'21:28:44'}},
  log:[{a:'head_coach',st:'run',t:'가르시아 요청 처리',at:'21:36:30'},{a:'app_developer',st:'wait',t:'막대그래프 미리보기',at:'21:20:12'},{a:'qa_umpire',st:'ok',t:'휴대폰 5종 입장 흐름 시험',at:'21:28:44'},{a:'booking_manager',st:'ok',t:'예약 오픈 알림 5곳 등록',at:'20:05:02'}]};
 const ST={run:['진행 중','c-run'],ok:['완료','c-ok'],wait:['승인 대기','c-wait'],err:['오류','c-err'],idle:['대기','c-idle']};
 const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -181,9 +199,8 @@ function draw(data,live){
   const A=data.agents||{},now=Date.now();
   const stOf=k=>{const a=A[k];if(!a)return 'idle';
     if(live&&(a.st==='run'||a.st==='wait')&&a.at&&now-new Date(a.at.replace(' ','T')+'+09:00')>2*36e5)return 'idle';return a.st in ST?a.st:'idle'};
-  document.getElementById('agents').innerHTML=AGENTS.map(a=>{const st=stOf(a.k),r=A[a.k];return `<div class="ag ${st}" style="left:${a.x}%;top:${a.y}%">
-   <div class="av">${a.e}</div><div class="lab"><div class="nm">${a.nm}</div><div class="id">${a.id}</div>
-   <div class="st ${ST[st][1]}">${ST[st][0]}</div>${r&&r.t?`<div class="tk">「${esc(r.t)}」 · ${hm(r.at).slice(0,5)}</div>`:''}</div></div>`}).join('');
+  const card=a=>{const st=stOf(a.k),r=A[a.k];return `<div class="ac ${st}"><div class="av2">${a.e}</div><div class="ti"><b>${a.nm}</b><small>${r&&r.t?'「'+esc(r.t)+'」 '+hm(r.at).slice(0,5):a.id}</small></div><span class="st ${ST[st][1]}">${ST[st][0]}</span></div>`};
+  for(const z of ['hq','court','garage','studio','common'])document.getElementById('z-'+z).innerHTML=AGENTS.filter(a=>a.z===z).map(card).join('');
   document.getElementById('alist').innerHTML=AGENTS.map(a=>{const st=stOf(a.k),r=A[a.k];return `<div class="al ${ST[st][1]}"><i class="dt"></i><div><b style="color:var(--ink)">${a.e} ${a.nm}</b><code>${a.id}</code></div><span class="chip ${ST[st][1]}">${ST[st][0]}</span><p>${r?`최근: ${esc(r.t)} · ${hm(r.at)}`:(live?'아직 출동 기록이 없어요':a.desc)}</p></div>`}).join('');
   const nm=k=>(AGENTS.find(a=>a.k===k)||{nm:k}).nm,log=data.log||[];
   document.getElementById('runs').innerHTML=log.length?log.slice(0,8).map(r=>{const st=r.st in ST?r.st:'idle';return `<tr><td class="${ST[st][1]}"><i class="dt"></i><span style="color:var(--ink)">${esc(nm(r.a))}</span></td><td>${esc(r.t)}</td><td class="num">${esc(hm(r.at))}</td><td class="${ST[st][1]}" style="font-weight:700">${ST[st][0]}</td></tr>`}).join(''):'<tr><td colspan="4" style="color:var(--sub)">아직 기록이 없어요. 다음 작업부터 여기에 쌓여요.</td></tr>';
@@ -214,20 +231,43 @@ async function club(){
      <div class="mini"><div style="font-size:12px;color:var(--sub);margin-bottom:2px">최다 출전</div>${top.map(([n,c])=>`<div class="mb"><span>${esc(n)}</span><i style="width:${Math.round(c/top[0][1]*100)}%"></i><span class="v num">${c}</span></div>`).join('')||'<div class="empty">이번 달 기록이 아직 없어요</div>'}</div>`;
   }catch(e){el.innerHTML='<div class="empty">클럽 기록을 불러오지 못했어요.</div>'}
 }
-// 가르시아 기록: 이 휴대폰의 가르시아 테니스 기록
+// 가르시아 취미노트 보관함 (열쇠가 있는 기기에서만)
+let CLOUD=null;
+async function loadCloud(){const m=location.hash.match(/k=([A-Za-z0-9]{24,64})/),ck=(m&&m[1])||localStorage.getItem('my_cloud');if(m)localStorage.setItem('my_cloud',m[1]);
+  if(!ck)return null;try{const r=await fetch(`https://firestore.googleapis.com/v1/projects/samhwan-tennis/databases/(default)/documents/garcia/${ck}/data/all?key=${KEY}`,{cache:'no-store'});
+  if(r.ok){const f=(await r.json()).fields;CLOUD=JSON.parse(f.json.stringValue)}}catch(e){}return CLOUD}
+const ymdL=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+function addM(ds,m){const d=new Date(ds+'T00:00:00');d.setMonth(d.getMonth()+m);return ymdL(d)}
+function hobbyDays(){const out=[],td=ymdL(new Date()),c=CLOUD||{};
+  const mo=c.moto;if(mo&&mo.bike&&Array.isArray(mo.items))mo.items.forEach(it=>{if(!it.lastDate&&!it.lastKm)return;
+    let kl=null,dl=null;if(it.km>0&&it.lastKm!==''&&it.lastKm!=null)kl=+it.lastKm+ +it.km-(+mo.bike.km||0);
+    if(it.months>0&&it.lastDate)dl=Math.round((new Date(addM(it.lastDate,+it.months)+'T00:00:00')-new Date(td+'T00:00:00'))/864e5);
+    const over=(kl!=null&&kl<=0)||(dl!=null&&dl<=0),soon=(kl!=null&&kl<=Math.max(200,it.km*.1))||(dl!=null&&dl<=30);
+    if(over||soon)out.push({ic:'🏍️',c:over?'red':'yel',t:it.name,w:over?'지남':[kl!=null?kl.toLocaleString()+'km':'',dl!=null?'D-'+dl:''].filter(Boolean).join(' · '),o:dl!=null?dl:(kl>0?kl/50:-1)})});
+  const g=c.guitar;if(g){if(g.plan){const d=new Date();for(let i=0;i<8;i++){if(d.getDay()===g.plan.dow)break;d.setDate(d.getDate()+1)}
+      const di=Math.round((d-new Date(td+'T00:00:00'))/864e5);out.push({ic:'🎸',c:'grn',t:'기타 레슨',w:di?`D-${di} ${g.plan.time||''}`:`오늘 ${g.plan.time||''}`,o:di})}
+    if(g.strings&&g.strings.last){const dl=Math.round((new Date(addM(g.strings.last,+g.strings.months||3)+'T00:00:00')-new Date(td+'T00:00:00'))/864e5);if(dl<=30)out.push({ic:'🎸',c:dl<=0?'red':'yel',t:'기타 줄 교체',w:dl>0?'D-'+dl:'지남',o:dl})}}
+  (Array.isArray(c.items)?c.items:[]).filter(e=>e.date>=td&&e.kind==='game').sort((a,b)=>a.date.localeCompare(b.date)).slice(0,2).forEach(e=>{const di=Math.round((new Date(e.date+'T00:00:00')-new Date(td+'T00:00:00'))/864e5);out.push({ic:'🎾',c:'grn',t:(e.place||'테니스').replace(/[0-9A-Za-z]+$/,''),w:di?'D-'+di:'오늘',o:di})});
+  return out}
+// 내 취미 기록
 async function mine(){
-  const el=document.getElementById('mine');let it=[];try{it=JSON.parse(localStorage.getItem('my_items'))||[]}catch(e){}
-  {const m=location.hash.match(/k=([A-Za-z0-9]{24,64})/),ck=(m&&m[1])||localStorage.getItem('my_cloud');
-   if(ck){try{const r=await fetch(`https://firestore.googleapis.com/v1/projects/samhwan-tennis/databases/(default)/documents/garcia/${ck}/data/all?key=${KEY}`,{cache:'no-store'});
-     if(r.ok){const f=(await r.json()).fields;const d=JSON.parse(f.json.stringValue);if(Array.isArray(d.items))it=d.items}}catch(e){}}}
+  await loadCloud();
+  const el=document.getElementById('mine');let it=(CLOUD&&Array.isArray(CLOUD.items))?CLOUD.items:[];if(!it.length)try{it=JSON.parse(localStorage.getItem('my_items'))||[]}catch(e){}
   if(!it.length){el.innerHTML='<div class="empty">가르시아 기록 보관함 링크로 열면 여기에 나와요.</div>';return}
   const d=new Date(),yr=String(d.getFullYear()),td=yr+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   const g=it.filter(e=>e.kind==='game'&&e.date<=td&&e.date.startsWith(yr));
   const base=p=>String(p||'').replace(/[\s(（\[].*$/,'').replace(/[0-9A-Za-z.,·\-_#번면]+$/,'')||String(p||'');
   const C={};g.forEach(e=>{if(e.place){const b=base(e.place);C[b]=(C[b]||0)+1}});
   const top=Object.entries(C).sort((a,b)=>b[1]-a[1]).slice(0,3);
-  el.innerHTML=`<div class="kpi"><div><b class="num">${g.length}</b><span>올해 친 횟수</span></div><div><b class="num">${Object.keys(C).length}</b><span>코트</span></div><div><b class="num">${it.filter(e=>e.date>td).length}</b><span>다가올 일정</span></div></div>
-   <div class="mini">${top.map(([n,c])=>`<div class="mb"><span>${esc(n)}</span><i style="width:${Math.round(c/top[0][1]*100)}%;background:#1f8a4c"></i><span class="v num">${c}</span></div>`).join('')}</div>`;
+  const mo=CLOUD&&CLOUD.moto,gt=CLOUD&&CLOUD.guitar;
+  const cost=mo&&Array.isArray(mo.logs)?mo.logs.filter(l=>String(l.date).startsWith(yr)).reduce((a,l)=>a+(+l.cost||0),0):0;
+  const mo2=yr+'-'+pad(d.getMonth()+1),prac=gt&&Array.isArray(gt.practice)?gt.practice.filter(p=>p.date.startsWith(mo2)).reduce((a,p)=>a+(+p.min||0),0):0;
+  const les=gt&&Array.isArray(gt.lessons)?gt.lessons.filter(l=>l.date.startsWith(yr)).length:0;
+  el.innerHTML=`<div class="kpi"><div><b class="num">${g.length}</b><span>🎾 테니스</span></div><div><b class="num">${mo&&mo.bike?(+mo.bike.km).toLocaleString():'-'}</b><span>🏍️ 주행 km</span></div><div><b class="num">${les}</b><span>🎸 레슨</span></div></div>
+   <div class="mini"><div class="mb"><span>정비비</span><i style="width:${cost?100:2}%;background:#5b6573"></i><span class="v num">${cost?Math.round(cost/1000)+'천':'0'}</span></div>
+   <div class="mb"><span>연습</span><i style="width:${Math.min(100,prac/6)}%;background:#8a5a34"></i><span class="v num">${prac}분</span></div>
+   ${top.map(([n,c])=>`<div class="mb"><span>${esc(n)}</span><i style="width:${Math.round(c/top[0][1]*100)}%;background:#1f8a4c"></i><span class="v num">${c}</span></div>`).join('')}</div>`;
+  renderDday();
 }
 // 예약 오픈 (가르시아가 알려 준 규칙)
 const COURTS=[{n:'보라매·동작',r:'매일 오전 9시',k:'d',h:9},{n:'남부도로',r:'매월 10·25일 0시',k:'m',d:[10,25],h:0},{n:'대림운동장',r:'매월 15일 10시',k:'m',d:[15],h:10},{n:'양평누리',r:'매월 25일 11시',k:'m',d:[25],h:11},{n:'한강공원',r:'매월 1일 0시',k:'m',d:[1],h:0}];
@@ -236,8 +276,13 @@ function next(c,now){if(c.k==='d'){let t=new Date(now.getFullYear(),now.getMonth
 function left(ms){const s=ms/1000|0,d=s/86400|0,h=s%86400/3600|0,m=s%3600/60|0;return d?`${d}일 ${h}시간`:h?`${h}시간 ${m}분`:`${m}분 ${pad(s%60)}초`}
 function tick(){const now=new Date();
  document.getElementById('clock').textContent=`${now.getFullYear()}.${pad(now.getMonth()+1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
- document.getElementById('opens').innerHTML=COURTS.map(c=>({c,t:next(c,now)})).sort((a,b)=>a.t-b.t).map(({c,t})=>`<div class="op ${t-now<36e5?'soon':''}"><div><b>${c.n}</b><small>${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시 · ${c.r}</small></div><span class="left num">${left(t-now)}</span></div>`).join('');}
-draw(DEMO,false);tick();setInterval(tick,1000);pull();setInterval(pull,5000);club();setInterval(club,60000);mine();setInterval(mine,60000);
+ if(now.getSeconds()===0)renderDday();}
+function renderDday(){const now=new Date();
+ const rows=COURTS.map(c=>({c,t:next(c,now)})).filter(x=>x.t-now<7*864e5&&x.c.k!=='d').map(({c,t})=>({ic:'⏰',c:t-now<36e5?'red':'grn',t:c.n+' 예약 오픈',w:`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시`,o:(t-now)/864e5}));
+ const all=rows.concat(hobbyDays()).sort((a,b)=>a.o-b.o).slice(0,8);
+ document.getElementById('dday').innerHTML=all.map(x=>`<div class="dd ${x.c}"><span class="ic">${x.ic}</span><span class="t">${esc(x.t)}</span><span class="w">${esc(x.w)}</span></div>`).join('')||'<div class="empty">다가오는 일이 없어요</div>';
+ document.getElementById('ddnote').textContent=CLOUD?'':'오토바이·기타 일정은 취미노트 보관함 링크로 연 기기에서 보여요.';}
+draw(DEMO,false);tick();renderDday();setInterval(tick,1000);pull();setInterval(pull,5000);club();setInterval(club,60000);mine();setInterval(mine,60000);
 </script>
 
 </body>
