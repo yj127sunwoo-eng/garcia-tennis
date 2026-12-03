@@ -154,6 +154,22 @@ nav button{font-size:15px}
 .ck-yel i,.ck-yel .ck-d,.cklg .ck-yel{background:#e0b400}.ck-yel .ck-left{color:#9a7c00}
 .ck-grn i,.ck-grn .ck-d,.cklg .ck-grn{background:#2f9a5c}.ck-grn .ck-left{color:var(--deep)}
 .ck-red .ck-bar i{animation:ckp 1.2s infinite}@keyframes ckp{50%{opacity:.55}}
+.tnext{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin:4px 0 6px;background:#f7faf6}
+.tnext .d{color:#fff;font-weight:900;font-size:13px;border-radius:7px;padding:3px 8px;background:var(--cc)}
+.tnext b{flex:1;font-size:18px}.tnext b small{display:block;font-size:12px;font-weight:500;color:var(--sub)}
+.tnext .t{font-weight:900;font-size:17px;color:var(--cc);font-variant-numeric:tabular-nums}.tnext .go{color:var(--acc);font-weight:800;font-size:14px}
+.tnext.ck-red{background:#fff3f4;border-color:#f3c6cb}.tnext.ck-org{background:#fff6ec;border-color:#f5d3b0}
+.ck-red{--cc:#d12f3f}.ck-org{--cc:#ef7d16}.ck-yel{--cc:#d6a800}.ck-grn{--cc:#2f9a5c}
+.tline{position:relative;height:170px;margin:4px 6px 0}
+.tax{position:absolute;left:5%;right:7%;top:128px;height:6px;border-radius:3px;background:linear-gradient(90deg,#d12f3f 0 2.7%,#ef7d16 2.7% 17%,#d6a800 17% 30.6%,#cfe3d4 30.6%)}
+.tm[data-al=l]{transform:translateX(-10px);align-items:flex-start}.tm[data-al=l]:after,.tm[data-al=l] i{margin-left:3px}
+.tm[data-al=r]{transform:translateX(calc(-100% + 10px));align-items:flex-end}.tm[data-al=r]:after,.tm[data-al=r] i{margin-right:3px}
+.ttk{position:absolute;top:142px;font-size:12px;color:var(--sub);transform:translateX(-50%);white-space:nowrap}
+.tm{position:absolute;bottom:34px;transform:translateX(-50%);text-align:center;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;align-items:center}
+.tm b{font-size:13px;white-space:nowrap;background:#fff;padding:0 2px}.tm small{font-size:12px;font-weight:900;color:var(--cc)}
+.tm i{display:block;width:2px;height:calc(6px + var(--tier)*36px);background:var(--cc);opacity:.5}
+.tm:after{content:"";width:14px;height:14px;border-radius:50%;background:var(--cc);border:3px solid #fff;box-shadow:0 0 0 1px var(--cc);margin-top:-1px}
+.tm.ck-red:after{animation:ckp 1.2s infinite}
 /* 입력 창 */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
 .sheet.on{display:flex}
@@ -383,19 +399,25 @@ function left(ms){
 }
 function clockHTML(){
   const now=new Date();
-  const cyc=c=>c.kind==='daily'?1:c.kind==='biweek'?14:(c.days.length>1?15:30);   // 한 번 열리고 다음에 열리기까지 대략 며칠
-  const rows=COURTS.map(c=>({c,t:nextOpen(c,now)})).sort((a,b)=>a.t-b.t);
   const lv=ms=>ms<=36e5?'red':ms<=864e5?'org':ms<=3*864e5?'yel':'grn';
-  const dd=(ms,t)=>{const a=new Date(now.getFullYear(),now.getMonth(),now.getDate()),b=new Date(t.getFullYear(),t.getMonth(),t.getDate()),d=Math.round((b-a)/864e5);return d===0?'오늘':d===1?'내일':`D-${d}`};
+  const dd=t=>{const a=new Date(now.getFullYear(),now.getMonth(),now.getDate()),b=new Date(t.getFullYear(),t.getMonth(),t.getDate()),d=Math.round((b-a)/864e5);return d===0?'오늘':d===1?'내일':`D-${d}`};
   const short=ms=>{const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);
     return d>=1?`${d}일 ${h}시간`:h>=1?`${h}시간 ${m}분`:`${m}분 ${pad(s%60)}초`};
-  return `<div class="card"><h2>⏰ 다음 예약 오픈</h2>
-  <div class="cklg"><span><i class="ck-red"></i>1시간 안</span><span><i class="ck-org"></i>하루 안</span><span><i class="ck-yel"></i>3일 안</span><span><i class="ck-grn"></i>여유</span></div>
-  ${rows.map(({c,t})=>{const ms=t-now,l=lv(ms),fill=Math.max(3,Math.min(100,100-ms/(cyc(c)*864e5)*100));return `<div class="ck ck-${l}">
-    <div class="ck-top"><span class="ck-d">${dd(ms,t)}</span><b>${esc(c.n)}</b><span class="ck-left">${short(ms)}</span></div>
-    <div class="ck-bar"><i style="width:${fill}%"></i></div>
-    <div class="ck-bot"><span>${kor(t)} ${hm(t)}<small> · ${esc(c.rule)}</small></span><a href="${c.site}" target="_blank" rel="noopener">예약 사이트 ›</a></div></div>`}).join('')}
-  <div class="note">막대가 꽉 찰수록 오픈이 가까워요. 빨간색이 되면 미리 로그인해 두세요.</div></div>`;
+  // 같은 시각에 열리는 곳은 하나로 묶는다 (예: 보라매·동작)
+  const G=[];COURTS.map(c=>({c,t:nextOpen(c,now)})).sort((a,b)=>a.t-b.t).forEach(x=>{const g=G.find(y=>+y.t===+x.t);g?g.cs.push(x.c):G.push({t:x.t,cs:[x.c]})});
+  const nm=g=>g.cs.map(c=>c.n).join('·');
+  const first=G[0],ms0=first.t-now;
+  const P=d=>5+Math.sqrt(Math.max(0,Math.min(30,d))/30)*88;   // 가까운 날을 넓게 보이게 (제곱근 눈금)
+  const pos=t=>P((t-now)/864e5);
+  // 이름표가 겹치지 않게 높이를 세 줄로 번갈아 쓴다
+  let lastX=[-99,-99,-99];
+  const marks=G.map(g=>{const x=pos(g.t);let tier=[0,1,2].find(k=>x-lastX[k]>=19);if(tier==null)tier=[0,1,2].sort((a,b)=>lastX[a]-lastX[b])[0];lastX[tier]=x;
+    return `<a class="tm ck-${lv(g.t-now)}" href="${g.cs[0].site}" target="_blank" rel="noopener" style="left:${x}%;--tier:${tier}" data-al="${x<12?'l':x>88?'r':''}"><b>${esc(nm(g))}</b><small>${dd(g.t)}</small><i></i></a>`}).join('');
+  return `<div class="card"><h2>⏰ 다음 예약 오픈 <small class="pn">앞으로 30일</small></h2>
+   <a class="tnext ck-${lv(ms0)}" href="${first.cs[0].site}" target="_blank" rel="noopener"><span class="d">${dd(first.t)}</span><b>${esc(nm(first))}<small>${kor(first.t)} ${hm(first.t)}</small></b><span class="t">${short(ms0)}</span><span class="go">예약 ›</span></a>
+   <div class="tline">${marks}<div class="tax"></div>
+    ${[[0,'오늘'],[1,'1일'],[3,'3일'],[7,'1주'],[14,'2주'],[28,'4주']].map(([d,l])=>`<span class="ttk" style="left:${P(d)}%">${l}</span>`).join('')}</div>
+   <div class="note">점을 누르면 그 코트 예약 사이트로 가요. 🔴1시간 안 · 🟠하루 안 · 🟡3일 안 · 🟢여유</div></div>`;
 }
 
 let recPer=localStorage.getItem('my_per')||'all', showAllPpl=false;
