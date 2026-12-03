@@ -141,6 +141,19 @@ nav button{font-size:15px}
 .vtabs button.on{border-color:var(--deep);background:var(--deep);color:#fff}.vtabs .add{color:var(--acc);border-style:dashed}
 .vb{font-style:normal;display:inline-block;min-width:20px;border-radius:10px;background:var(--lose);color:#fff;font-size:12px;padding:0 5px;margin-left:2px}
 .bike.car{background:linear-gradient(150deg,#1d3b6e,#0e1d38)}
+.cklg{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin:-2px 0 6px}.cklg span{display:flex;align-items:center;gap:4px}.cklg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.ck{padding:12px 0;border-top:1px solid var(--line)}.ck:first-of-type{border-top:0}
+.ck-top{display:flex;align-items:center;gap:8px}.ck-top b{font-size:19px;flex:1}
+.ck-d{font-size:13px;font-weight:900;color:#fff;border-radius:7px;padding:2px 7px;min-width:44px;text-align:center}
+.ck-left{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
+.ck-bar{height:12px;background:#e7ece6;border-radius:6px;margin:8px 0 6px;overflow:hidden}.ck-bar i{display:block;height:100%;border-radius:6px}
+.ck-bot{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sub)}.ck-bot span{flex:1}.ck-bot small{font-size:12px}
+.ck-bot a{flex:none;text-decoration:none;color:var(--acc);font-weight:800;border:2px solid var(--acc);border-radius:10px;padding:5px 10px;font-size:14px}
+.ck-red i,.ck-red .ck-d,.cklg .ck-red{background:#d12f3f}.ck-red .ck-left{color:#d12f3f}
+.ck-org i,.ck-org .ck-d,.cklg .ck-org{background:#ef7d16}.ck-org .ck-left{color:#c9600a}
+.ck-yel i,.ck-yel .ck-d,.cklg .ck-yel{background:#e0b400}.ck-yel .ck-left{color:#9a7c00}
+.ck-grn i,.ck-grn .ck-d,.cklg .ck-grn{background:#2f9a5c}.ck-grn .ck-left{color:var(--deep)}
+.ck-red .ck-bar i{animation:ckp 1.2s infinite}@keyframes ckp{50%{opacity:.55}}
 /* 입력 창 */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
 .sheet.on{display:flex}
@@ -370,13 +383,19 @@ function left(ms){
 }
 function clockHTML(){
   const now=new Date();
+  const cyc=c=>c.kind==='daily'?1:c.kind==='biweek'?14:(c.days.length>1?15:30);   // 한 번 열리고 다음에 열리기까지 대략 며칠
   const rows=COURTS.map(c=>({c,t:nextOpen(c,now)})).sort((a,b)=>a.t-b.t);
+  const lv=ms=>ms<=36e5?'red':ms<=864e5?'org':ms<=3*864e5?'yel':'grn';
+  const dd=(ms,t)=>{const a=new Date(now.getFullYear(),now.getMonth(),now.getDate()),b=new Date(t.getFullYear(),t.getMonth(),t.getDate()),d=Math.round((b-a)/864e5);return d===0?'오늘':d===1?'내일':`D-${d}`};
+  const short=ms=>{const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);
+    return d>=1?`${d}일 ${h}시간`:h>=1?`${h}시간 ${m}분`:`${m}분 ${pad(s%60)}초`};
   return `<div class="card"><h2>⏰ 다음 예약 오픈</h2>
-  ${rows.map(({c,t})=>{const ms=t-now;return `<div class="clk ${ms<3600e3?'soon':''}">
-    <div class="info"><div class="nm">${esc(c.n)}</div><div class="left">${left(ms)} 남음</div>
-      <div class="when">${kor(t)} ${hm(t)} · ${esc(c.rule)}${c.warn?' ('+c.warn+')':''}</div></div>
-    <a href="${c.site}" target="_blank" rel="noopener">예약<br>사이트</a></div>`}).join('')}
-  <div class="note">빨간 글씨는 1시간 안에 열리는 곳이에요. 열리기 5분 전에 미리 로그인해 두세요.</div></div>`;
+  <div class="cklg"><span><i class="ck-red"></i>1시간 안</span><span><i class="ck-org"></i>하루 안</span><span><i class="ck-yel"></i>3일 안</span><span><i class="ck-grn"></i>여유</span></div>
+  ${rows.map(({c,t})=>{const ms=t-now,l=lv(ms),fill=Math.max(3,Math.min(100,100-ms/(cyc(c)*864e5)*100));return `<div class="ck ck-${l}">
+    <div class="ck-top"><span class="ck-d">${dd(ms,t)}</span><b>${esc(c.n)}</b><span class="ck-left">${short(ms)}</span></div>
+    <div class="ck-bar"><i style="width:${fill}%"></i></div>
+    <div class="ck-bot"><span>${kor(t)} ${hm(t)}<small> · ${esc(c.rule)}</small></span><a href="${c.site}" target="_blank" rel="noopener">예약 사이트 ›</a></div></div>`}).join('')}
+  <div class="note">막대가 꽉 찰수록 오픈이 가까워요. 빨간색이 되면 미리 로그인해 두세요.</div></div>`;
 }
 
 let recPer=localStorage.getItem('my_per')||'all', showAllPpl=false;
