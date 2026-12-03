@@ -287,8 +287,7 @@ function hobbyDays(){const out=[],td=ymdL(new Date()),c=CLOUD||{};
     const over=(kl!=null&&kl<=0)||(dl!=null&&dl<=0),soon=(kl!=null&&kl<=Math.max(200,it.km*.1))||(dl!=null&&dl<=30);
     if(over||soon)out.push({ic:mo.type==='car'?'🚗':'🏍️',c:over?'red':'yel',t:mo.name+' · '+it.name,w:over?'지남':[kl!=null?kl.toLocaleString()+'km':'',dl!=null?'D-'+dl:''].filter(Boolean).join(' · '),o:dl!=null?dl:(kl>0?kl/50:-1)})}));
   const g=c.guitar;if(g){if(g.plan){const d=new Date();for(let i=0;i<8;i++){if(d.getDay()===g.plan.dow)break;d.setDate(d.getDate()+1)}
-      const di=Math.round((d-new Date(td+'T00:00:00'))/864e5);out.push({ic:'🎸',c:'grn',t:'기타 레슨',w:di?`D-${di} ${g.plan.time||''}`:`오늘 ${g.plan.time||''}`,o:di})}
-    if(g.strings&&g.strings.last){const dl=Math.round((new Date(addM(g.strings.last,+g.strings.months||3)+'T00:00:00')-new Date(td+'T00:00:00'))/864e5);if(dl<=30)out.push({ic:'🎸',c:dl<=0?'red':'yel',t:'기타 줄 교체',w:dl>0?'D-'+dl:'지남',o:dl})}}
+      const di=Math.round((d-new Date(td+'T00:00:00'))/864e5);out.push({ic:'🎸',c:'grn',t:'기타 레슨',w:di?`D-${di} ${g.plan.time||''}`:`오늘 ${g.plan.time||''}`,o:di})}}
   (Array.isArray(c.items)?c.items:[]).filter(e=>e.date>=td&&e.kind==='game').sort((a,b)=>a.date.localeCompare(b.date)).slice(0,2).forEach(e=>{const di=Math.round((new Date(e.date+'T00:00:00')-new Date(td+'T00:00:00'))/864e5);out.push({ic:'🎾',c:'grn',t:(e.place||'테니스').replace(/[0-9A-Za-z]+$/,''),w:di?'D-'+di:'오늘',o:di})});
   return out}
 // 내 취미 기록

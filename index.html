@@ -741,7 +741,7 @@ function gStrings(){const s=guitar.strings;if(!s.last)return {c:'gry',t:'줄 바
 const hm2=m=>m>=60?`${Math.floor(m/60)}시간${m%60?' '+m%60+'분':''}`:`${m}분`;
 function guitarHTML(){
   gInit();
-  const used=gPassUsed(),p=guitar.pass,nl=gNextLesson(),st=gStrings();
+  const used=gPassUsed(),p=guitar.pass,nl=gNextLesson();
   const left=p?Math.max(0,p.total-used):0;
   const dots=p?Array.from({length:p.total},(_,i)=>`<i class="gdot ${i<used?'on':''}"></i>`).join(''):'';
   const SONG={learn:'🎼 배우는 중',done:'✅ 완성',wish:'⭐ 하고 싶은 곡'};
@@ -761,8 +761,6 @@ function guitarHTML(){
     ${guitar.songs.length?guitar.songs.map(s=>`<div class="mi"><div class="tx" data-gsong="${s.id}"><b>${esc(s.name)}</b><small>${SONG[s.st]||''}</small></div></div>`).join(''):'<div class="empty">배우는 곡을 넣어 보세요</div>'}
     <div class="note">곡을 누르면 상태(배우는 중 / 완성 / 하고 싶은 곡)를 바꾸거나 지울 수 있어요.</div>
     <button class="more" data-gaddsong>＋ 곡 추가</button></div>
-   <div class="card"><h2>🧵 기타 줄 교체</h2><div class="mi"><i class="sig s-${st.c}"></i><div class="tx"><b>줄 교체</b><small>${esc(st.t)}</small><small>주기: ${guitar.strings.months}개월</small></div><button class="done" data-gstr>✔ 바꿨어요</button></div>
-    <button class="more" data-gstrm style="color:var(--sub)">교체 주기 바꾸기</button></div>
    <div class="card"><h2>📝 레슨 기록 <small class="pn">전체 ${guitar.lessons.length}회</small></h2>
     ${guitar.lessons.length?[...guitar.lessons].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(l=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.memo||'레슨')}</span><button class="ddel" data-gdel="${l.id}" style="margin-left:auto">지우기</button></div>`).join(''):'<div class="empty">"✔ 오늘 레슨 했어요"를 누르면 여기에 쌓여요</div>'}</div>`;
 }
@@ -770,7 +768,6 @@ function guitarTodos(){
   gInit();const out=[];const nl=gNextLesson();
   if(nl){const p=guitar.pass,used=gPassUsed();out.push({ic:'🎸',c:'grn',t:`기타 레슨${p?` (${Math.min(used+1,p.total)}/${p.total}회)`:''}`,w:`${nl.getMonth()+1}/${nl.getDate()}(${DOW[nl.getDay()]})${guitar.plan.time?' '+guitar.plan.time:''}`})}
   if(guitar.pass&&gPassUsed()>=guitar.pass.total)out.push({ic:'🎸',c:'yel',t:'레슨권 다 씀 · 새로 끊기',w:''});
-  const s=gStrings();if(s.c==='red'||s.c==='yel')out.push({ic:'🎸',c:s.c,t:'기타 줄 교체',w:s.left>0?`${s.left}일 남음`:'지남'});
   return out;
 }
 document.addEventListener('click',ev=>{
