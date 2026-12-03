@@ -146,6 +146,34 @@ td .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:cu
 .cg{display:flex;gap:8px;font-size:12.5px;padding:3px 0;border-top:1px solid var(--line)}.cg .d{color:var(--sub);min-width:38px}.cg .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .howto{background:#f6f9ff;border:1px dashed #b9c9e6;border-radius:10px;padding:10px 12px;font-size:13px}.howto ol{margin:6px 0 6px 18px;padding:0}.howto li{margin:2px 0}.howto small{color:var(--sub)}
 .wlog td{padding:4px 10px!important}.wlog .tm{white-space:nowrap}
+.arena{position:relative;flex:1;min-height:540px;border-radius:20px;background:linear-gradient(160deg,var(--court),var(--deep));padding:16px;display:flex;flex-direction:column;gap:12px}
+.hq{display:flex;justify-content:center}
+.zones{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1}
+.zone,.common{border-radius:16px;padding:10px;position:relative;overflow:hidden}
+.zt{color:#fff;font-weight:900;font-size:16px;margin-bottom:8px;text-shadow:0 1px 2px rgba(0,0,0,.3)}.zt small{font-size:10px;letter-spacing:2px;opacity:.75;margin-left:4px}
+.z-court{background:#2a63c4;border:3px solid rgba(255,255,255,.85)}
+.z-court:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:3px dashed rgba(255,255,255,.7)}
+.z-garage{background:repeating-linear-gradient(135deg,#3a4048 0 14px,#33383f 14px 28px);border:3px solid #f2c400}
+.z-studio{background:repeating-linear-gradient(90deg,#8a5a34 0 22px,#7d5130 22px 44px);border:3px solid #e9c9a8}
+.common{background:rgba(255,255,255,.1);border:2px dashed rgba(255,255,255,.4)}
+.zag{display:flex;flex-direction:column;gap:8px;align-items:stretch;position:relative;z-index:1}.zag.row{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.ac{display:flex;gap:8px;align-items:center;background:#fff;border-radius:12px;padding:7px 9px;box-shadow:0 3px 10px rgba(0,0,0,.25);min-width:0}
+.zag.row .ac{flex:1;min-width:180px;max-width:260px}
+.hq .ac{min-width:260px;border:2px solid var(--ball)}
+.ac .av2{width:40px;height:40px;flex:none;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:22px;border:3px solid var(--idle)}
+.ac.run .av2{border-color:var(--ball);box-shadow:0 0 0 4px rgba(212,232,58,.4);animation:pulse 1.8s infinite}.ac.ok .av2{border-color:var(--ok)}.ac.wait .av2{border-color:var(--wait)}
+.ac .ti{min-width:0;flex:1}.ac .ti b{display:block;font-size:14px;color:var(--ink)}.ac .ti small{display:block;font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac .st{font-size:11px;font-weight:800;border:1px solid currentColor;border-radius:20px;padding:0 7px;white-space:nowrap}
+.arena{min-height:0!important;height:100%;overflow:auto}
+.arena .zone{display:flex;flex-direction:column}
+.deco{position:absolute;inset:auto 8px 6px auto;font-size:44px;opacity:.28;pointer-events:none;letter-spacing:4px}
+.z-court .court-lines{position:absolute;inset:34px 10px 10px;border:2px solid rgba(255,255,255,.7);pointer-events:none}
+.z-court .court-lines:before{content:"";position:absolute;left:18%;right:18%;top:0;bottom:0;border-left:2px solid rgba(255,255,255,.6);border-right:2px solid rgba(255,255,255,.6)}
+.z-court .court-lines:after{content:"";position:absolute;left:18%;right:18%;top:50%;border-top:2px solid rgba(255,255,255,.6)}
+.z-garage .lift{position:absolute;left:10px;right:10px;bottom:10px;height:10px;background:repeating-linear-gradient(90deg,#f2c400 0 16px,#222 16px 32px);opacity:.7;border-radius:3px}
+.vmode{display:flex;border:1px solid rgba(255,255,255,.25);border-radius:12px;overflow:hidden}
+.vmode span{padding:9px 12px;font-weight:700;color:#c9d6f5;cursor:pointer;white-space:nowrap}.vmode span.on{background:#fff;color:var(--deep)}
+body.art .wb{display:none}body:not(.art) .arena{display:none}
 /* 한 화면에 맞추기 */
 .wt td.dp{color:var(--sub);font-size:12px;white-space:nowrap}
 html,body{height:100%}body{display:flex;flex-direction:column;overflow:hidden}
@@ -166,6 +194,7 @@ main{flex:1;min-height:0;grid-template-columns:300px 1fr 320px!important;padding
   <div class="tt"><small>테니스 · 차량 · 클래식기타</small><b>가르시아 취미 관제센터</b><i>HOBBY AGENT CONTROL</i></div>
   <div class="clock num" id="clock">2026.12.02 21:39:08</div>
   <div class="conn"><i class="d" id="cdot"></i><div><b style="font-size:14px" id="ctitle">연결 중…</b><small id="csub">관제 신호를 찾는 중</small></div></div>
+  <div class="vmode" id="vmode"><span data-v="board">📊 표</span><span data-v="art">🎨 그림</span></div>
   <div class="mode"><span id="mLive">실시간</span><span id="mDemo" class="on">데모</span></div>
 </header>
 
@@ -177,6 +206,15 @@ main{flex:1;min-height:0;grid-template-columns:300px 1fr 320px!important;padding
   </div>
 
   <div class="courtwrap">
+    <div class="arena">
+      <div class="hq" id="z-hq"></div>
+      <div class="zones">
+        <div class="zone z-court"><div class="zt">🎾 테니스 코트 <small>TENNIS</small></div><div class="court-lines"></div><div class="zag" id="z-court"></div></div>
+        <div class="zone z-garage"><div class="zt">🔧 차량 정비소 <small>GARAGE</small></div><div class="zag" id="z-garage"></div><span class="deco">🚗🏍️🏍️</span><div class="lift"></div></div>
+        <div class="zone z-studio"><div class="zt">🎼 기타 연습실 <small>STUDIO</small></div><div class="zag" id="z-studio"></div><span class="deco">🎸🎶</span></div>
+      </div>
+      <div class="common"><div class="zt">🏢 본부 <small>COMMON</small></div><div class="zag row" id="z-common"></div></div>
+    </div>
     <div class="wb" id="court">
       <div class="wb-h"><h3>업무 현황판 <em>WORK STATUS</em></h3><span class="demo" id="demoTag">데모 데이터</span></div>
       <div class="wkpi" id="wkpi"></div>
@@ -224,6 +262,8 @@ function draw(data,live){
   const A=data.agents||{},now=Date.now();
   const stOf=k=>{const a=A[k];if(!a)return 'idle';
     if(live&&(a.st==='run'||a.st==='wait')&&a.at&&now-new Date(a.at.replace(' ','T')+'+09:00')>2*36e5)return 'idle';return a.st in ST?a.st:'idle'};
+  const card=a=>{const st=stOf(a.k),r=A[a.k];return `<div class="ac ${st}"><div class="av2">${a.e}</div><div class="ti"><b>${a.nm}</b><small>${r&&r.t?'「'+esc(r.t)+'」 '+hm(r.at).slice(0,5):a.id}</small></div><span class="st ${ST[st][1]}">${ST[st][0]}</span></div>`};
+  for(const z of ['hq','court','garage','studio','common']){const el=document.getElementById('z-'+z);if(el)el.innerHTML=AGENTS.filter(a=>a.z===z).map(card).join('')}
   const cnt={run:0,wait:0,ok:0,idle:0,err:0};AGENTS.forEach(a=>cnt[stOf(a.k)]++);
   const lg=data.log||[];
   document.getElementById('wkpi').innerHTML=`<div class="k-run"><b>${cnt.run}</b><span>진행 중</span></div><div class="k-wait"><b>${cnt.wait}</b><span>확인 대기</span></div><div class="k-ok"><b>${cnt.ok}</b><span>완료</span></div><div><b>${lg.length}</b><span>최근 작업 기록</span></div>`;
@@ -324,6 +364,9 @@ function renderDday(){const now=new Date();
  document.getElementById('opens').innerHTML=COURTS.map(c=>({c,t:next(c,now)})).sort((a,b)=>a.t-b.t).map(({c,t})=>`<div class="dd ${t-now<36e5?'red':''}"><span class="t">${esc(c.n)}<small style="display:block;color:var(--sub);font-weight:500;font-size:11px">${esc(c.r)}</small></span><span class="w">${left(t-now)}</span></div>`).join('');
  document.getElementById('dday').innerHTML=all.map(x=>`<div class="dd ${x.c}"><span class="ic">${x.ic}</span><span class="t">${esc(x.t)}</span><span class="w">${esc(x.w)}</span></div>`).join('')||'<div class="empty">다가오는 일이 없어요</div>';
  document.getElementById('ddnote').textContent=CLOUD?'':'차량·기타 일정은 이 컴퓨터를 보관함에 연결하면 보여요 (오른쪽 안내).';}
+function setView(v){document.body.classList.toggle('art',v==='art');localStorage.setItem('cc_view',v);document.querySelectorAll('#vmode span').forEach(x=>x.classList.toggle('on',x.dataset.v===v))}
+document.getElementById('vmode').onclick=e=>{const t=e.target.closest('[data-v]');if(t)setView(t.dataset.v)};
+setView(localStorage.getItem('cc_view')||'board');
 draw(DEMO,false);tick();renderDday();setInterval(tick,1000);pull();setInterval(pull,5000);club();setInterval(club,60000);mine();setInterval(mine,60000);
 </script>
 
