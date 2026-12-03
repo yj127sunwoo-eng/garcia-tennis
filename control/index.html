@@ -121,6 +121,20 @@ td .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:cu
   .tt b{font-size:20px}.tt i{display:none}
   .ag{width:110px}.av{width:52px;height:52px;font-size:24px}.ag .nm{font-size:13px}.ag .tk{display:none}
 }
+.site{position:relative;border-radius:14px;overflow:hidden;background:#0e1828;border:1px solid #24385a;aspect-ratio:1000/620}
+.plan{position:absolute;inset:0;width:100%;height:100%;display:block}
+#pins{position:absolute;inset:0}
+.pin{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:7px;background:rgba(12,20,34,.92);border:1px solid #31466a;border-radius:8px;padding:5px 9px 5px 6px;min-width:150px;max-width:220px;box-shadow:0 4px 14px rgba(0,0,0,.4);font-family:"Noto Sans KR",sans-serif}
+.pin .ico{width:28px;height:28px;flex:none;border-radius:6px;background:#1b2a42;display:flex;align-items:center;justify-content:center;font-size:15px;position:relative}
+.pin .ico:after{content:"";position:absolute;right:-3px;bottom:-3px;width:10px;height:10px;border-radius:50%;background:var(--idle);border:2px solid #0c1422}
+.pin.run .ico:after{background:var(--ball);box-shadow:0 0 8px var(--ball)}.pin.ok .ico:after{background:#3ccf7e}.pin.wait .ico:after{background:#f2a93b}.pin.err .ico:after{background:#ff5f6d}
+.pin.run{border-color:var(--ball);box-shadow:0 0 0 1px rgba(212,232,58,.4),0 0 18px rgba(212,232,58,.25)}
+.pin .tx{min-width:0;flex:1;line-height:1.25}.pin b{display:block;font-size:12.5px;color:#eef3fa;white-space:nowrap}
+.pin small{display:block;font-size:10.5px;color:#93a6c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pin .stx{font-size:10px;font-weight:800;letter-spacing:.5px;color:#93a6c2}.pin.run .stx{color:var(--ball)}.pin.ok .stx{color:#3ccf7e}.pin.wait .stx{color:#f2a93b}
+.pin.hq{min-width:170px;border-color:#d4e83a}
+.legend span:before{border-radius:2px}
+@media (max-width:700px){.pin{min-width:0;max-width:120px;padding:3px 6px 3px 4px;gap:4px}.pin .ico{width:20px;height:20px;font-size:11px}.pin b{font-size:10px}.pin small{display:none}.pin .stx{font-size:9px}}
 </style>
 </head>
 <body>
@@ -146,14 +160,42 @@ td .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:cu
   </div>
 
   <div class="courtwrap">
-    <div class="arena" id="court">
-      <div class="hq" id="z-hq"></div>
-      <div class="zones">
-        <div class="zone z-court"><div class="zt">🎾 코트 <small>TENNIS</small></div><div class="zag" id="z-court"></div></div>
-        <div class="zone z-garage"><div class="zt">🔧 차고 <small>GARAGE</small></div><div class="zag" id="z-garage"></div></div>
-        <div class="zone z-studio"><div class="zt">🎼 연습실 <small>STUDIO</small></div><div class="zag" id="z-studio"></div></div>
-      </div>
-      <div class="common"><div class="zt">🏢 본부 <small>COMMON</small></div><div class="zag row" id="z-common"></div></div>
+    <div class="site" id="court">
+      <svg class="plan" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#1c2c44" stroke-width="1"/></pattern>
+          <pattern id="grid5" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="#24385a" stroke-width="1.2"/></pattern>
+          <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity=".45"/></filter>
+        </defs>
+        <rect width="1000" height="620" fill="#0e1828"/><rect width="1000" height="620" fill="url(#grid)"/><rect width="1000" height="620" fill="url(#grid5)"/>
+        <!-- 도로 -->
+        <g fill="#253247"><rect x="0" y="292" width="1000" height="46"/><rect x="477" y="0" width="46" height="620"/></g>
+        <g stroke="#c9b45a" stroke-width="2" stroke-dasharray="14 12" opacity=".55"><line x1="0" y1="315" x2="1000" y2="315"/><line x1="500" y1="0" x2="500" y2="620"/></g>
+        <!-- 코트 블록 -->
+        <g filter="url(#sh)"><rect x="40" y="30" width="410" height="240" rx="6" fill="#152a24" stroke="#2f5a4c"/></g>
+        <g transform="translate(70 62)"><rect width="350" height="176" fill="#2b5aa8"/><g stroke="#e8eef6" stroke-width="2.2" fill="none"><rect width="350" height="176"/><line x1="0" y1="22" x2="350" y2="22"/><line x1="0" y1="154" x2="350" y2="154"/><line x1="80" y1="22" x2="80" y2="154"/><line x1="270" y1="22" x2="270" y2="154"/><line x1="80" y1="88" x2="270" y2="88"/></g><line x1="175" y1="-6" x2="175" y2="182" stroke="#fff" stroke-width="3"/></g>
+        <!-- 차고 블록 -->
+        <g filter="url(#sh)"><rect x="550" y="30" width="410" height="240" rx="6" fill="#1c2230" stroke="#3a4560"/></g>
+        <g stroke="#e0c34a" stroke-width="2" opacity=".8"><line x1="580" y1="70" x2="580" y2="240"/><line x1="690" y1="70" x2="690" y2="240"/><line x1="800" y1="70" x2="800" y2="240"/><line x1="910" y1="70" x2="910" y2="240"/></g>
+        <g fill="#9fb0c8"><rect x="600" y="120" width="70" height="110" rx="14"/><rect x="612" y="140" width="46" height="26" rx="5" fill="#2a3448"/></g>
+        <g fill="#9fb0c8"><rect x="732" y="135" width="26" height="90" rx="12"/><rect x="842" y="135" width="26" height="90" rx="12"/></g>
+        <!-- 연습실 블록 -->
+        <g filter="url(#sh)"><rect x="40" y="360" width="410" height="230" rx="6" fill="#2a2018" stroke="#5a4532"/></g>
+        <g stroke="#4a3a2a" stroke-width="1"><line x1="40" y1="380" x2="450" y2="380"/><line x1="40" y1="402" x2="450" y2="402"/><line x1="40" y1="424" x2="450" y2="424"/><line x1="40" y1="446" x2="450" y2="446"/><line x1="40" y1="468" x2="450" y2="468"/><line x1="40" y1="490" x2="450" y2="490"/><line x1="40" y1="512" x2="450" y2="512"/><line x1="40" y1="534" x2="450" y2="534"/><line x1="40" y1="556" x2="450" y2="556"/><line x1="40" y1="578" x2="450" y2="578"/></g>
+        <g transform="translate(340 440)" fill="none" stroke="#d8b48a" stroke-width="2"><ellipse cx="0" cy="40" rx="26" ry="30"/><ellipse cx="0" cy="0" rx="20" ry="22"/><circle cx="0" cy="14" r="7"/><line x1="0" y1="-22" x2="0" y2="-70"/></g>
+        <!-- 운영실 블록 -->
+        <g filter="url(#sh)"><rect x="550" y="360" width="410" height="230" rx="6" fill="#18202c" stroke="#3a4560"/></g>
+        <g fill="#243045"><rect x="585" y="500" width="56" height="30" rx="3"/><rect x="585" y="545" width="56" height="30" rx="3"/><rect x="665" y="500" width="56" height="30" rx="3"/><rect x="665" y="545" width="56" height="30" rx="3"/><rect x="745" y="500" width="56" height="30" rx="3"/><rect x="745" y="545" width="56" height="30" rx="3"/><rect x="825" y="500" width="56" height="30" rx="3"/><rect x="825" y="545" width="56" height="30" rx="3"/></g>
+        <!-- 본부 -->
+        <g filter="url(#sh)"><rect x="415" y="250" width="170" height="130" rx="8" fill="#14233a" stroke="#d4e83a" stroke-width="2"/></g>
+        <g id="flows"></g>
+        <!-- 구역 이름 -->
+        <g font-family="Noto Sans KR,sans-serif" font-weight="800" font-size="15" fill="#e6edf6" letter-spacing=".5">
+          <text x="54" y="54">TENNIS · 코트</text><text x="564" y="54">GARAGE · 차량</text><text x="54" y="384">STUDIO · 기타 연습실</text><text x="564" y="384">OPS · 개발·점검·일정</text>
+        </g>
+        <text x="500" y="272" text-anchor="middle" font-family="Noto Sans KR,sans-serif" font-weight="900" font-size="14" fill="#d4e83a" letter-spacing="2">HQ · 본부</text>
+      </svg>
+      <div id="pins"></div>
       <span class="demo" id="demoTag">데모 데이터</span>
     </div>
     <div class="legend"><span class="c-run">진행 중</span><span class="c-ok">완료</span><span class="c-wait">승인 대기</span><span class="c-err">오류</span><span class="c-idle">대기</span></div>
@@ -189,8 +231,10 @@ const AGENTS=[
  {k:'app_developer',e:'🛠️',nm:'코트 관리 AI',id:'app-developer',z:'common',desc:'취미노트·삼테기 화면 수정 (미리보기 먼저)'},
  {k:'qa_umpire',e:'⚖️',nm:'심판 AI',id:'qa-umpire',z:'common',desc:'휴대폰별 시험·보안 점검 (고치지 않음)'},
 ];
-const DEMO={agents:{head_coach:{st:'run',t:'가르시아 요청 처리',at:'21:36:30'},moto_mechanic:{st:'ok',t:'엔진오일 다음 교체 계산',at:'21:10:00'},guitar_teacher:{st:'idle',t:'',at:''},booking_manager:{st:'ok',t:'12/10 남부도로 알림 확인',at:'20:05:02'},app_developer:{st:'wait',t:'막대그래프 미리보기 확인 대기',at:'21:20:12'},qa_umpire:{st:'ok',t:'휴대폰 5종 입장 흐름 시험',at:'21:28:44'}},
+const DEMO={agents:{head_coach:{st:'run',t:'가르시아 요청 처리',at:'21:36:30'},moto_mechanic:{st:'run',t:'그랜저 엔진오일 주기 계산',at:'21:10:00'},guitar_teacher:{st:'ok',t:'이번 주 연습 계획',at:'20:40:00'},booking_manager:{st:'ok',t:'12/10 남부도로 알림 확인',at:'20:05:02'},app_developer:{st:'wait',t:'막대그래프 미리보기 확인 대기',at:'21:20:12'},qa_umpire:{st:'ok',t:'휴대폰 5종 입장 흐름 시험',at:'21:28:44'}},
  log:[{a:'head_coach',st:'run',t:'가르시아 요청 처리',at:'21:36:30'},{a:'app_developer',st:'wait',t:'막대그래프 미리보기',at:'21:20:12'},{a:'qa_umpire',st:'ok',t:'휴대폰 5종 입장 흐름 시험',at:'21:28:44'},{a:'booking_manager',st:'ok',t:'예약 오픈 알림 5곳 등록',at:'20:05:02'}]};
+const POS={head_coach:[50,52],booking_manager:[19,17],match_analyst:[31,29],scorekeeper:[19,41],moto_mechanic:[77,22],guitar_teacher:[20,80],schedule_secretary:[68,70],app_developer:[83,81],qa_umpire:[68,92]};
+const ZC={hq:[500,315],court:[245,150],garage:[755,150],studio:[245,475],common:[755,475]};
 const ST={run:['진행 중','c-run'],ok:['완료','c-ok'],wait:['승인 대기','c-wait'],err:['오류','c-err'],idle:['대기','c-idle']};
 const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -199,8 +243,15 @@ function draw(data,live){
   const A=data.agents||{},now=Date.now();
   const stOf=k=>{const a=A[k];if(!a)return 'idle';
     if(live&&(a.st==='run'||a.st==='wait')&&a.at&&now-new Date(a.at.replace(' ','T')+'+09:00')>2*36e5)return 'idle';return a.st in ST?a.st:'idle'};
-  const card=a=>{const st=stOf(a.k),r=A[a.k];return `<div class="ac ${st}"><div class="av2">${a.e}</div><div class="ti"><b>${a.nm}</b><small>${r&&r.t?'「'+esc(r.t)+'」 '+hm(r.at).slice(0,5):a.id}</small></div><span class="st ${ST[st][1]}">${ST[st][0]}</span></div>`};
-  for(const z of ['hq','court','garage','studio','common'])document.getElementById('z-'+z).innerHTML=AGENTS.filter(a=>a.z===z).map(card).join('');
+  const STX={run:'RUNNING',ok:'DONE',wait:'WAITING',err:'ERROR',idle:'STANDBY'};
+  document.getElementById('pins').innerHTML=AGENTS.map(a=>{const st=stOf(a.k),r=A[a.k],[x,y]=POS[a.k]||[50,50];
+    return `<div class="pin ${st} ${a.z==='hq'?'hq':''}" style="left:${x}%;top:${y}%"><span class="ico">${a.e}</span><span class="tx"><b>${a.nm.replace(' AI','')}</b><small>${r&&r.t?esc(r.t):a.id}</small></span><span class="stx">${STX[st]}</span></div>`}).join('');
+  // 일하는 선수가 있으면 본부에서 그 구역으로 신호가 흐른다
+  const fl=[];AGENTS.forEach(a=>{const st=stOf(a.k);if(a.z==='hq'||(st!=='run'&&st!=='wait'))return;const [x1,y1]=ZC.hq,[x2,y2]=ZC[a.z]||ZC.common;
+    const d=`M${x1} ${y1} L${x2>500?x1+30:x1-30} ${y1} L${x2} ${y1} L${x2} ${y2}`;
+    fl.push(`<path d="${d}" fill="none" stroke="${st==='run'?'#d4e83a':'#f2a93b'}" stroke-width="2.5" stroke-dasharray="6 8" opacity=".85"><animate attributeName="stroke-dashoffset" from="28" to="0" dur="1s" repeatCount="indefinite"/></path><circle r="5" fill="${st==='run'?'#d4e83a':'#f2a93b'}"><animateMotion dur="2.2s" repeatCount="indefinite" path="${d}"/></circle>`)});
+  if(stOf('head_coach')==='run')fl.push('<rect x="415" y="250" width="170" height="130" rx="8" fill="none" stroke="#d4e83a" stroke-width="2"><animate attributeName="stroke-opacity" values="1;.2;1" dur="1.6s" repeatCount="indefinite"/></rect>');
+  document.getElementById('flows').innerHTML=fl.join('');
   document.getElementById('alist').innerHTML=AGENTS.map(a=>{const st=stOf(a.k),r=A[a.k];return `<div class="al ${ST[st][1]}"><i class="dt"></i><div><b style="color:var(--ink)">${a.e} ${a.nm}</b><code>${a.id}</code></div><span class="chip ${ST[st][1]}">${ST[st][0]}</span><p>${r?`최근: ${esc(r.t)} · ${hm(r.at)}`:(live?'아직 출동 기록이 없어요':a.desc)}</p></div>`}).join('');
   const nm=k=>(AGENTS.find(a=>a.k===k)||{nm:k}).nm,log=data.log||[];
   document.getElementById('runs').innerHTML=log.length?log.slice(0,8).map(r=>{const st=r.st in ST?r.st:'idle';return `<tr><td class="${ST[st][1]}"><i class="dt"></i><span style="color:var(--ink)">${esc(nm(r.a))}</span></td><td>${esc(r.t)}</td><td class="num">${esc(hm(r.at))}</td><td class="${ST[st][1]}" style="font-weight:700">${ST[st][0]}</td></tr>`}).join(''):'<tr><td colspan="4" style="color:var(--sub)">아직 기록이 없어요. 다음 작업부터 여기에 쌓여요.</td></tr>';
