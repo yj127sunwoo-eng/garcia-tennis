@@ -513,15 +513,16 @@ function profileHTML(name){
   const ev=items.filter(e=>e.kind==='game'&&e.date<=td&&[e.partner,e.op1,e.op2].filter(Boolean).concat(peopleOf(e)).includes(name)).sort((a,b)=>a.date.localeCompare(b.date));
   if(!ev.length)return '';
   const C={};ev.forEach(e=>{const c=courtBase(e.place);if(c)C[c]=(C[c]||0)+1});
-  const topC=Object.entries(C).sort((a,b)=>b[1]-a[1])[0];
+  const topC=Object.entries(C).sort((a,b)=>b[1]-a[1]).slice(0,2);
   const dw=[0,0,0,0,0,0,0];let am=0,pm=0;ev.forEach(e=>{dw[new Date(e.date+'T00:00:00').getDay()]++;if(e.t1){+e.t1.slice(0,2)<12?am++:pm++}});
-  const tdw=Math.max(...dw),ds=dw.map((c,i)=>c===tdw?DOW[i]:null).filter(Boolean);
+  const topD=dw.map((c,i)=>[DOW[i]+'요일',c]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,2);
+  const two=a=>a.map(([n,c])=>`${esc(n)} <small>${c}번</small>`).join('<br>');
   const md=x=>{const [y,m,d]=x.split('-');return `${y.slice(2)}.${+m}.${+d}`};
   const pt=ev.filter(e=>e.partner===name).length,vs=ev.filter(e=>e.op1===name||e.op2===name).length;
   const row=(k,v)=>`<div class="pf-r"><span>${k}</span><b>${v}</b></div>`;
   return `<div class="pf">${avatarSVG(name)}<div class="pf-n">${esc(name)}<small>전체 <b>${ev.length}</b>번 · 올해 ${ev.filter(e=>e.date.startsWith(yr)).length}번</small></div></div>
-   <div class="pf-g">${row('📍 자주 간 코트',topC?`${esc(topC[0])} <small>${topC[1]}번</small>`:'-')}
-    ${row('📅 자주 치는 요일',ds.length<=2?`${ds.join('·')}요일 <small>${tdw}번</small>`:'고르게 쳐요')}
+   <div class="pf-g">${row('📍 자주 간 코트',topC.length?two(topC):'-')}
+    ${row('📅 자주 치는 요일',topD.length?two(topD):'-')}
     ${row('🕘 시간대',am||pm?`${am>pm?'오전':pm>am?'오후':'오전·오후'} <small>오전 ${am} · 오후 ${pm}</small>`:'-')}
     ${row('🎾 처음 같이 친 날',md(ev[0].date))}${row('🕓 최근에 친 날',md(ev[ev.length-1].date))}
     ${pt||vs?row('🤝 파트너 / 상대',`${pt}번 / ${vs}번`):''}</div>
