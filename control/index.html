@@ -121,6 +121,28 @@ td .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:cu
   .tt b{font-size:20px}.tt i{display:none}
   .ag{width:110px}.av{width:52px;height:52px;font-size:24px}.ag .nm{font-size:13px}.ag .tk{display:none}
 }
+.wb{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 1px 3px rgba(15,45,92,.05)}
+.wb-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}.wb-h h3{font-size:17px;padding-left:10px;border-left:3px solid var(--court);display:flex;gap:8px;align-items:baseline}
+.wb-h h3 em{font-style:normal;font-size:11px;letter-spacing:2px;color:#8a96ad}.wb-h .demo{position:static;margin-left:auto}
+.wkpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.wkpi div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#f7f9fd}
+.wkpi b{display:block;font-size:30px;line-height:1.1;font-family:"Barlow Condensed","Noto Sans KR",sans-serif}.wkpi span{font-size:13px;color:var(--sub)}
+.wkpi .k-run b{color:var(--run)}.wkpi .k-wait b{color:var(--wait)}.wkpi .k-ok b{color:var(--ok)}
+.wt{width:100%;border-collapse:collapse;font-size:14px}
+.wt th{background:#f2f5fa;color:var(--sub);font-weight:700;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:13px}
+.wt td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.wt tr.grp td{background:#fafbfd;font-weight:800;color:var(--court);font-size:13px;padding:6px 10px}
+.wt .task{color:var(--ink);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wt .tm{color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.badge{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.b-run{background:#e5efff;color:var(--run)}.b-ok{background:#e3f5ea;color:var(--ok)}.b-wait{background:#fff1dc;color:var(--wait)}.b-err{background:#fde6e8;color:var(--err)}.b-idle{background:#eef1f5;color:var(--idle)}
+.wcharts{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;margin-top:16px}
+.wc-t{font-weight:800;font-size:14px;margin-bottom:8px}.wc-t small{font-weight:500;color:var(--sub);margin-left:4px}
+.hb{display:grid;grid-template-columns:6.8em 1fr 2.4em;gap:8px;align-items:center;font-size:13px;padding:4px 0}
+.hb i{display:block;height:14px;border-radius:0 3px 3px 0}.hb .v{text-align:right;font-weight:800}
+.pie{display:flex;align-items:center;gap:14px}.pie svg{flex:none}
+.pie ul{list-style:none;padding:0;margin:0;font-size:13px}.pie li{display:flex;align-items:center;gap:6px;padding:2px 0}.pie li i{width:10px;height:10px;border-radius:2px;display:inline-block}
+@media (max-width:700px){.wkpi{grid-template-columns:repeat(2,1fr)}.wt th:nth-child(4),.wt td:nth-child(4){display:none}.wt .task{max-width:130px}.wcharts{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -146,17 +168,15 @@ td .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:cu
   </div>
 
   <div class="courtwrap">
-    <div class="arena" id="court">
-      <div class="hq" id="z-hq"></div>
-      <div class="zones">
-        <div class="zone z-court"><div class="zt">🎾 코트 <small>TENNIS</small></div><div class="zag" id="z-court"></div></div>
-        <div class="zone z-garage"><div class="zt">🔧 차고 <small>GARAGE</small></div><div class="zag" id="z-garage"></div></div>
-        <div class="zone z-studio"><div class="zt">🎼 연습실 <small>STUDIO</small></div><div class="zag" id="z-studio"></div></div>
+    <div class="wb" id="court">
+      <div class="wb-h"><h3>업무 현황판 <em>WORK STATUS</em></h3><span class="demo" id="demoTag">데모 데이터</span></div>
+      <div class="wkpi" id="wkpi"></div>
+      <table class="wt"><thead><tr><th>담당 AI</th><th>현재 업무</th><th>상태</th><th>갱신</th></tr></thead><tbody id="wrows"></tbody></table>
+      <div class="wcharts">
+        <div><div class="wc-t">분야별 작업 건수 <small>최근 기록 기준</small></div><div id="wbar"></div></div>
+        <div><div class="wc-t">상태 비율</div><div id="wpie"></div></div>
       </div>
-      <div class="common"><div class="zt">🏢 본부 <small>COMMON</small></div><div class="zag row" id="z-common"></div></div>
-      <span class="demo" id="demoTag">데모 데이터</span>
     </div>
-    <div class="legend"><span class="c-run">진행 중</span><span class="c-ok">완료</span><span class="c-wait">승인 대기</span><span class="c-err">오류</span><span class="c-idle">대기</span></div>
   </div>
 
   <div class="col">
@@ -189,8 +209,10 @@ const AGENTS=[
  {k:'app_developer',e:'🛠️',nm:'코트 관리 AI',id:'app-developer',z:'common',desc:'취미노트·삼테기 화면 수정 (미리보기 먼저)'},
  {k:'qa_umpire',e:'⚖️',nm:'심판 AI',id:'qa-umpire',z:'common',desc:'휴대폰별 시험·보안 점검 (고치지 않음)'},
 ];
-const DEMO={agents:{head_coach:{st:'run',t:'가르시아 요청 처리',at:'21:36:30'},moto_mechanic:{st:'ok',t:'엔진오일 다음 교체 계산',at:'21:10:00'},guitar_teacher:{st:'idle',t:'',at:''},booking_manager:{st:'ok',t:'12/10 남부도로 알림 확인',at:'20:05:02'},app_developer:{st:'wait',t:'막대그래프 미리보기 확인 대기',at:'21:20:12'},qa_umpire:{st:'ok',t:'휴대폰 5종 입장 흐름 시험',at:'21:28:44'}},
- log:[{a:'head_coach',st:'run',t:'가르시아 요청 처리',at:'21:36:30'},{a:'app_developer',st:'wait',t:'막대그래프 미리보기',at:'21:20:12'},{a:'qa_umpire',st:'ok',t:'휴대폰 5종 입장 흐름 시험',at:'21:28:44'},{a:'booking_manager',st:'ok',t:'예약 오픈 알림 5곳 등록',at:'20:05:02'}]};
+const DEMO={agents:{schedule_secretary:{st:'ok',t:'이번 주 취미 일정 정리',at:'19:30:00'},head_coach:{st:'run',t:'가르시아 요청 처리',at:'21:36:30'},moto_mechanic:{st:'run',t:'그랜저 엔진오일 주기 계산',at:'21:10:00'},guitar_teacher:{st:'ok',t:'이번 주 연습 계획',at:'20:40:00'},booking_manager:{st:'ok',t:'12/10 남부도로 알림 확인',at:'20:05:02'},app_developer:{st:'wait',t:'막대그래프 미리보기 확인 대기',at:'21:20:12'},qa_umpire:{st:'ok',t:'휴대폰 5종 입장 흐름 시험',at:'21:28:44'}},
+ log:[{a:'head_coach',st:'run',t:'가르시아 요청 처리',at:'21:36:30'},{a:'app_developer',st:'wait',t:'막대그래프 미리보기',at:'21:20:12'},{a:'qa_umpire',st:'ok',t:'휴대폰 5종 입장 흐름 시험',at:'21:28:44'},{a:'booking_manager',st:'ok',t:'예약 오픈 알림 5곳 등록',at:'20:05:02'},{a:'moto_mechanic',st:'run',t:'그랜저 엔진오일 주기 계산',at:'21:10:00'},{a:'guitar_teacher',st:'ok',t:'이번 주 연습 계획',at:'20:40:00'},{a:'schedule_secretary',st:'ok',t:'이번 주 취미 일정 정리',at:'19:30:00'},{a:'match_analyst',st:'ok',t:'테니스 친구 분석',at:'18:20:00'}]};
+const DEPT={hq:'총괄',court:'🎾 테니스',garage:'🚗 차량',studio:'🎸 기타',common:'🏢 공통 운영'};
+const DCOL={hq:'#0f2d5c',court:'#2f6fc4',garage:'#5b6573',studio:'#8a5a34',common:'#1f8a4c'};
 const ST={run:['진행 중','c-run'],ok:['완료','c-ok'],wait:['승인 대기','c-wait'],err:['오류','c-err'],idle:['대기','c-idle']};
 const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -199,8 +221,21 @@ function draw(data,live){
   const A=data.agents||{},now=Date.now();
   const stOf=k=>{const a=A[k];if(!a)return 'idle';
     if(live&&(a.st==='run'||a.st==='wait')&&a.at&&now-new Date(a.at.replace(' ','T')+'+09:00')>2*36e5)return 'idle';return a.st in ST?a.st:'idle'};
-  const card=a=>{const st=stOf(a.k),r=A[a.k];return `<div class="ac ${st}"><div class="av2">${a.e}</div><div class="ti"><b>${a.nm}</b><small>${r&&r.t?'「'+esc(r.t)+'」 '+hm(r.at).slice(0,5):a.id}</small></div><span class="st ${ST[st][1]}">${ST[st][0]}</span></div>`};
-  for(const z of ['hq','court','garage','studio','common'])document.getElementById('z-'+z).innerHTML=AGENTS.filter(a=>a.z===z).map(card).join('');
+  const cnt={run:0,wait:0,ok:0,idle:0,err:0};AGENTS.forEach(a=>cnt[stOf(a.k)]++);
+  const lg=data.log||[];
+  document.getElementById('wkpi').innerHTML=`<div class="k-run"><b>${cnt.run}</b><span>진행 중</span></div><div class="k-wait"><b>${cnt.wait}</b><span>확인 대기</span></div><div class="k-ok"><b>${cnt.ok}</b><span>완료</span></div><div><b>${lg.length}</b><span>최근 작업 기록</span></div>`;
+  let rows='';for(const z of ['hq','court','garage','studio','common']){const g=AGENTS.filter(a=>a.z===z);if(!g.length)continue;
+    rows+=`<tr class="grp"><td colspan="4">${DEPT[z]}</td></tr>`+g.map(a=>{const st=stOf(a.k),r=A[a.k];return `<tr><td><b>${a.e} ${a.nm}</b></td><td class="task">${r&&r.t?esc(r.t):'<span style="color:var(--sub)">-</span>'}</td><td><span class="badge b-${st}">${ST[st][0]}</span></td><td class="tm">${r&&r.at?hm(r.at).slice(0,5):''}</td></tr>`}).join('')}
+  document.getElementById('wrows').innerHTML=rows;
+  const zc={};lg.forEach(r=>{const a=AGENTS.find(x=>x.k===r.a);const z=a?a.z:'hq';zc[z]=(zc[z]||0)+1});
+  const zs=['hq','court','garage','studio','common'],mx=Math.max(1,...zs.map(z=>zc[z]||0));
+  document.getElementById('wbar').innerHTML=zs.map(z=>`<div class="hb"><span>${DEPT[z]}</span><i style="width:${Math.max(2,Math.round((zc[z]||0)/mx*100))}%;background:${DCOL[z]}"></i><span class="v">${zc[z]||0}</span></div>`).join('');
+  const PC={run:'#2f6fc4',wait:'#c27400',ok:'#1f8a4c',idle:'#c3cad6',err:'#c23b4a'},tot=AGENTS.length;let acc=0;
+  const arcs=Object.entries(cnt).filter(([,v])=>v).map(([k,v])=>{const a0=acc/tot*2*Math.PI,a1=(acc+v)/tot*2*Math.PI;acc+=v;
+    if(v===tot)return `<circle cx="50" cy="50" r="40" fill="none" stroke="${PC[k]}" stroke-width="18"/>`;
+    const p=(a)=>[50+40*Math.sin(a),50-40*Math.cos(a)];const [x0,y0]=p(a0),[x1,y1]=p(a1);
+    return `<path d="M${x0} ${y0} A40 40 0 ${a1-a0>Math.PI?1:0} 1 ${x1} ${y1}" fill="none" stroke="${PC[k]}" stroke-width="18"/>`}).join('');
+  document.getElementById('wpie').innerHTML=`<div class="pie"><svg width="110" height="110" viewBox="0 0 100 100">${arcs}<text x="50" y="55" text-anchor="middle" font-size="16" font-weight="800" fill="#0f1d3a">${tot}명</text></svg><ul>${Object.entries(cnt).filter(([,v])=>v).map(([k,v])=>`<li><i style="background:${PC[k]}"></i>${ST[k][0]} ${v}</li>`).join('')}</ul></div>`;
   document.getElementById('alist').innerHTML=AGENTS.map(a=>{const st=stOf(a.k),r=A[a.k];return `<div class="al ${ST[st][1]}"><i class="dt"></i><div><b style="color:var(--ink)">${a.e} ${a.nm}</b><code>${a.id}</code></div><span class="chip ${ST[st][1]}">${ST[st][0]}</span><p>${r?`최근: ${esc(r.t)} · ${hm(r.at)}`:(live?'아직 출동 기록이 없어요':a.desc)}</p></div>`}).join('');
   const nm=k=>(AGENTS.find(a=>a.k===k)||{nm:k}).nm,log=data.log||[];
   document.getElementById('runs').innerHTML=log.length?log.slice(0,8).map(r=>{const st=r.st in ST?r.st:'idle';return `<tr><td class="${ST[st][1]}"><i class="dt"></i><span style="color:var(--ink)">${esc(nm(r.a))}</span></td><td>${esc(r.t)}</td><td class="num">${esc(hm(r.at))}</td><td class="${ST[st][1]}" style="font-weight:700">${ST[st][0]}</td></tr>`}).join(''):'<tr><td colspan="4" style="color:var(--sub)">아직 기록이 없어요. 다음 작업부터 여기에 쌓여요.</td></tr>';
