@@ -228,6 +228,7 @@ function opensOn(c,date){
 let items;try{items=JSON.parse(localStorage.getItem('my_items'))||[]}catch(e){items=[]}
 let moto;try{moto=JSON.parse(localStorage.getItem('my_moto'))||null}catch(e){moto=null}
 let guitar;try{guitar=JSON.parse(localStorage.getItem('my_guitar'))||null}catch(e){guitar=null}
+let custom;try{custom=JSON.parse(localStorage.getItem('my_custom'))||[]}catch(e){custom=[]}
 // ☁️ 기록 보관함: Firestore garcia/{열쇠}/data/all 한 문서에 전체 기록을 보관한다.
 // 열쇠(긴 무작위 글자)를 아는 기기만 읽고 쓸 수 있다. 열쇠는 이 휴대폰(localStorage my_cloud)과 "다른 기기 링크"에만 있다.
 const FB='https://firestore.googleapis.com/v1/projects/samhwan-tennis/databases/(default)/documents',FBKEY='AIzaSyD7PvURX0UsnvUD6sLomP568HShphiFSFE';
@@ -239,7 +240,7 @@ function touch(){localStorage.setItem('my_updated',String(Date.now()));clearTime
 function setCloud(t){cloudSt=t;const el=document.getElementById('cloudSt');if(el)el.textContent=t}
 async function cloudPush(){
   try{const up=localStorage.getItem('my_updated')||String(Date.now());
-    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE],moto,guitar})},updated:{integerValue:up}}};
+    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE],moto,guitar,custom})},updated:{integerValue:up}}};
     const r=await fetch(cloudUrl(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok)throw 0;const d=new Date();setCloud(`☁️ 저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -249,7 +250,7 @@ async function cloudPull(){
     if(r.status===404){cloudPush();return}
     if(!r.ok)throw 0;const f=(await r.json()).fields||{};
     const cu=+(f.updated&&f.updated.integerValue||0),lu=+(localStorage.getItem('my_updated')||0);
-    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(d.moto&&typeof d.moto==='object'){moto=d.moto;localStorage.setItem('my_moto',JSON.stringify(moto))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}
+    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(d.moto&&typeof d.moto==='object'){moto=d.moto;localStorage.setItem('my_moto',JSON.stringify(moto))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}if(Array.isArray(d.custom)){custom=d.custom;localStorage.setItem('my_custom',JSON.stringify(custom))}
       localStorage.setItem('my_items',JSON.stringify(items));localStorage.setItem('my_notname',JSON.stringify([...HIDE]));localStorage.setItem('my_updated',String(cu));render();setCloud('☁️ 보관함에서 불러옴')}
     else if(cu<lu)cloudPush();else setCloud('☁️ 보관함과 같아요');
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -308,10 +309,13 @@ function subTabs(){return `<div class="subt">${[['cal','📅 달력'],['clock','
 function render(){
   localStorage.setItem('my_hob',hob);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.hob===hob));
-  document.getElementById('hdr').textContent=HOBNAME[hob]||HOBNAME.home;
+  if(hob.startsWith('c:')&&!cGet(hob.slice(2)))hob='home';
+  const ch=hob.startsWith('c:')?cGet(hob.slice(2)):null;
+  document.getElementById('hdr').textContent=ch?`${ch.icon} ${ch.name}`:(HOBNAME[hob]||HOBNAME.home);
   clearInterval(timer);
   const app=document.getElementById('app');
   if(hob==='home'){app.innerHTML=homeHTML();return}
+  if(ch){app.innerHTML=customHTML(ch);return}
   if(hob==='moto'){app.innerHTML=motoHTML();return}
   if(hob==='guitar'){app.innerHTML=guitarHTML();return}
   if(!['cal','clock','rec'].includes(tab))tab='cal';
@@ -765,6 +769,65 @@ document.addEventListener('click',ev=>{
     guitar.lessons=guitar.lessons.filter(x=>x!==l);saveGuitar();render();return}
 });
 
+// ===== ➕ 새 취미 (틀 3가지) =====
+// custom = [{id,name,icon,type:'log'|'care'|'lesson', entries:[], items:[], logs:[], pass:null, lessons:[], practice:[]}]
+const saveCustom=()=>{localStorage.setItem('my_custom',JSON.stringify(custom));touch()};
+const TYPES={log:['📅 일정형','다녀온 날·장소·같이 간 사람을 기록 (등산, 골프, 낚시…)'],care:['🔧 정비형','항목별 점검·교체 주기 신호등 (자전거, 자동차, 캠핑 장비…)'],lesson:['🎓 레슨형','레슨권 회차·연습 시간 (악기, 수영, 요가…)']};
+const ICONS=['⛳','🚴','🏔️','🎣','📷','🏊','🧘','🎹','🚗','🏕️','✏️','🎯'];
+const cGet=id=>custom.find(h=>h.id===id);
+function careStatus(it){if(!it.last)return {c:'gry',t:'마지막으로 한 날을 넣어 주세요'};const next=addMonths(it.last,+it.months||1),left=Math.round((new Date(next+'T00:00:00')-new Date(ymd(today)+'T00:00:00'))/864e5);
+  return {c:left<=0?'red':left<=14?'yel':'grn',t:`다음: ${next.replace(/-/g,'.')} · ${left>0?left+'일 남음':(-left)+'일 지남'}`,left}}
+function customHTML(h){
+  const del=`<button class="more" data-cdelh="${h.id}" style="color:var(--lose)">이 취미 지우기</button>`;
+  if(h.type==='log'){const yr=ymd(today).slice(0,4),mo=ymd(today).slice(0,7),E=[...h.entries].sort((a,b)=>b.date.localeCompare(a.date));
+    const P={};E.forEach(e=>{if(e.place)P[e.place]=(P[e.place]||0)+1});const top=Object.entries(P).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    return `<button class="big" data-clog="${h.id}">＋ 오늘 ${esc(h.name)} 기록</button><div style="height:12px"></div>
+     <div class="card"><h2>${h.icon} 횟수</h2><div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>${E.filter(e=>e.date.startsWith(mo)).length}</b><span>이번 달</span></div><div><b>${E.filter(e=>e.date.startsWith(yr)).length}</b><span>올해</span></div><div><b>${E.length}</b><span>전체</span></div></div></div>
+     ${top.length?`<div class="card"><h2>📍 자주 간 곳</h2><div class="bars">${top.map(([n,c])=>`<div class="br"><div class="nm">${esc(n)}</div><div class="trk"><i style="width:${Math.round(c/top[0][1]*100)}%;background:#2f6fc4"></i></div><div class="ct">${c}<span>번</span></div></div>`).join('')}</div></div>`:''}
+     <div class="card"><h2>📝 기록</h2>${E.length?E.slice(0,40).map(e=>`<div class="mlog"><span class="d">${e.date.slice(2).replace(/-/g,'.')}</span><span>${esc(e.place||'')}${e.memo?`<br><small style="color:var(--sub)">${esc(e.memo)}</small>`:''}</span><button class="ddel" data-cdele="${h.id}:${e.id}" style="margin-left:auto">지우기</button></div>`).join(''):'<div class="empty">위 버튼으로 첫 기록을 남겨 보세요</div>'}</div>${del}`}
+  if(h.type==='care'){const st=h.items.map(it=>({it,s:careStatus(it)})),o={red:0,yel:1,gry:2,grn:3};st.sort((a,b)=>o[a.s.c]-o[b.s.c]);
+    return `<div class="card"><h2>🔧 점검 신호등</h2>${st.length?st.map(({it,s})=>`<div class="mi"><i class="sig s-${s.c}"></i><div class="tx" data-cedit="${h.id}:${it.id}"><b>${esc(it.name)}</b><small>${esc(s.t)}</small><small>주기: ${it.months}개월</small></div><button class="done" data-cdone="${h.id}:${it.id}">✔ 했어요</button></div>`).join(''):'<div class="empty">점검할 항목을 넣어 주세요</div>'}
+     <div class="note">항목 이름을 누르면 주기를 고치거나 지울 수 있어요.</div><button class="more" data-cadd="${h.id}">＋ 항목 추가</button></div>
+     <div class="card"><h2>🧾 기록</h2>${h.logs.length?[...h.logs].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(l=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.item)}</span><span class="c">${l.cost?fmtKm(l.cost)+'원':''}</span></div>`).join(''):'<div class="empty">"✔ 했어요"를 누르면 쌓여요</div>'}</div>${del}`}
+  // lesson
+  const used=h.pass?h.lessons.filter(l=>l.date>=h.pass.start).length:0,wk=(()=>{const d=new Date(today);d.setDate(d.getDate()-((d.getDay()+6)%7));const f=ymd(d);return h.practice.filter(p=>p.date>=f).reduce((a,p)=>a+(+p.min||0),0)})();
+  return `<div class="gpass" style="background:linear-gradient(150deg,#1f5d7a,#0e2f3d)"><div class="lb">${h.icon} 레슨권</div>${h.pass?`<div class="cnt">${used}<span> / ${h.pass.total}회</span></div><small>${Math.max(0,h.pass.total-used)}회 남음 · ${h.pass.start.replace(/-/g,'.')} 시작</small>`:'<div class="cnt" style="font-size:22px">레슨권을 등록해 주세요</div>'}
+    <div class="gbtns"><button data-clesson="${h.id}">✔ 오늘 레슨 했어요</button><button class="sub" data-cpass="${h.id}">${h.pass?'새 레슨권':'레슨권 등록'}</button></div></div>
+   <div class="card"><h2>⏱️ 연습</h2><div class="stats" style="grid-template-columns:1fr"><div><b>${hm2(wk)}</b><span>이번 주</span></div></div><div style="height:8px"></div>
+    <div class="gmin">${[15,30,60].map(m=>`<button data-cprac="${h.id}:${m}">＋${m}분</button>`).join('')}<button data-cprac="${h.id}:0">직접</button></div></div>
+   <div class="card"><h2>📝 레슨 기록 <small class="pn">전체 ${h.lessons.length}회</small></h2>${h.lessons.length?[...h.lessons].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(l=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.memo||'레슨')}</span></div>`).join(''):'<div class="empty">아직 레슨 기록이 없어요</div>'}</div>${del}`;
+}
+function customTodos(){const out=[];custom.forEach(h=>{if(h.type==='care')h.items.forEach(it=>{const s=careStatus(it);if(s.c==='red'||s.c==='yel')out.push({ic:h.icon,c:s.c,t:`${h.name} · ${it.name}`,w:s.left>0?`${s.left}일 남음`:'지남'})})});return out}
+function customCards(){return custom.map(h=>{let sub='';const yr=ymd(today).slice(0,4);
+  if(h.type==='log')sub=`올해 ${h.entries.filter(e=>e.date.startsWith(yr)).length}번 · 전체 ${h.entries.length}번`;
+  else if(h.type==='care'){const n=h.items.filter(it=>['red','yel'].includes(careStatus(it).c)).length;sub=n?`🔴🟡 점검 ${n}개`:'점검 여유'}
+  else sub=h.pass?`레슨 ${h.lessons.filter(l=>l.date>=h.pass.start).length}/${h.pass.total}회`:'레슨권을 등록해 주세요';
+  return `<button class="hcard" data-hob="c:${h.id}"><span class="ic">${h.icon}</span><span class="tx"><b>${esc(h.name)}</b><small>${TYPES[h.type][0]} · ${sub}</small></span>›</button>`}).join('')}
+function addHobby(){
+  const name=(prompt('새 취미 이름 (예: 등산, 골프, 자전거)','')||'').trim();if(!name)return;
+  const ic=prompt('아이콘 번호를 골라 주세요\n'+ICONS.map((x,i)=>`${i+1} ${x}`).join('   '),'1');if(ic==null)return;const icon=ICONS[(+ic||1)-1]||ICONS[0];
+  const ty=prompt(`어떤 틀로 만들까요?\n1 = ${TYPES.log[0]}: ${TYPES.log[1]}\n2 = ${TYPES.care[0]}: ${TYPES.care[1]}\n3 = ${TYPES.lesson[0]}: ${TYPES.lesson[1]}`,'1');if(ty==null)return;
+  const type={'1':'log','2':'care','3':'lesson'}[String(ty).trim()]||'log';
+  const h={id:mid(),name,icon,type,entries:[],items:[],logs:[],pass:null,lessons:[],practice:[]};custom.push(h);saveCustom();hob='c:'+h.id;render();
+  alert(`"${name}" 취미를 만들었어요! 홈에도 카드가 생겼어요.`)}
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('[data-addhobby],[data-clog],[data-cdele],[data-cdelh],[data-cadd],[data-cedit],[data-cdone],[data-clesson],[data-cpass],[data-cprac]');if(!t)return;
+  if(t.hasAttribute('data-addhobby')){addHobby();return}
+  const [hid,sub]=String(Object.values(t.dataset)[0]||'').split(':');const h=cGet(hid);if(!h)return;
+  if(t.dataset.clog){const date=askDate('다녀온 날',ymd(today));if(!date)return;const place=(prompt('장소 (비워 둬도 돼요)','')||'').trim();const memo=(prompt('메모·같이 간 사람 (비워 둬도 돼요)','')||'').trim();
+    h.entries.push({id:mid(),date,place,memo});saveCustom();render();return}
+  if(t.dataset.cdele){if(!confirm('이 기록을 지울까요?'))return;h.entries=h.entries.filter(e=>e.id!==sub);saveCustom();render();return}
+  if(t.dataset.cdelh){if(!confirm(`"${h.name}" 취미와 기록을 모두 지울까요?\n되살릴 수 없어요.`))return;custom=custom.filter(x=>x!==h);saveCustom();hob='home';render();return}
+  if(t.dataset.cadd){const name=(prompt('점검 항목 이름','')||'').trim();if(!name)return;const m=askNum('몇 개월마다?',6);if(!m)return;h.items.push({id:mid(),name,months:m,last:''});saveCustom();render();return}
+  if(t.dataset.cedit){const it=h.items.find(x=>x.id===sub);if(!it)return;const w=prompt(`"${it.name}"\n1 = 주기 바꾸기 (지금 ${it.months}개월)\n2 = 지우기`,'');
+    if(w==='1'){const m=askNum('몇 개월마다?',it.months);if(m){it.months=m;saveCustom();render()}}else if(w==='2'&&confirm('지울까요?')){h.items=h.items.filter(x=>x!==it);saveCustom();render()}return}
+  if(t.dataset.cdone){const it=h.items.find(x=>x.id===sub);if(!it)return;const d=askDate(`"${it.name}" 한 날`,ymd(today));if(!d)return;const cost=askNum('비용(원) — 모르면 비워 두세요','');
+    it.last=d;h.logs.push({id:mid(),date:d,item:it.name,cost:cost||0});saveCustom();render();return}
+  if(t.dataset.clesson){const d=askDate('레슨한 날',ymd(today));if(!d)return;const memo=(prompt('배운 것 (비워 둬도 돼요)','')||'').trim();h.lessons.push({id:mid(),date:d,memo});saveCustom();render();return}
+  if(t.dataset.cpass){const total=askNum('몇 회권이에요?',8);if(!total)return;const start=askDate('시작한 날',ymd(today));if(!start)return;h.pass={total,start};saveCustom();render();return}
+  if(t.dataset.cprac){let m=+sub;if(!m){m=askNum('몇 분 했어요?','');if(!m)return}h.practice.push({date:ymd(today),min:m});saveCustom();render();return}
+});
+
 // ===== 🏠 홈 =====
 function homeHTML(){
   const td=ymd(today),wk=ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+7)),mo=td.slice(0,7);
@@ -774,6 +837,7 @@ function homeHTML(){
   const now=new Date();COURTS.map(c=>({c,t:nextOpen(c,now)})).filter(x=>x.t-now<3*864e5&&x.c.kind!=='daily').forEach(({c,t})=>todos.push({ic:'⏰',c:'yel',t:`${c.n} 예약 오픈`,w:`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시`}));
   motoTodos().forEach(x=>todos.push(x));
   guitarTodos().forEach(x=>todos.push(x));
+  customTodos().forEach(x=>todos.push(x));
   const tg=items.filter(e=>e.kind==='game'&&e.date<=td);
   const nextT=items.filter(e=>e.date>=td&&shown(e)).sort((a,b)=>a.date.localeCompare(b.date))[0];
   const mt=motoTodos();
@@ -781,7 +845,8 @@ function homeHTML(){
    <button class="hcard" data-hob="tennis"><span class="ic">🎾</span><span class="tx"><b>테니스</b><small>이번 달 ${tg.filter(e=>e.date.startsWith(mo)).length}번 · 전체 ${tg.length}번${nextT?` · 다음 ${+nextT.date.slice(5,7)}/${+nextT.date.slice(8)}`:''}</small></span>›</button>
    <button class="hcard" data-hob="moto"><span class="ic">🏍️</span><span class="tx"><b>오토바이</b><small>${moto&&moto.bike?`${esc(moto.bike.name)} · ${fmtKm(moto.bike.km)}km${mt.length?` · 🔴🟡 정비 ${mt.length}개`:' · 정비 여유'}`:'바이크를 등록해 주세요'}</small></span>›</button>
    <button class="hcard" data-hob="guitar"><span class="ic">🎸</span><span class="tx"><b>클래식기타</b><small>${guitar&&guitar.pass?`레슨 ${gPassUsed()}/${guitar.pass.total}회`:'레슨권을 등록해 주세요'} · 이번 주 연습 ${hm2(gWeekMin())}</small></span>›</button>
-   <button class="hcard off" data-hob="home" onclick="alert('새 취미 추가는 4단계에서 만들어요.')"><span class="ic">➕</span><span class="tx"><b>취미 추가</b><small>4단계에서 만들어요</small></span></button>`;
+   ${customCards()}
+   <button class="hcard" data-addhobby><span class="ic">➕</span><span class="tx"><b>취미 추가</b><small>일정형 · 정비형 · 레슨형 중 골라서 만들어요</small></span></button>`;
 }
 
 // 예전에 가져온 일정 손보기: 시간 채우기, 코트 번호 떼기
