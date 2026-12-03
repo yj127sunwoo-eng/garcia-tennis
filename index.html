@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>가르시아 테니스</title>
+<title>가르시아 취미노트</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#14402c">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="가르시아 테니스">
+<meta name="apple-mobile-web-app-title" content="가르시아 취미노트">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -108,6 +108,27 @@ h2 .pn{font-size:14px;font-weight:700;color:var(--sub);background:var(--bg);bord
 .pf-g{background:var(--bg);border-radius:14px;padding:6px 12px}
 .pf-r{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:16px}
 .pf-r:first-child{border-top:0}.pf-r span{color:var(--sub)}.pf-r b{text-align:right}.pf-r small{color:var(--sub);font-weight:600}
+.subt{display:flex;gap:6px;margin-bottom:12px}
+.subt button{flex:1;border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 2px;font-weight:800;font-size:16px;color:var(--sub)}
+.subt button.on{border-color:var(--deep);background:var(--deep);color:#fff}
+.hcard{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;width:100%;text-align:left;font-size:22px;color:var(--sub)}
+.hcard .ic{font-size:34px;width:52px;height:52px;display:flex;align-items:center;justify-content:center;background:var(--bg);border-radius:14px;flex:none}
+.hcard .tx{flex:1;color:var(--ink)}.hcard b{font-size:19px}.hcard small{display:block;color:var(--sub);font-size:15px}
+.hcard.off{opacity:.55}
+.todo{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:16px}
+.todo:first-of-type{border-top:0}.todo .w{margin-left:auto;font-weight:800;white-space:nowrap}
+.sig{width:14px;height:14px;border-radius:50%;flex:none;display:inline-block}
+.s-red{background:var(--lose)}.s-yel{background:#e0a400}.s-grn{background:#1f8a4c}.s-gry{background:#b8c2bb}
+.bike{background:linear-gradient(150deg,#2a2f36,#14181d);color:#fff;border-radius:18px;padding:16px;margin-bottom:14px}
+.bike .nm{font-size:20px;font-weight:900}.bike small{color:#aab4bf;font-size:14px}
+.bike .km{font-size:40px;font-weight:900;letter-spacing:-1px;margin-top:4px}.bike .km span{font-size:18px;color:#aab4bf;margin-left:4px}
+.bike button{margin-top:10px;width:100%;border:0;border-radius:12px;padding:13px;font-size:18px;font-weight:800;background:#d4e83a;color:#14181d}
+.mi{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.mi:first-of-type{border-top:0}.mi .tx{flex:1;cursor:pointer}.mi .tx b{font-size:17px}.mi .tx small{display:block;color:var(--sub);font-size:14px}
+.mi .done{flex:none;border:2px solid var(--acc);background:#fff;color:var(--acc);border-radius:10px;padding:7px 10px;font-weight:800;font-size:14px}
+.mlog{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.mlog:first-of-type{border-top:0}
+.mlog .d{min-width:74px;font-weight:800}.mlog .c{margin-left:auto;font-weight:800;white-space:nowrap}
+nav button{font-size:15px}
 /* 입력 창 */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
 .sheet.on{display:flex}
@@ -134,12 +155,13 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
 </style>
 </head>
 <body>
-<header>🎾 가르시아 테니스<small>나만의 테니스 수첩</small></header>
+<header id="hdr">🗂️ 가르시아 취미노트</header>
 <main id="app"></main>
 <nav>
-  <button data-tab="cal"><b>📅</b>내 달력</button>
-  <button data-tab="clock"><b>⏰</b>예약 오픈</button>
-  <button data-tab="rec"><b>📊</b>내 기록</button>
+  <button data-hob="home"><b>🏠</b>홈</button>
+  <button data-hob="tennis"><b>🎾</b>테니스</button>
+  <button data-hob="moto"><b>🏍️</b>오토바이</button>
+  <button data-hob="guitar"><b>🎸</b>기타</button>
 </nav>
 
 <div class="sheet" id="det"><div class="dbox"><div class="dhead"><h2 id="detT"></h2><button type="button" class="dx" data-dclose>닫기</button></div><div id="detL"></div></div></div>
@@ -197,6 +219,7 @@ function opensOn(c,date){
 
 // 저장 (이 휴대폰 안에만)
 let items;try{items=JSON.parse(localStorage.getItem('my_items'))||[]}catch(e){items=[]}
+let moto;try{moto=JSON.parse(localStorage.getItem('my_moto'))||null}catch(e){moto=null}
 // ☁️ 기록 보관함: Firestore garcia/{열쇠}/data/all 한 문서에 전체 기록을 보관한다.
 // 열쇠(긴 무작위 글자)를 아는 기기만 읽고 쓸 수 있다. 열쇠는 이 휴대폰(localStorage my_cloud)과 "다른 기기 링크"에만 있다.
 const FB='https://firestore.googleapis.com/v1/projects/samhwan-tennis/databases/(default)/documents',FBKEY='AIzaSyD7PvURX0UsnvUD6sLomP568HShphiFSFE';
@@ -208,7 +231,7 @@ function touch(){localStorage.setItem('my_updated',String(Date.now()));clearTime
 function setCloud(t){cloudSt=t;const el=document.getElementById('cloudSt');if(el)el.textContent=t}
 async function cloudPush(){
   try{const up=localStorage.getItem('my_updated')||String(Date.now());
-    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE]})},updated:{integerValue:up}}};
+    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE],moto})},updated:{integerValue:up}}};
     const r=await fetch(cloudUrl(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok)throw 0;const d=new Date();setCloud(`☁️ 저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -218,7 +241,7 @@ async function cloudPull(){
     if(r.status===404){cloudPush();return}
     if(!r.ok)throw 0;const f=(await r.json()).fields||{};
     const cu=+(f.updated&&f.updated.integerValue||0),lu=+(localStorage.getItem('my_updated')||0);
-    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);
+    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(d.moto&&typeof d.moto==='object'){moto=d.moto;localStorage.setItem('my_moto',JSON.stringify(moto))}
       localStorage.setItem('my_items',JSON.stringify(items));localStorage.setItem('my_notname',JSON.stringify([...HIDE]));localStorage.setItem('my_updated',String(cu));render();setCloud('☁️ 보관함에서 불러옴')}
     else if(cu<lu)cloudPush();else setCloud('☁️ 보관함과 같아요');
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -271,13 +294,22 @@ let view=new Date(today.getFullYear(),today.getMonth(),1);
 let sel=ymd(today);
 let timer=null;
 
+let hob=localStorage.getItem('my_hob')||'home';
+const HOBNAME={home:'🗂️ 가르시아 취미노트',tennis:'🎾 테니스',moto:'🏍️ 오토바이 정비 수첩',guitar:'🎸 클래식기타'};
+function subTabs(){return `<div class="subt">${[['cal','📅 달력'],['clock','⏰ 예약 오픈'],['rec','📊 기록']].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>`}
 function render(){
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  localStorage.setItem('my_hob',hob);
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.hob===hob));
+  document.getElementById('hdr').textContent=HOBNAME[hob]||HOBNAME.home;
   clearInterval(timer);
   const app=document.getElementById('app');
-  if(tab==='cal')app.innerHTML=calHTML();
-  if(tab==='clock'){app.innerHTML=clockHTML();timer=setInterval(()=>{app.innerHTML=clockHTML()},1000)}
-  if(tab==='rec')app.innerHTML=recHTML();
+  if(hob==='home'){app.innerHTML=homeHTML();return}
+  if(hob==='moto'){app.innerHTML=motoHTML();return}
+  if(hob==='guitar'){app.innerHTML=`<div class="card"><h2>🎸 클래식기타</h2><div class="empty">레슨 수첩은 2단계에서 만들어요.</div></div>`;return}
+  if(!['cal','clock','rec'].includes(tab))tab='cal';
+  if(tab==='cal')app.innerHTML=subTabs()+calHTML();
+  if(tab==='clock'){app.innerHTML=subTabs()+clockHTML();timer=setInterval(()=>{app.innerHTML=subTabs()+clockHTML()},1000)}
+  if(tab==='rec')app.innerHTML=subTabs()+recHTML();
 }
 
 function itemRow(e){
@@ -426,13 +458,14 @@ f.onsubmit=ev=>{ev.preventDefault();
   if(kind==='game')Object.assign(e,{partner:v('partner'),op1:v('op1'),op2:v('op2'),me:v('me'),op:v('op')});
   items=items.filter(x=>x.id!==e.id);items.push(e);save();
   sel=e.date;const d=new Date(sel+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);
-  sheet.classList.remove('on');tab='cal';render()};
+  sheet.classList.remove('on');tab='cal';hob='tennis';render()};
 
 document.addEventListener('click',ev=>{
   if(sheet.contains(ev.target))return;
   const ed=ev.target.closest('[data-edit]');if(ed){openSheet(items.find(x=>x.id===ed.dataset.edit));return}
   const t=ev.target.closest('button');if(!t)return;
-  if(t.dataset.tab){tab=t.dataset.tab;localStorage.setItem('my_tab',tab);render();scrollTo(0,0)}
+  if(t.dataset.hob){hob=t.dataset.hob;render();scrollTo(0,0)}
+  else if(t.dataset.tab){tab=t.dataset.tab;hob='tennis';localStorage.setItem('my_tab',tab);render();scrollTo(0,0)}
   else if(t.dataset.mv){view=new Date(view.getFullYear(),view.getMonth()+ +t.dataset.mv,1);render()}
   else if(t.dataset.day){sel=t.dataset.day;render()}
   else if(t.hasAttribute('data-add'))openSheet(null);
@@ -481,7 +514,7 @@ document.getElementById('icsFile').onchange=async ev=>{
   if(!confirm(`달력 파일에서 새 일정 ${add.length}개를 가져올까요?\n\n${ex}${add.length>5?'\n…':''}${skipped?`\n\n(코트 이름이 없는 일정 ${skipped}개는 테니스가 아니라서 뺐어요)`:''}\n\n잘못 들어간 일정은 나중에 눌러서 고치거나 지울 수 있어요.`))return;
   items.push(...add);save();
   const last=add.map(x=>x.date).sort().pop();sel=last;const d=new Date(last+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);
-  tab='cal';render();alert(`${add.length}개를 가져왔어요.`);
+  tab='cal';hob='tennis';render();alert(`${add.length}개를 가져왔어요.`);
 };
 
 
@@ -553,7 +586,7 @@ document.addEventListener('click',ev=>{
     return}
   const r=ev.target.closest('.br[data-det]');if(r){openDet(r.dataset.det,r.dataset.nm);return}
   const g=ev.target.closest('[data-goto]');if(g){const d=new Date(g.dataset.goto+'T00:00:00');sel=g.dataset.goto;view=new Date(d.getFullYear(),d.getMonth(),1);
-    document.getElementById('det').classList.remove('on');tab='cal';localStorage.setItem('my_tab',tab);render();scrollTo(0,0)}
+    document.getElementById('det').classList.remove('on');tab='cal';hob='tennis';localStorage.setItem('my_tab',tab);render();scrollTo(0,0)}
   if(ev.target.id==='det')document.getElementById('det').classList.remove('on');
 });
 
@@ -576,6 +609,101 @@ document.addEventListener('click',async ev=>{
   try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(url);alert('링크를 복사했어요. 카톡 "나와의 채팅"에 붙여 넣어 두세요.')}catch(e){prompt('아래 링크를 길게 눌러 복사하세요',url)}
 });
+// ===== 🏍️ 오토바이 정비 수첩 =====
+// moto = {bike:{name,year,km,kmDate}, items:[{id,name,km,months,lastKm,lastDate}], logs:[{id,date,km,item,cost,shop,memo}]}
+// 주기는 흔히 쓰는 기본값이고, 가르시아가 바이크 설명서에 맞게 고칠 수 있다. km 또는 기간 중 먼저 오는 것을 기준으로 본다.
+const MOTO_DEFAULT=[['엔진오일',3000,6],['오일필터',6000,12],['체인 청소·주유',800,1],['브레이크 패드 점검',5000,6],['타이어 점검',3000,3],
+  ['냉각수',20000,24],['점화플러그',12000,24],['배터리 점검',0,12],['보험 만기',0,12],['정기검사',0,24]];
+const mid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const fmtKm=n=>Number(n||0).toLocaleString('ko-KR');
+const saveMoto=()=>{localStorage.setItem('my_moto',JSON.stringify(moto));touch()};
+function addMonths(ds,m){const d=new Date(ds+'T00:00:00');d.setMonth(d.getMonth()+m);return ymd(d)}
+function motoStatus(it){
+  if(!moto||!moto.bike)return {c:'gry',t:'기록 없음',left:''};
+  if(!it.lastDate&&!it.lastKm)return {c:'gry',t:'마지막으로 한 날을 넣어 주세요',left:'',none:true};
+  const cur=+moto.bike.km||0,td=ymd(today);
+  let kmLeft=null,dayLeft=null,nextKm='',nextDate='';
+  if(it.km>0&&it.lastKm!==''&&it.lastKm!=null){nextKm=+it.lastKm+ +it.km;kmLeft=nextKm-cur}
+  if(it.months>0&&it.lastDate){nextDate=addMonths(it.lastDate,+it.months);dayLeft=Math.round((new Date(nextDate+'T00:00:00')-new Date(td+'T00:00:00'))/864e5)}
+  const over=(kmLeft!=null&&kmLeft<=0)||(dayLeft!=null&&dayLeft<=0);
+  const soon=(kmLeft!=null&&kmLeft<=Math.max(200,it.km*0.1))||(dayLeft!=null&&dayLeft<=14);
+  const parts=[];if(nextKm!=='')parts.push(`${fmtKm(nextKm)}km`);if(nextDate)parts.push(nextDate.replace(/-/g,'.'));
+  const lefts=[];if(kmLeft!=null)lefts.push(kmLeft>0?`${fmtKm(kmLeft)}km 남음`:`${fmtKm(-kmLeft)}km 지남`);if(dayLeft!=null)lefts.push(dayLeft>0?`${dayLeft}일 남음`:`${-dayLeft}일 지남`);
+  return {c:over?'red':soon?'yel':'grn',t:'다음: '+(parts.join(' 또는 ')||'-'),left:lefts.join(' · '),over,soon,kmLeft,dayLeft};
+}
+function motoHTML(){
+  if(!moto||!moto.bike)return `<div class="card"><h2>🏍️ 내 바이크 등록</h2>
+    <div class="note" style="margin-bottom:6px">처음 한 번만 넣으면 돼요. 정비 주기는 흔히 쓰는 값으로 미리 넣어 두고, 나중에 바꿀 수 있어요.</div>
+    <label>바이크 이름 (차종)</label><input id="mbName" placeholder="예: 혼다 CB500">
+    <label>연식</label><input id="mbYear" inputmode="numeric" placeholder="예: 2021">
+    <label>지금 주행거리 (km)</label><input id="mbKm" inputmode="numeric" placeholder="예: 12500">
+    <div style="height:14px"></div><button class="big" data-mreg>등록하기</button></div>`;
+  const b=moto.bike,st=moto.items.map(it=>({it,s:motoStatus(it)}));
+  const order={red:0,yel:1,gry:2,grn:3};st.sort((a,c)=>order[a.s.c]-order[c.s.c]);
+  const yr=String(today.getFullYear()),cost=moto.logs.filter(l=>l.date.startsWith(yr)).reduce((a,l)=>a+(+l.cost||0),0);
+  return `<div class="bike"><div class="nm">${esc(b.name)} <small>${esc(b.year||'')}</small></div>
+    <div class="km">${fmtKm(b.km)}<span>km</span></div><small>${b.kmDate?b.kmDate.replace(/-/g,'.')+' 기준':''}</small>
+    <button data-mkm>🛣️ 지금 주행거리 넣기</button></div>
+   <div class="card"><h2>🔧 정비 신호등</h2>
+    ${st.map(({it,s})=>`<div class="mi"><i class="sig s-${s.c}"></i><div class="tx" data-medit="${it.id}"><b>${esc(it.name)}</b><small>${esc(s.t)}${s.left?' · '+s.left:''}</small>
+      <small>주기: ${it.km>0?fmtKm(it.km)+'km':''}${it.km>0&&it.months>0?' 또는 ':''}${it.months>0?it.months+'개월':''}</small></div>
+      <button class="done" data-mdone="${it.id}">✔ 했어요</button></div>`).join('')}
+    <div class="note">🔴 지남 · 🟡 곧 해야 함 · 🟢 여유. 항목 이름을 누르면 주기를 고치거나 지울 수 있어요.</div>
+    <button class="more" data-madd>＋ 정비 항목 추가</button></div>
+   <div class="card"><h2>🧾 정비 기록 <small class="pn">올해 ${fmtKm(cost)}원</small></h2>
+    ${moto.logs.length?[...moto.logs].sort((a,c)=>c.date.localeCompare(a.date)).slice(0,30).map(l=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.item)}<br><small style="color:var(--sub)">${fmtKm(l.km)}km${l.shop?' · '+esc(l.shop):''}${l.memo?' · '+esc(l.memo):''}</small></span><span class="c">${l.cost?fmtKm(l.cost)+'원':''}</span></div>`).join(''):'<div class="empty">"✔ 했어요"를 누르면 여기에 쌓여요.</div>'}
+    <button class="more" data-mbike style="color:var(--sub)">바이크 정보 고치기</button></div>`;
+}
+function motoTodos(){
+  if(!moto||!moto.bike)return [];
+  return moto.items.map(it=>({it,s:motoStatus(it)})).filter(x=>x.s.over||x.s.soon).map(x=>({ic:'🏍️',c:x.s.c,t:x.it.name,w:x.s.left}));
+}
+function askNum(msg,def){const v=prompt(msg,def==null?'':String(def));if(v==null)return null;const n=parseInt(String(v).replace(/[^\d]/g,''),10);return isNaN(n)?null:n}
+function askDate(msg,def){const v=prompt(msg+'\n(예: 2026-12-03)',def||ymd(today));if(v==null)return null;const m=String(v).trim().replace(/[./]/g,'-').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(!m){alert('날짜를 2026-12-03 모양으로 써 주세요.');return null}return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`}
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('[data-mreg],[data-mkm],[data-mdone],[data-medit],[data-madd],[data-mbike]');if(!t)return;
+  if(t.hasAttribute('data-mreg')){const name=document.getElementById('mbName').value.trim(),year=document.getElementById('mbYear').value.trim(),km=parseInt(document.getElementById('mbKm').value.replace(/[^\d]/g,''),10)||0;
+    if(!name){alert('바이크 이름을 넣어 주세요.');return}
+    moto={bike:{name,year,km,kmDate:ymd(today)},items:MOTO_DEFAULT.map(([n,k,m])=>({id:mid(),name:n,km:k,months:m,lastKm:'',lastDate:''})),logs:[]};saveMoto();render();
+    alert('등록했어요! 이제 항목마다 "✔ 했어요"를 눌러 마지막으로 한 날과 km를 넣어 주세요.');return}
+  if(t.hasAttribute('data-mkm')){const n=askNum('지금 계기판 주행거리(km)를 넣어 주세요',moto.bike.km);if(n==null)return;
+    if(n<(+moto.bike.km||0)&&!confirm('전보다 작은 숫자예요. 그래도 바꿀까요?'))return;moto.bike.km=n;moto.bike.kmDate=ymd(today);saveMoto();render();return}
+  if(t.dataset.mdone){const it=moto.items.find(x=>x.id===t.dataset.mdone);if(!it)return;
+    const date=askDate(`"${it.name}" 한 날짜`,ymd(today));if(!date)return;
+    const km=askNum('그때 주행거리(km)',moto.bike.km);if(km==null)return;
+    const cost=askNum('비용(원) — 모르면 비워 두세요','');const shop=prompt('정비소 — 모르면 비워 두세요','')||'';
+    it.lastDate=date;it.lastKm=km;if(km>(+moto.bike.km||0)){moto.bike.km=km;moto.bike.kmDate=date}
+    moto.logs.push({id:mid(),date,km,item:it.name,cost:cost||0,shop:shop.trim(),memo:''});saveMoto();render();return}
+  if(t.dataset.medit){const it=moto.items.find(x=>x.id===t.dataset.medit);if(!it)return;
+    const what=prompt(`"${it.name}"\n1 = 주행거리 주기 바꾸기 (지금 ${fmtKm(it.km)}km)\n2 = 기간 주기 바꾸기 (지금 ${it.months}개월)\n3 = 이 항목 지우기\n번호를 넣어 주세요`,'');
+    if(what==='1'){const n=askNum('몇 km마다? (안 쓰면 0)',it.km);if(n!=null){it.km=n;saveMoto();render()}}
+    else if(what==='2'){const n=askNum('몇 개월마다? (안 쓰면 0)',it.months);if(n!=null){it.months=n;saveMoto();render()}}
+    else if(what==='3'){if(confirm(`"${it.name}" 항목을 지울까요? (정비 기록은 남아요)`)){moto.items=moto.items.filter(x=>x!==it);saveMoto();render()}}
+    return}
+  if(t.hasAttribute('data-madd')){const name=(prompt('새 정비 항목 이름','')||'').trim();if(!name)return;
+    const km=askNum('몇 km마다? (안 쓰면 0)',0);if(km==null)return;const months=askNum('몇 개월마다? (안 쓰면 0)',0);if(months==null)return;
+    moto.items.push({id:mid(),name,km,months,lastKm:'',lastDate:''});saveMoto();render();return}
+  if(t.hasAttribute('data-mbike')){const name=(prompt('바이크 이름',moto.bike.name)||'').trim();if(!name)return;const year=(prompt('연식',moto.bike.year||'')||'').trim();
+    moto.bike.name=name;moto.bike.year=year;saveMoto();render();return}
+});
+// ===== 🏠 홈 =====
+function homeHTML(){
+  const td=ymd(today),wk=ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+7)),mo=td.slice(0,7);
+  const todos=[];
+  items.filter(e=>e.date>=td&&e.date<=wk&&shown(e)).sort((a,b)=>(a.date+(a.t1||'')).localeCompare(b.date+(b.t1||''))).forEach(e=>{const d=new Date(e.date+'T00:00:00');
+    todos.push({ic:'🎾',c:'grn',t:`${courtBase(e.place)||'테니스'} ${e.kind==='court'?'예약':''}`.trim(),w:`${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${e.t1?' '+e.t1:''}`})});
+  const now=new Date();COURTS.map(c=>({c,t:nextOpen(c,now)})).filter(x=>x.t-now<3*864e5&&x.c.kind!=='daily').forEach(({c,t})=>todos.push({ic:'⏰',c:'yel',t:`${c.n} 예약 오픈`,w:`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시`}));
+  motoTodos().forEach(x=>todos.push(x));
+  const tg=items.filter(e=>e.kind==='game'&&e.date<=td);
+  const nextT=items.filter(e=>e.date>=td&&shown(e)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const mt=motoTodos();
+  return `<div class="card"><h2>📌 이번 주 할 일</h2>${todos.length?todos.map(x=>`<div class="todo"><i class="sig s-${x.c}"></i><span>${x.ic} ${esc(x.t)}</span><span class="w">${esc(x.w)}</span></div>`).join(''):'<div class="empty">이번 주 할 일이 없어요</div>'}</div>
+   <button class="hcard" data-hob="tennis"><span class="ic">🎾</span><span class="tx"><b>테니스</b><small>이번 달 ${tg.filter(e=>e.date.startsWith(mo)).length}번 · 전체 ${tg.length}번${nextT?` · 다음 ${+nextT.date.slice(5,7)}/${+nextT.date.slice(8)}`:''}</small></span>›</button>
+   <button class="hcard" data-hob="moto"><span class="ic">🏍️</span><span class="tx"><b>오토바이</b><small>${moto&&moto.bike?`${esc(moto.bike.name)} · ${fmtKm(moto.bike.km)}km${mt.length?` · 🔴🟡 정비 ${mt.length}개`:' · 정비 여유'}`:'바이크를 등록해 주세요'}</small></span>›</button>
+   <button class="hcard off" data-hob="guitar"><span class="ic">🎸</span><span class="tx"><b>클래식기타</b><small>레슨 수첩 · 2단계에서 만들어요</small></span>›</button>
+   <button class="hcard off" data-hob="home" onclick="alert('새 취미 추가는 4단계에서 만들어요.')"><span class="ic">➕</span><span class="tx"><b>취미 추가</b><small>4단계에서 만들어요</small></span></button>`;
+}
+
 // 예전에 가져온 일정 손보기: 시간 채우기, 코트 번호 떼기
 {let ch=0;items.forEach(e=>{if(e.from!=='kakao')return;
   if(!e.t1){const t=timeIn(e.memo||'');if(t){e.t1=t;ch++}}
