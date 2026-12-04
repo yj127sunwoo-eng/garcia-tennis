@@ -189,6 +189,8 @@ nav b.cg-b{display:flex;justify-content:center}nav b.cg-b .cg-ic{width:30px;heig
 .dv-bar{height:10px;background:#e7ece6;border-radius:5px;margin:6px 0 4px;overflow:hidden}.dv-bar i{display:block;height:100%;border-radius:5px}
 .dv small{color:var(--sub);font-size:13px}
 nav button{font-size:14px}
+.fbox{background:#fff;width:100%;max-width:640px;margin:0 auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.fbox h2{margin:0 0 6px}.fbox .seg{margin-top:4px}
 /* 입력 창 */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
 .sheet.on{display:flex}
@@ -225,6 +227,7 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
   <button data-hob="ai"><b>🤖</b>AI</button>
 </nav>
 
+<div class="sheet" id="fsheet"><form class="fbox" id="fform"></form></div>
 <div class="sheet" id="det"><div class="dbox"><div class="dhead"><h2 id="detT"></h2><button type="button" class="dx" data-dclose>닫기</button></div><div id="detL"></div></div></div>
 <div class="sheet" id="sheet"><form id="f">
   <div class="seg" id="kind">
@@ -927,6 +930,21 @@ document.addEventListener('click',ev=>{
   if(t.dataset.cprac){let m=+sub;if(!m){m=askNum('몇 분 했어요?','');if(!m)return}h.practice.push({date:ymd(today),min:m});saveCustom();render();return}
 });
 
+
+// 한 화면 입력 창 (휴대폰 기본 입력 창 대신)
+function formSheet(title,fields,okText){return new Promise(res=>{
+  const sh=document.getElementById('fsheet'),f=document.getElementById('fform');
+  f.innerHTML=`<h2>${title}</h2>`+fields.map(x=>{
+    if(x.type==='choice')return `<label>${x.label}</label><div class="seg" data-fk="${x.key}">${x.options.map(([v,l])=>`<button type="button" data-fv="${v}" class="${v===x.value?'on':''}">${l}</button>`).join('')}</div>`;
+    return `<label>${x.label}${x.hint?` <small>${x.hint}</small>`:''}</label><input name="${x.key}" type="${x.type||'text'}" ${x.type==='number'?'inputmode="numeric"':''} value="${esc(x.value??'')}" placeholder="${esc(x.ph||'')}" ${x.req?'required':''}>`}).join('')
+   +`<div class="btns"><button type="button" class="big ghost" data-fx>닫기</button><button class="big">${okText||'저장'}</button></div>${fields.del?'<button type="button" class="del" data-fdel>지우기</button>':''}`;
+  const done=v=>{sh.classList.remove('on');f.onsubmit=null;f.onclick=null;res(v)};
+  f.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.fv!=null){b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}
+    else if(b.hasAttribute('data-fx'))done(null);else if(b.hasAttribute('data-fdel')){if(confirm('지울까요?'))done('__del__')}};
+  f.onsubmit=e=>{e.preventDefault();const o={};fields.forEach(x=>{if(x.type==='choice'){const on=f.querySelector(`[data-fk="${x.key}"] .on`);o[x.key]=on?on.dataset.fv:x.value}else{const v=f[x.key].value.trim();o[x.key]=x.type==='number'?(v===''?null:+v):v}});done(o)};
+  sh.classList.add('on');f.scrollTop=0;});}
+
 // ===== 🤖 AI 개발 (강의 일정 · 개발 일정) =====
 // aidev = {lec:[{id,date,time,title,place,att:''|'y'|'n'}], dev:[{id,name,start,due,st:'plan'|'doing'|'done',pct,memo}]}
 function aiInit(){if(!aidev||typeof aidev!=='object')aidev={};aidev.lec=aidev.lec||[];aidev.dev=aidev.dev||[]}
@@ -966,29 +984,26 @@ function aiCard(){aiInit();const td=ymd(today),n=aidev.lec.filter(l=>l.date>=td)
   return `${n?`다음 강의 ${mdw(n.date)}`:'강의 일정 없음'} · 진행 중 개발 ${aidev.dev.filter(x=>x.st==='doing').length}개`}
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-aladd],[data-aledit],[data-aatt],[data-adadd],[data-adedit]');if(!t)return;aiInit();
-  if(t.hasAttribute('data-aladd')){const title=(prompt('강의 이름 (예: 생성형 AI 실무 3주차)','')||'').trim();if(!title)return;
-    const date=askDate('강의 날짜',ymd(today));if(!date)return;const time=(prompt('시간 (예: 19:00, 비워 둬도 돼요)','')||'').trim();
-    const place=(prompt('장소 (예: 온라인, 강남 교육장 — 비워 둬도 돼요)','')||'').trim();
-    const rep=askNum('매주 반복이면 몇 번 더 넣을까요? (한 번만이면 0)',0)||0;
-    for(let i=0;i<=Math.min(rep,30);i++){const d=new Date(date+'T00:00:00');d.setDate(d.getDate()+7*i);aidev.lec.push({id:mid(),date:ymd(d),time,title:rep?`${title}${i?` (${i+1}회)`:' (1회)'}`:title,place,att:''})}
-    saveAi();render();return}
+  if(t.hasAttribute('data-aladd')){(async()=>{const r=await formSheet('🎓 강의 넣기',[
+      {key:'title',label:'강의 이름',ph:'예: 생성형 AI 실무',req:1},{key:'date',label:'날짜',type:'date',value:ymd(today),req:1},
+      {key:'time',label:'시간',type:'time',value:'19:00'},{key:'place',label:'장소',ph:'예: 온라인, 강남 교육장'},
+      {key:'rep',label:'매주 반복',type:'choice',value:'0',options:[['0','한 번'],['3','4주'],['7','8주'],['11','12주']]}]);
+    if(!r||r==='__del__')return;const n=+r.rep||0;
+    for(let i=0;i<=n;i++){const d=new Date(r.date+'T00:00:00');d.setDate(d.getDate()+7*i);aidev.lec.push({id:mid(),date:ymd(d),time:r.time,title:n?`${r.title} (${i+1}회)`:r.title,place:r.place,att:''})}
+    saveAi();render()})();return}
   if(t.dataset.aatt){ev.stopPropagation();const [id,v]=t.dataset.aatt.split(':');const l=aidev.lec.find(x=>x.id===id);if(l){l.att=v;saveAi();render()}return}
-  if(t.dataset.aledit){const l=aidev.lec.find(x=>x.id===t.dataset.aledit);if(!l)return;
-    const w=prompt(`${l.title}\n1 = 날짜·시간 바꾸기\n2 = 참석 표시 바꾸기\n3 = 지우기`,'');
-    if(w==='1'){const d=askDate('강의 날짜',l.date);if(!d)return;l.date=d;l.time=(prompt('시간',l.time||'')||'').trim();saveAi();render()}
-    else if(w==='2'){const a=prompt('1 = 참석  2 = 불참  3 = 표시 없음','');l.att={'1':'y','2':'n','3':''}[a]??l.att;saveAi();render()}
-    else if(w==='3'&&confirm('이 강의를 지울까요?')){aidev.lec=aidev.lec.filter(x=>x!==l);saveAi();render()}return}
-  if(t.hasAttribute('data-adadd')){const name=(prompt('무엇을 개발하나요? (예: 취미노트 AI 기능)','')||'').trim();if(!name)return;
-    const start=askDate('시작한 날',ymd(today));if(!start)return;const due=askDate('목표 날짜',ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+14)));if(!due)return;
-    aidev.dev.push({id:mid(),name,start,due,st:'doing',pct:0,memo:''});saveAi();render();return}
-  if(t.dataset.adedit){const x=aidev.dev.find(y=>y.id===t.dataset.adedit);if(!x)return;
-    const w=prompt(`${x.name}\n1 = 진행률 바꾸기 (지금 ${x.pct||0}%)\n2 = 상태 바꾸기 (지금 ${DST[x.st][0]})\n3 = 목표 날짜 바꾸기\n4 = 메모\n5 = 지우기`,'');
-    if(w==='1'){const n=askNum('진행률 (0~100)',x.pct||0);if(n!=null){x.pct=Math.max(0,Math.min(100,n));if(x.pct===100)x.st='done';else if(x.st==='plan'&&x.pct>0)x.st='doing'}}
-    else if(w==='2'){const a=prompt('1 = 계획  2 = 진행 중  3 = 완료','');x.st={'1':'plan','2':'doing','3':'done'}[a]||x.st;if(x.st==='done')x.pct=100}
-    else if(w==='3'){const d=askDate('목표 날짜',x.due);if(d)x.due=d}
-    else if(w==='4'){x.memo=(prompt('메모',x.memo||'')||'').trim()}
-    else if(w==='5'){if(!confirm('이 개발 일정을 지울까요?'))return;aidev.dev=aidev.dev.filter(y=>y!==x)}
-    else return;saveAi();render();return}
+  if(t.dataset.aledit){const l=aidev.lec.find(x=>x.id===t.dataset.aledit);if(!l)return;(async()=>{const fl=[
+      {key:'title',label:'강의 이름',value:l.title,req:1},{key:'date',label:'날짜',type:'date',value:l.date,req:1},{key:'time',label:'시간',type:'time',value:l.time||''},
+      {key:'place',label:'장소',value:l.place||''},{key:'att',label:'참석',type:'choice',value:l.att||'',options:[['y','참석'],['n','불참'],['','표시 없음']]}];fl.del=1;
+    const r=await formSheet('🎓 강의 고치기',fl);if(!r)return;if(r==='__del__'){aidev.lec=aidev.lec.filter(x=>x!==l)}else Object.assign(l,r);saveAi();render()})();return}
+  if(t.hasAttribute('data-adadd')||t.dataset.adedit){const x=t.dataset.adedit?aidev.dev.find(y=>y.id===t.dataset.adedit):null;(async()=>{const fl=[
+      {key:'name',label:'무엇을 개발하나요?',ph:'예: 취미노트 AI 기능',value:x?x.name:'',req:1},
+      {key:'start',label:'시작한 날',type:'date',value:x?x.start:ymd(today)},{key:'due',label:'목표 날짜',type:'date',value:x?x.due:ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+14))},
+      {key:'st',label:'상태',type:'choice',value:x?x.st:'doing',options:[['plan','계획'],['doing','진행 중'],['done','완료']]},
+      {key:'pct',label:'진행률',hint:'(0~100%)',type:'number',value:x?(x.pct||0):0},{key:'memo',label:'메모',value:x?x.memo||'':''}];if(x)fl.del=1;
+    const r=await formSheet(x?'💻 개발 일정 고치기':'💻 개발 일정 넣기',fl);if(!r)return;
+    if(r==='__del__'){aidev.dev=aidev.dev.filter(y=>y!==x)}else{r.pct=Math.max(0,Math.min(100,+r.pct||0));if(r.st==='done')r.pct=100;else if(r.pct===100)r.st='done';
+      if(x)Object.assign(x,r);else aidev.dev.push({id:mid(),...r})}saveAi();render()})();return}
 });
 
 // ===== 🏠 홈 =====
