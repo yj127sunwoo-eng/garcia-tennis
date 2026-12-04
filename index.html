@@ -191,6 +191,8 @@ nav b.cg-b{display:flex;justify-content:center}nav b.cg-b .cg-ic{width:30px;heig
 nav button{font-size:14px}
 .fbox{background:#fff;width:100%;max-width:640px;margin:0 auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
 .fbox h2{margin:0 0 6px}.fbox .seg{margin-top:4px}
+.fsrch{position:relative;margin:2px 0 10px}.fsrch input{padding-right:44px;font-size:17px}
+.fsrch button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:#e7ece6;border-radius:50%;width:32px;height:32px;font-weight:900;color:var(--sub)}
 /* 입력 창 */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
 .sheet.on{display:flex}
@@ -446,6 +448,7 @@ function clockHTML(){
    <div class="note">점을 누르면 그 코트 예약 사이트로 가요. 🔴1시간 안 · 🟠하루 안 · 🟡3일 안 · 🟢여유</div></div>`;
 }
 
+let frQ='';
 let recPer=localStorage.getItem('my_per')||'all', showAllPpl=false;
 let lastP={},lastC={};
 // 5번 이상 같이 친 친구의 좋아하는 요일·시간대 (전체 기간 기준)
@@ -489,8 +492,9 @@ function recHTML(){
     <div class="pers">${tile('month','이번 달',all.filter(e=>e.date.startsWith(mo)).length)}${tile('year','올해',all.filter(e=>e.date.startsWith(yr)).length)}${tile('all','전체',all.length)}</div>
     <div class="note">칸을 누르면 아래 그래프가 그 기간으로 바뀌어요.</div></div>
   <div class="card"><h2>🤝 테니스 친구 <small class="pn">${perName}</small></h2><div class="note" style="margin:-4px 0 6px">이름을 누르면 언제·어디서 쳤는지 나와요.</div>
-    ${people.length?`<div class="bars">${barRows(pShow,'#1f7a4d',people[0].c,x=>'최근 '+md(x.last),'p')}</div>
-      ${people.length>TOP?`<button class="more" data-more>${showAllPpl?'접기 ▲':`${people.length}명 모두 보기 ▼`}</button>`:''}`:'<div class="empty">이 기간에 테니스 친구 기록이 없어요</div>'}
+    ${people.length>5?`<div class="fsrch"><input id="frq" type="text" enterkeyhint="search" placeholder="🔍 친구 이름 찾기" autocomplete="off" value="${esc(frQ)}"><button type="button" id="frx" class="${frQ?'':'hide'}">✕</button></div>`:''}
+    ${people.length?`<div class="bars" id="frbars">${barRows(people,'#1f7a4d',people[0].c,x=>'최근 '+md(x.last),'p')}</div><div class="empty hide" id="frnone">찾는 이름이 없어요</div>
+      ${people.length>TOP?`<button class="more" data-more id="frmore">${showAllPpl?'접기 ▲':`${people.length}명 모두 보기 ▼`}</button>`:''}`:'<div class="empty">이 기간에 테니스 친구 기록이 없어요</div>'}
     <button class="more" data-sendfr>📋 친구 이름 목록 보내기</button>${HIDE.size?`<button class="more" data-unhide style="color:var(--sub)">뺀 이름 ${HIDE.size}개 되살리기</button>`:''}</div>
   <div class="card"><h2>📍 어느 코트에서 몇 번 <small class="pn">${perName}</small></h2>
     ${courts.length?`<div class="bars">${barRows(courts,'#2f6fc4',courts[0].c,x=>'최근 '+md(x.last),'c')}</div>`:'<div class="empty">이 기간에 간 코트가 없어요</div>'}</div>
@@ -1029,6 +1033,15 @@ function homeHTML(){
    <button class="hcard" data-addhobby><span class="ic">➕</span><span class="tx"><b>취미 추가</b><small>일정형 · 정비형 · 레슨형 중 골라서 만들어요</small></span></button>`;
 }
 
+
+// 테니스 친구 이름 찾기
+function applyFr(){const bars=document.getElementById('frbars');if(!bars)return;const q=frQ.replace(/\s/g,'');let n=0,shown=0;
+  bars.querySelectorAll('.br[data-det="p"]').forEach(r=>{const hit=!q||r.dataset.nm.replace(/\s/g,'').includes(q);const vis=hit&&(q||showAllPpl||n<10);if(hit)n++;r.style.display=vis?'':'none';if(vis)shown++});
+  const no=document.getElementById('frnone');if(no)no.classList.toggle('hide',!!shown);
+  const mo=document.getElementById('frmore');if(mo)mo.style.display=q?'none':'';const x=document.getElementById('frx');if(x)x.classList.toggle('hide',!frQ)}
+document.addEventListener('input',e=>{if(e.target.id==='frq'){frQ=e.target.value;applyFr()}});
+document.addEventListener('click',e=>{if(e.target.id==='frx'){frQ='';const i=document.getElementById('frq');if(i){i.value='';i.focus()}applyFr()}});
+new MutationObserver(()=>applyFr()).observe(document.getElementById('app'),{childList:true});
 // 예전에 가져온 일정 손보기: 시간 채우기, 코트 번호 떼기
 {let ch=0;items.forEach(e=>{if(e.from!=='kakao')return;
   if(!e.t1){const t=timeIn(e.memo||'');if(t){e.t1=t;ch++}}
