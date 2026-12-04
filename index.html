@@ -193,6 +193,8 @@ nav button{font-size:14px}
 .fbox h2{margin:0 0 6px}.fbox .seg{margin-top:4px}
 .fsrch{position:relative;margin:2px 0 10px}.fsrch input{padding-right:44px;font-size:17px}
 .fsrch button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:#e7ece6;border-radius:50%;width:32px;height:32px;font-weight:900;color:var(--sub)}
+#toastx{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#14402c;color:#fff;font-weight:700;font-size:16px;padding:12px 18px;border-radius:14px;max-width:88%;text-align:center;opacity:0;pointer-events:none;transition:.25s;z-index:30}
+#toastx.on{opacity:1;transform:translate(-50%,0)}
 /* 입력 창 */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
 .sheet.on{display:flex}
@@ -768,42 +770,38 @@ function carsCard(){const n=motoTodos().length;
   return cars.list.length?`${cars.list.map(v=>`${VT[v.type][0]} ${esc(v.name)}`).join(' · ')}${n?` · 🔴🟡 정비 ${n}개`:' · 정비 여유'}`:'차량을 등록해 주세요'}
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-mreg],[data-mkm],[data-mdone],[data-medit],[data-madd],[data-mbike],[data-mnew],[data-msel],[data-madd-veh],[data-mcancel],[data-mdelveh]');if(!t)return;
+  const TYPEOPT=[['car','🚗 자동차'],['moto','🏍️ 오토바이'],['scooter','🛵 스쿠터']];
   if(t.dataset.mnew){addingVeh=t.dataset.mnew;render();return}
   if(t.hasAttribute('data-mcancel')){addingVeh='';render();return}
-  if(t.hasAttribute('data-madd-veh')){const w=prompt('어떤 차량을 등록할까요?\n1 = 🚗 자동차\n2 = 🏍️ 오토바이\n3 = 🛵 스쿠터','1');if(w==null)return;addingVeh={'2':'moto','3':'scooter'}[String(w).trim()]||'car';render();scrollTo(0,0);return}
+  if(t.hasAttribute('data-madd-veh')){(async()=>{const r=await formSheet('🚘 어떤 차량을 등록할까요?',[{key:'ty',label:'차량 종류',type:'choice',value:'car',options:TYPEOPT}],'다음');if(!r)return;addingVeh=r.ty;render();scrollTo(0,0)})();return}
   if(t.dataset.msel){cars.sel=t.dataset.msel;localStorage.setItem('my_cars',JSON.stringify(cars));render();return}
   if(t.dataset.mreg){const type=t.dataset.mreg,name=document.getElementById('mbName').value.trim(),year=document.getElementById('mbYear').value.trim(),km=parseInt(document.getElementById('mbKm').value.replace(/[^\d]/g,''),10)||0;
-    if(!name){alert('이름을 넣어 주세요.');return}
+    if(!name){toast('이름을 넣어 주세요.');return}
     const v={id:mid(),type,name,year,km,kmDate:ymd(today),items:(DEFS[type]||MOTO_DEFAULT).map(([n,k,m])=>({id:mid(),name:n,km:k,months:m,lastKm:'',lastDate:''})),logs:[]};
     cars.list.push(v);cars.sel=v.id;addingVeh='';saveCars();render();scrollTo(0,0);
-    alert(`${name} 등록했어요! 항목마다 "✔ 했어요"를 눌러 마지막으로 한 날과 km를 넣어 주세요.`);return}
+    toast(`${name} 등록했어요! 항목마다 "✔ 했어요"로 마지막에 한 날을 넣어 주세요.`);return}
   const v=curVeh();if(!v)return;
-  if(t.hasAttribute('data-mkm')){const n=askNum(`${v.name} 지금 계기판 주행거리(km)`,v.km);if(n==null)return;
-    if(n<(+v.km||0)&&!confirm('전보다 작은 숫자예요. 그래도 바꿀까요?'))return;v.km=n;v.kmDate=ymd(today);saveCars();render();return}
-  if(t.dataset.mdone){const it=v.items.find(x=>x.id===t.dataset.mdone);if(!it)return;
-    const date=askDate(`"${it.name}" 한 날짜`,ymd(today));if(!date)return;
-    const km=askNum('그때 주행거리(km)',v.km);if(km==null)return;
-    const cost=askNum('비용(원) — 모르면 비워 두세요','');const shop=prompt('정비소 — 모르면 비워 두세요','')||'';
-    it.lastDate=date;it.lastKm=km;if(km>(+v.km||0)){v.km=km;v.kmDate=date}
-    v.logs.push({id:mid(),date,km,item:it.name,cost:cost||0,shop:shop.trim(),memo:''});saveCars();render();return}
-  if(t.dataset.medit){const it=v.items.find(x=>x.id===t.dataset.medit);if(!it)return;
-    const what=prompt(`"${it.name}"\n1 = 주행거리 주기 바꾸기 (지금 ${fmtKm(it.km)}km)\n2 = 기간 주기 바꾸기 (지금 ${it.months}개월)\n3 = 이 항목 지우기\n번호를 넣어 주세요`,'');
-    if(what==='1'){const n=askNum('몇 km마다? (안 쓰면 0)',it.km);if(n!=null){it.km=n;saveCars();render()}}
-    else if(what==='2'){const n=askNum('몇 개월마다? (안 쓰면 0)',it.months);if(n!=null){it.months=n;saveCars();render()}}
-    else if(what==='3'){if(confirm(`"${it.name}" 항목을 지울까요? (정비 기록은 남아요)`)){v.items=v.items.filter(x=>x!==it);saveCars();render()}}
-    return}
-  if(t.hasAttribute('data-madd')){const name=(prompt('새 정비 항목 이름','')||'').trim();if(!name)return;
-    const km=askNum('몇 km마다? (안 쓰면 0)',0);if(km==null)return;const months=askNum('몇 개월마다? (안 쓰면 0)',0);if(months==null)return;
-    v.items.push({id:mid(),name,km,months,lastKm:'',lastDate:''});saveCars();render();return}
-  if(t.hasAttribute('data-mbike')){const w=prompt(`${v.name}\n1 = 이름·연식 고치기\n2 = 차량 종류 바꾸기 (지금: ${VT[v.type][1]})\n번호를 넣어 주세요`,'');
-    if(w==='1'){const name=(prompt('차량 이름',v.name)||'').trim();if(!name)return;const year=(prompt('연식',v.year||'')||'').trim();v.name=name;v.year=year;saveCars();render()}
-    else if(w==='2'){const k=prompt('어떤 종류로 바꿀까요?\n1 = 🚗 자동차\n2 = 🏍️ 오토바이\n3 = 🛵 스쿠터','');const nt={'1':'car','2':'moto','3':'scooter'}[String(k||'').trim()];if(!nt||nt===v.type)return;
-      if(!confirm(`${v.name}을(를) ${VT[nt][1]}(으)로 바꿀까요?\n정비 항목이 ${VT[nt][1]}용으로 바뀌어요. 이미 넣은 엔진오일 같은 같은 이름의 항목 기록과 정비 기록은 그대로 남아요.`))return;
-      const old={};v.items.forEach(it=>old[it.name]=it);
-      v.items=(DEFS[nt]).map(([n,km,m])=>old[n]?{...old[n]}:{id:mid(),name:n,km,months:m,lastKm:'',lastDate:''});
-      if(nt!=='car')v.items.forEach(it=>{const d=DEFS[nt].find(x=>x[0]===it.name);if(d&&old[it.name]){it.km=d[1];it.months=d[2]}});
-      v.type=nt;saveCars();render();alert(`${VT[nt][1]}(으)로 바꿨어요.`)}
-    return}
+  if(t.hasAttribute('data-mkm')){(async()=>{const r=await formSheet(`🛣️ ${esc(v.name)} 주행거리`,[{key:'km',label:'지금 계기판 주행거리 (km)',type:'number',value:v.km,req:1}]);if(!r||r.km==null)return;
+    if(r.km<(+v.km||0)&&!confirm('전보다 작은 숫자예요. 그래도 바꿀까요?'))return;v.km=r.km;v.kmDate=ymd(today);saveCars();render()})();return}
+  if(t.dataset.mdone){const it=v.items.find(x=>x.id===t.dataset.mdone);if(!it)return;(async()=>{
+    const r=await formSheet(`✔ ${esc(it.name)}`,[{key:'date',label:'한 날짜',type:'date',value:ymd(today),req:1},{key:'km',label:'그때 주행거리 (km)',type:'number',value:v.km},
+      {key:'cost',label:'비용 (원)',hint:'모르면 비워 두세요',type:'number'},{key:'shop',label:'정비소',hint:'모르면 비워 두세요'}]);if(!r)return;
+    const km=r.km==null?(+v.km||0):r.km;it.lastDate=r.date;it.lastKm=km;if(km>(+v.km||0)){v.km=km;v.kmDate=r.date}
+    v.logs.push({id:mid(),date:r.date,km,item:it.name,cost:r.cost||0,shop:r.shop,memo:''});saveCars();render()})();return}
+  if(t.dataset.medit){const it=v.items.find(x=>x.id===t.dataset.medit);if(!it)return;(async()=>{
+    const fl=[{key:'name',label:'항목 이름',value:it.name,req:1},{key:'km',label:'몇 km마다',hint:'안 쓰면 0',type:'number',value:it.km},{key:'months',label:'몇 개월마다',hint:'안 쓰면 0',type:'number',value:it.months}];fl.del=1;
+    const r=await formSheet(`🔧 정비 항목 고치기`,fl);if(!r)return;
+    if(r==='__del__'){v.items=v.items.filter(x=>x!==it)}else{it.name=r.name;it.km=r.km||0;it.months=r.months||0}saveCars();render()})();return}
+  if(t.hasAttribute('data-madd')){(async()=>{const r=await formSheet('＋ 정비 항목 추가',[{key:'name',label:'항목 이름',ph:'예: 와이퍼, 하이패스 배터리',req:1},
+      {key:'km',label:'몇 km마다',hint:'안 쓰면 0',type:'number',value:0},{key:'months',label:'몇 개월마다',hint:'안 쓰면 0',type:'number',value:12}]);if(!r)return;
+    v.items.push({id:mid(),name:r.name,km:r.km||0,months:r.months||0,lastKm:'',lastDate:''});saveCars();render()})();return}
+  if(t.hasAttribute('data-mbike')){(async()=>{const r=await formSheet('🚘 차량 정보 고치기',[{key:'name',label:'차량 이름',value:v.name,req:1},{key:'year',label:'연식',value:v.year||''},
+      {key:'ty',label:'차량 종류',type:'choice',value:v.type,options:TYPEOPT}]);if(!r)return;
+    v.name=r.name;v.year=r.year;const nt=r.ty;
+    if(nt&&nt!==v.type){const old={};v.items.forEach(it=>old[it.name]=it);
+      v.items=(DEFS[nt]).map(([n,km,m])=>old[n]?{...old[n],km,months:m}:{id:mid(),name:n,km,months:m,lastKm:'',lastDate:''});
+      v.type=nt;toast(`${VT[nt][1]}(으)로 바꿨어요. 엔진오일 같은 같은 항목의 기록은 그대로예요.`)}
+    saveCars();render()})();return}
   if(t.hasAttribute('data-mdelveh')){if(!confirm(`${v.name}와(과) 정비 기록을 모두 지울까요?\n되살릴 수 없어요.`))return;cars.list=cars.list.filter(x=>x!==v);cars.sel='';saveCars();render();return}
 });
 
@@ -852,25 +850,22 @@ function guitarTodos(){
   return out;
 }
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('[data-glesson],[data-gpass],[data-gplan],[data-gprac],[data-gaddsong],[data-gsong],[data-gstr],[data-gstrm],[data-gdel]');if(!t)return;gInit();
-  if(t.hasAttribute('data-glesson')){const date=askDate('레슨한 날',ymd(today));if(!date)return;const memo=(prompt('선생님 말씀이나 배운 것 (비워 둬도 돼요)','')||'').trim();
-    guitar.lessons.push({id:mid(),date,memo});saveGuitar();render();
-    if(guitar.pass){const u=gPassUsed(),l=guitar.pass.total-u;alert(l>0?`${u}회째 레슨이에요. ${l}회 남았어요.`:'레슨권을 다 썼어요. 새 레슨권을 등록해 주세요.')}return}
-  if(t.hasAttribute('data-gpass')){const total=askNum('몇 회권이에요? (예: 4, 8)',guitar.pass?guitar.pass.total:8);if(!total)return;
-    const start=askDate('레슨권 시작한 날',ymd(today));if(!start)return;const cost=askNum('레슨비(원) — 모르면 비워 두세요','');
-    guitar.pass={total,start,cost:cost||0};saveGuitar();render();return}
-  if(t.hasAttribute('data-gplan')){const d=(prompt('레슨 요일을 한 글자로 (예: 목)',guitar.plan?DOW[guitar.plan.dow]:'')||'').trim();const i=DOW.indexOf(d.slice(0,1));
-    if(i<0){if(d)alert('일·월·화·수·목·금·토 중 하나를 써 주세요.');return}const time=(prompt('레슨 시간 (예: 19:00, 비워 둬도 돼요)',guitar.plan?guitar.plan.time:'')||'').trim();
-    guitar.plan={dow:i,time};saveGuitar();render();return}
-  if(t.dataset.gprac!=null){let m=+t.dataset.gprac;if(!m){m=askNum('몇 분 연습했어요?','');if(!m)return}
-    guitar.practice.push({date:ymd(today),min:m});saveGuitar();render();return}
-  if(t.hasAttribute('data-gaddsong')){const name=(prompt('곡 이름','')||'').trim();if(!name)return;guitar.songs.push({id:mid(),name,st:'learn'});saveGuitar();render();return}
-  if(t.dataset.gsong){const s=guitar.songs.find(x=>x.id===t.dataset.gsong);if(!s)return;
-    const w=prompt(`"${s.name}"\n1 = 배우는 중\n2 = 완성\n3 = 하고 싶은 곡\n4 = 지우기\n번호를 넣어 주세요`,'');
-    if(w==='1')s.st='learn';else if(w==='2')s.st='done';else if(w==='3')s.st='wish';else if(w==='4'){if(!confirm(`"${s.name}"을(를) 지울까요?`))return;guitar.songs=guitar.songs.filter(x=>x!==s)}else return;
-    saveGuitar();render();return}
-  if(t.hasAttribute('data-gstr')){const d=askDate('줄 바꾼 날',ymd(today));if(!d)return;guitar.strings.last=d;saveGuitar();render();return}
-  if(t.hasAttribute('data-gstrm')){const n=askNum('몇 개월마다 바꿔요?',guitar.strings.months);if(!n)return;guitar.strings.months=n;saveGuitar();render();return}
+  const t=ev.target.closest('[data-glesson],[data-gpass],[data-gplan],[data-gprac],[data-gaddsong],[data-gsong],[data-gdel]');if(!t)return;gInit();
+  if(t.hasAttribute('data-glesson')){(async()=>{const r=await formSheet('✔ 오늘 레슨 했어요',[{key:'date',label:'레슨한 날',type:'date',value:ymd(today),req:1},{key:'memo',label:'배운 것·선생님 말씀',hint:'비워 둬도 돼요'}]);if(!r)return;
+    guitar.lessons.push({id:mid(),date:r.date,memo:r.memo});saveGuitar();render();
+    if(guitar.pass){const u=gPassUsed(),l=guitar.pass.total-u;toast(l>0?`${u}회째 레슨이에요. ${l}회 남았어요.`:'레슨권을 다 썼어요. 새 레슨권을 등록해 주세요.')}})();return}
+  if(t.hasAttribute('data-gpass')){(async()=>{const r=await formSheet('🎫 레슨권 등록',[{key:'total',label:'몇 회권',type:'choice',value:String(guitar.pass?guitar.pass.total:8),options:[['4','4회'],['8','8회'],['10','10회'],['12','12회']]},
+      {key:'start',label:'시작한 날',type:'date',value:ymd(today),req:1},{key:'cost',label:'레슨비 (원)',hint:'모르면 비워 두세요',type:'number'}]);if(!r)return;
+    guitar.pass={total:+r.total,start:r.start,cost:r.cost||0};saveGuitar();render()})();return}
+  if(t.hasAttribute('data-gplan')){(async()=>{const r=await formSheet('📆 레슨 요일',[{key:'dow',label:'요일',type:'choice',value:String(guitar.plan?guitar.plan.dow:4),options:DOW.map((d,i)=>[String(i),d])},
+      {key:'time',label:'시간',type:'time',value:guitar.plan?guitar.plan.time:'19:00'}]);if(!r)return;guitar.plan={dow:+r.dow,time:r.time};saveGuitar();render()})();return}
+  if(t.dataset.gprac!=null){let m=+t.dataset.gprac;if(m){guitar.practice.push({date:ymd(today),min:m});saveGuitar();render();toast(`연습 ${m}분 기록했어요`);return}
+    (async()=>{const r=await formSheet('⏱️ 연습 시간',[{key:'min',label:'몇 분 연습했어요?',type:'number',req:1}]);if(!r||!r.min)return;guitar.practice.push({date:ymd(today),min:r.min});saveGuitar();render()})();return}
+  if(t.hasAttribute('data-gaddsong')){(async()=>{const r=await formSheet('🎼 곡 추가',[{key:'name',label:'곡 이름',ph:'예: 알함브라 궁전의 추억',req:1},{key:'st',label:'상태',type:'choice',value:'learn',options:[['learn','배우는 중'],['done','완성'],['wish','하고 싶은 곡']]}]);if(!r)return;
+    guitar.songs.push({id:mid(),name:r.name,st:r.st});saveGuitar();render()})();return}
+  if(t.dataset.gsong){const s=guitar.songs.find(x=>x.id===t.dataset.gsong);if(!s)return;(async()=>{
+    const fl=[{key:'name',label:'곡 이름',value:s.name,req:1},{key:'st',label:'상태',type:'choice',value:s.st,options:[['learn','배우는 중'],['done','완성'],['wish','하고 싶은 곡']]}];fl.del=1;
+    const r=await formSheet('🎼 곡 고치기',fl);if(!r)return;if(r==='__del__')guitar.songs=guitar.songs.filter(x=>x!==s);else Object.assign(s,r);saveGuitar();render()})();return}
   if(t.dataset.gdel){const l=guitar.lessons.find(x=>x.id===t.dataset.gdel);if(!l)return;if(!confirm(`${l.date.replace(/-/g,'.')} 레슨 기록을 지울까요?`))return;
     guitar.lessons=guitar.lessons.filter(x=>x!==l);saveGuitar();render();return}
 });
@@ -909,32 +904,38 @@ function customCards(){return custom.map(h=>{let sub='';const yr=ymd(today).slic
   else if(h.type==='care'){const n=h.items.filter(it=>['red','yel'].includes(careStatus(it).c)).length;sub=n?`🔴🟡 점검 ${n}개`:'점검 여유'}
   else sub=h.pass?`레슨 ${h.lessons.filter(l=>l.date>=h.pass.start).length}/${h.pass.total}회`:'레슨권을 등록해 주세요';
   return `<button class="hcard" data-hob="c:${h.id}"><span class="ic">${h.icon}</span><span class="tx"><b>${esc(h.name)}</b><small>${TYPES[h.type][0]} · ${sub}</small></span>›</button>`}).join('')}
-function addHobby(){
-  const name=(prompt('새 취미 이름 (예: 등산, 골프, 자전거)','')||'').trim();if(!name)return;
-  const ic=prompt('아이콘 번호를 골라 주세요\n'+ICONS.map((x,i)=>`${i+1} ${x}`).join('   '),'1');if(ic==null)return;const icon=ICONS[(+ic||1)-1]||ICONS[0];
-  const ty=prompt(`어떤 틀로 만들까요?\n1 = ${TYPES.log[0]}: ${TYPES.log[1]}\n2 = ${TYPES.care[0]}: ${TYPES.care[1]}\n3 = ${TYPES.lesson[0]}: ${TYPES.lesson[1]}`,'1');if(ty==null)return;
-  const type={'1':'log','2':'care','3':'lesson'}[String(ty).trim()]||'log';
-  const h={id:mid(),name,icon,type,entries:[],items:[],logs:[],pass:null,lessons:[],practice:[]};custom.push(h);saveCustom();hob='c:'+h.id;render();
-  alert(`"${name}" 취미를 만들었어요! 홈에도 카드가 생겼어요.`)}
+async function addHobby(){
+  const r=await formSheet('➕ 새 취미 만들기',[{key:'name',label:'취미 이름',ph:'예: 등산, 골프, 자전거',req:1},
+    {key:'icon',label:'아이콘',type:'choice',value:ICONS[0],options:ICONS.map(x=>[x,x])},
+    {key:'type',label:'어떤 틀로 만들까요?',type:'choice',value:'log',options:[['log','📅 일정형'],['care','🔧 정비형'],['lesson','🎓 레슨형']]}],'만들기');if(!r)return;
+  const h={id:mid(),name:r.name,icon:r.icon,type:r.type,entries:[],items:[],logs:[],pass:null,lessons:[],practice:[]};custom.push(h);saveCustom();hob='c:'+h.id;render();
+  toast(`"${r.name}" 취미를 만들었어요! 홈에도 카드가 생겼어요.`)}
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-addhobby],[data-clog],[data-cdele],[data-cdelh],[data-cadd],[data-cedit],[data-cdone],[data-clesson],[data-cpass],[data-cprac]');if(!t)return;
   if(t.hasAttribute('data-addhobby')){addHobby();return}
   const [hid,sub]=String(Object.values(t.dataset)[0]||'').split(':');const h=cGet(hid);if(!h)return;
-  if(t.dataset.clog){const date=askDate('다녀온 날',ymd(today));if(!date)return;const place=(prompt('장소 (비워 둬도 돼요)','')||'').trim();const memo=(prompt('메모·같이 간 사람 (비워 둬도 돼요)','')||'').trim();
-    h.entries.push({id:mid(),date,place,memo});saveCustom();render();return}
+  if(t.dataset.clog){(async()=>{const r=await formSheet(`${h.icon} ${esc(h.name)} 기록`,[{key:'date',label:'다녀온 날',type:'date',value:ymd(today),req:1},{key:'place',label:'장소',hint:'비워 둬도 돼요'},{key:'memo',label:'메모·같이 간 사람',hint:'비워 둬도 돼요'}]);if(!r)return;
+    h.entries.push({id:mid(),...r});saveCustom();render()})();return}
   if(t.dataset.cdele){if(!confirm('이 기록을 지울까요?'))return;h.entries=h.entries.filter(e=>e.id!==sub);saveCustom();render();return}
   if(t.dataset.cdelh){if(!confirm(`"${h.name}" 취미와 기록을 모두 지울까요?\n되살릴 수 없어요.`))return;custom=custom.filter(x=>x!==h);saveCustom();hob='home';render();return}
-  if(t.dataset.cadd){const name=(prompt('점검 항목 이름','')||'').trim();if(!name)return;const m=askNum('몇 개월마다?',6);if(!m)return;h.items.push({id:mid(),name,months:m,last:''});saveCustom();render();return}
-  if(t.dataset.cedit){const it=h.items.find(x=>x.id===sub);if(!it)return;const w=prompt(`"${it.name}"\n1 = 주기 바꾸기 (지금 ${it.months}개월)\n2 = 지우기`,'');
-    if(w==='1'){const m=askNum('몇 개월마다?',it.months);if(m){it.months=m;saveCustom();render()}}else if(w==='2'&&confirm('지울까요?')){h.items=h.items.filter(x=>x!==it);saveCustom();render()}return}
-  if(t.dataset.cdone){const it=h.items.find(x=>x.id===sub);if(!it)return;const d=askDate(`"${it.name}" 한 날`,ymd(today));if(!d)return;const cost=askNum('비용(원) — 모르면 비워 두세요','');
-    it.last=d;h.logs.push({id:mid(),date:d,item:it.name,cost:cost||0});saveCustom();render();return}
-  if(t.dataset.clesson){const d=askDate('레슨한 날',ymd(today));if(!d)return;const memo=(prompt('배운 것 (비워 둬도 돼요)','')||'').trim();h.lessons.push({id:mid(),date:d,memo});saveCustom();render();return}
-  if(t.dataset.cpass){const total=askNum('몇 회권이에요?',8);if(!total)return;const start=askDate('시작한 날',ymd(today));if(!start)return;h.pass={total,start};saveCustom();render();return}
-  if(t.dataset.cprac){let m=+sub;if(!m){m=askNum('몇 분 했어요?','');if(!m)return}h.practice.push({date:ymd(today),min:m});saveCustom();render();return}
+  if(t.dataset.cadd){(async()=>{const r=await formSheet('＋ 점검 항목',[{key:'name',label:'항목 이름',req:1},{key:'months',label:'몇 개월마다',type:'number',value:6,req:1}]);if(!r)return;
+    h.items.push({id:mid(),name:r.name,months:r.months||1,last:''});saveCustom();render()})();return}
+  if(t.dataset.cedit){const it=h.items.find(x=>x.id===sub);if(!it)return;(async()=>{const fl=[{key:'name',label:'항목 이름',value:it.name,req:1},{key:'months',label:'몇 개월마다',type:'number',value:it.months,req:1}];fl.del=1;
+    const r=await formSheet('🔧 점검 항목 고치기',fl);if(!r)return;if(r==='__del__')h.items=h.items.filter(x=>x!==it);else{it.name=r.name;it.months=r.months||1}saveCustom();render()})();return}
+  if(t.dataset.cdone){const it=h.items.find(x=>x.id===sub);if(!it)return;(async()=>{const r=await formSheet(`✔ ${esc(it.name)}`,[{key:'date',label:'한 날',type:'date',value:ymd(today),req:1},{key:'cost',label:'비용 (원)',hint:'모르면 비워 두세요',type:'number'}]);if(!r)return;
+    it.last=r.date;h.logs.push({id:mid(),date:r.date,item:it.name,cost:r.cost||0});saveCustom();render()})();return}
+  if(t.dataset.clesson){(async()=>{const r=await formSheet('✔ 레슨 했어요',[{key:'date',label:'레슨한 날',type:'date',value:ymd(today),req:1},{key:'memo',label:'배운 것',hint:'비워 둬도 돼요'}]);if(!r)return;
+    h.lessons.push({id:mid(),...r});saveCustom();render()})();return}
+  if(t.dataset.cpass){(async()=>{const r=await formSheet('🎫 레슨권 등록',[{key:'total',label:'몇 회권',type:'choice',value:'8',options:[['4','4회'],['8','8회'],['10','10회'],['12','12회']]},{key:'start',label:'시작한 날',type:'date',value:ymd(today),req:1}]);if(!r)return;
+    h.pass={total:+r.total,start:r.start};saveCustom();render()})();return}
+  if(t.dataset.cprac){let m=+sub;if(m){h.practice.push({date:ymd(today),min:m});saveCustom();render();return}
+    (async()=>{const r=await formSheet('⏱️ 연습 시간',[{key:'min',label:'몇 분 했어요?',type:'number',req:1}]);if(!r||!r.min)return;h.practice.push({date:ymd(today),min:r.min});saveCustom();render()})();return}
 });
 
 
+// 화면 아래에 잠깐 뜨는 알림 (휴대폰 기본 알림 창 대신)
+function toast(msg){let t=document.getElementById('toastx');if(!t){t=document.createElement('div');t.id='toastx';document.body.appendChild(t)}
+  t.textContent=msg;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
 // 한 화면 입력 창 (휴대폰 기본 입력 창 대신)
 function formSheet(title,fields,okText){return new Promise(res=>{
   const sh=document.getElementById('fsheet'),f=document.getElementById('fform');
@@ -945,7 +946,7 @@ function formSheet(title,fields,okText){return new Promise(res=>{
   const done=v=>{sh.classList.remove('on');f.onsubmit=null;f.onclick=null;res(v)};
   f.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.fv!=null){b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}
-    else if(b.hasAttribute('data-fx'))done(null);else if(b.hasAttribute('data-fdel')){if(confirm('지울까요?'))done('__del__')}};
+    else if(b.hasAttribute('data-fx'))done(null);else if(b.hasAttribute('data-fdel')){if(b.dataset.sure)done('__del__');else{b.dataset.sure=1;b.textContent='한 번 더 누르면 지워져요';b.style.fontWeight='900'}}};
   f.onsubmit=e=>{e.preventDefault();const o={};fields.forEach(x=>{if(x.type==='choice'){const on=f.querySelector(`[data-fk="${x.key}"] .on`);o[x.key]=on?on.dataset.fv:x.value}else{const v=f[x.key].value.trim();o[x.key]=x.type==='number'?(v===''?null:+v):v}});done(o)};
   sh.classList.add('on');f.scrollTop=0;});}
 
