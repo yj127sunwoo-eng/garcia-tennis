@@ -394,7 +394,7 @@ function hobbyDays(){const out=[],td=ymdL(new Date()),c=CLOUD||{};
     let kl=null,dl=null;if(it.km>0&&it.lastKm!==''&&it.lastKm!=null)kl=+it.lastKm+ +it.km-(+mo.km||0);
     if(it.months>0&&it.lastDate)dl=Math.round((new Date(addM(it.lastDate,+it.months)+'T00:00:00')-new Date(td+'T00:00:00'))/864e5);
     const over=(kl!=null&&kl<=0)||(dl!=null&&dl<=0),soon=(kl!=null&&kl<=Math.max(200,it.km*.1))||(dl!=null&&dl<=30);
-    if(over||soon)out.push({ic:mo.type==='car'?'🚗':'🏍️',c:over?'red':'yel',t:mo.name+' · '+it.name,w:over?'지남':[kl!=null?kl.toLocaleString()+'km':'',dl!=null?'D-'+dl:''].filter(Boolean).join(' · '),o:dl!=null?dl:(kl>0?kl/50:-1)})}));
+    if(over||soon)out.push({ic:mo.type==='car'?'🚗':mo.type==='scooter'?'🛵':'🏍️',c:over?'red':'yel',t:mo.name+' · '+it.name,w:over?'지남':[kl!=null?kl.toLocaleString()+'km':'',dl!=null?'D-'+dl:''].filter(Boolean).join(' · '),o:dl!=null?dl:(kl>0?kl/50:-1)})}));
   const g=c.guitar;if(g){if(g.plan){const d=new Date();for(let i=0;i<8;i++){if(d.getDay()===g.plan.dow)break;d.setDate(d.getDate()+1)}
       const di=Math.round((d-new Date(td+'T00:00:00'))/864e5);out.push({ic:'🎸',c:'grn',t:'기타 레슨',w:di?`D-${di} ${g.plan.time||''}`:`오늘 ${g.plan.time||''}`,o:di})}}
   (Array.isArray(c.items)?c.items:[]).filter(e=>e.date>=td&&e.kind==='game').sort((a,b)=>a.date.localeCompare(b.date)).slice(0,2).forEach(e=>{const di=Math.round((new Date(e.date+'T00:00:00')-new Date(td+'T00:00:00'))/864e5);out.push({ic:'🎾',c:'grn',t:(e.place||'테니스').replace(/[0-9A-Za-z]+$/,''),w:di?'D-'+di:'오늘',o:di})});
