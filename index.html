@@ -176,6 +176,19 @@ nav button{font-size:15px}
 nav b.cg-b{display:flex;justify-content:center}nav b.cg-b .cg-ic{width:30px;height:30px}
 .cg-h{display:inline-block;width:28px;height:28px;vertical-align:-5px;margin-right:6px}
 .cg-s{display:inline-block;width:20px;height:20px;vertical-align:-4px}
+.aihero{background:linear-gradient(150deg,#3b2f7a,#1b1640);color:#fff;border-radius:18px;padding:16px;margin-bottom:14px}
+.aihero .lb{font-size:16px;color:#d9d2ff;font-weight:700}
+.aist{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;text-align:center}.aist div{background:rgba(255,255,255,.1);border-radius:12px;padding:8px 2px}
+.aist b{display:block;font-size:24px}.aist span{font-size:12px;color:#d9d2ff}
+.aid{flex:none;min-width:54px;text-align:center;font-size:13px;font-weight:900;border-radius:8px;padding:3px 6px;background:#eef1f5;color:var(--sub)}.aid.hot{background:#fff1dc;color:#c27400}
+.att{display:flex;gap:4px;flex:none}.att button{border:2px solid var(--acc);background:#fff;color:var(--acc);border-radius:8px;padding:5px 8px;font-weight:800;font-size:13px}.att button.n{border-color:#c9ced6;color:var(--sub)}
+.att i{font-style:normal;font-weight:800;font-size:13px}.att i.ok{color:var(--ok,#1f8a4c)}.att i.no{color:var(--lose)}
+.dv{padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.dv:first-of-type{border-top:0}
+.dv-t{display:flex;align-items:center;gap:8px}.dv-t b{flex:1;font-size:17px}
+.dvs{color:#fff;font-size:12px;font-weight:800;border-radius:6px;padding:2px 7px}.dvd{font-weight:900;font-size:14px;color:var(--sub)}.dvd.late{color:var(--lose)}
+.dv-bar{height:10px;background:#e7ece6;border-radius:5px;margin:6px 0 4px;overflow:hidden}.dv-bar i{display:block;height:100%;border-radius:5px}
+.dv small{color:var(--sub);font-size:13px}
+nav button{font-size:14px}
 /* 입력 창 */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
 .sheet.on{display:flex}
@@ -209,6 +222,7 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
   <button data-hob="tennis"><b>🎾</b>테니스</button>
   <button data-hob="moto"><b>🚗</b>차량</button>
   <button data-hob="guitar"><b class="cg-b"><svg class="cg-ic" viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(32 33) scale(1.32) rotate(-35) translate(-32 -32)"><rect x="29.2" y="3" width="5.6" height="9" rx="1.5" fill="#6b3f1e"/><circle cx="28.4" cy="5.5" r="1" fill="#d9c08a"/><circle cx="28.4" cy="9.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="5.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="9.5" r="1" fill="#d9c08a"/><rect x="30" y="11" width="4" height="22" fill="#4a2a12"/><path d="M32 30c-7 0-10 4-9 8 1 3-3 5-3 10 0 7 6 12 12 12s12-5 12-12c0-5-4-7-3-10 1-4-2-8-9-8z" fill="#e3a95c" stroke="#9a5f25" stroke-width="1.6"/><circle cx="32" cy="41" r="4.2" fill="#3b230f"/><circle cx="32" cy="41" r="5.4" fill="none" stroke="#9a5f25" stroke-width="1"/><rect x="27.5" y="51" width="9" height="2.6" rx="1" fill="#4a2a12"/><g stroke="#f4ead8" stroke-width=".5"><line x1="31" y1="11" x2="31" y2="52"/><line x1="33" y1="11" x2="33" y2="52"/></g></g></svg></b>기타</button>
+  <button data-hob="ai"><b>🤖</b>AI</button>
 </nav>
 
 <div class="sheet" id="det"><div class="dbox"><div class="dhead"><h2 id="detT"></h2><button type="button" class="dx" data-dclose>닫기</button></div><div id="detL"></div></div></div>
@@ -269,6 +283,7 @@ let items;try{items=JSON.parse(localStorage.getItem('my_items'))||[]}catch(e){it
 let moto;try{moto=JSON.parse(localStorage.getItem('my_moto'))||null}catch(e){moto=null}
 let cars;try{cars=JSON.parse(localStorage.getItem('my_cars'))||null}catch(e){cars=null}
 let guitar;try{guitar=JSON.parse(localStorage.getItem('my_guitar'))||null}catch(e){guitar=null}
+let aidev;try{aidev=JSON.parse(localStorage.getItem('my_ai'))||null}catch(e){aidev=null}
 let custom;try{custom=JSON.parse(localStorage.getItem('my_custom'))||[]}catch(e){custom=[]}
 // ☁️ 기록 보관함: Firestore garcia/{열쇠}/data/all 한 문서에 전체 기록을 보관한다.
 // 열쇠(긴 무작위 글자)를 아는 기기만 읽고 쓸 수 있다. 열쇠는 이 휴대폰(localStorage my_cloud)과 "다른 기기 링크"에만 있다.
@@ -281,7 +296,7 @@ function touch(){localStorage.setItem('my_updated',String(Date.now()));clearTime
 function setCloud(t){cloudSt=t;const el=document.getElementById('cloudSt');if(el)el.textContent=t}
 async function cloudPush(){
   try{const up=localStorage.getItem('my_updated')||String(Date.now());
-    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE],cars,guitar,custom})},updated:{integerValue:up}}};
+    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE],cars,guitar,custom,aidev})},updated:{integerValue:up}}};
     const r=await fetch(cloudUrl(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok)throw 0;const d=new Date();setCloud(`☁️ 저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -291,7 +306,7 @@ async function cloudPull(){
     if(r.status===404){cloudPush();return}
     if(!r.ok)throw 0;const f=(await r.json()).fields||{};
     const cu=+(f.updated&&f.updated.integerValue||0),lu=+(localStorage.getItem('my_updated')||0);
-    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(d.cars&&Array.isArray(d.cars.list)){cars=d.cars;localStorage.setItem('my_cars',JSON.stringify(cars))}else if(d.moto&&d.moto.bike&&!cars.list.length){cars={sel:'',list:[{id:mid(),type:'moto',name:d.moto.bike.name,year:d.moto.bike.year,km:d.moto.bike.km,kmDate:d.moto.bike.kmDate,items:d.moto.items||[],logs:d.moto.logs||[]}]};localStorage.setItem('my_cars',JSON.stringify(cars))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}if(Array.isArray(d.custom)){custom=d.custom;localStorage.setItem('my_custom',JSON.stringify(custom))}
+    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(d.cars&&Array.isArray(d.cars.list)){cars=d.cars;localStorage.setItem('my_cars',JSON.stringify(cars))}else if(d.moto&&d.moto.bike&&!cars.list.length){cars={sel:'',list:[{id:mid(),type:'moto',name:d.moto.bike.name,year:d.moto.bike.year,km:d.moto.bike.km,kmDate:d.moto.bike.kmDate,items:d.moto.items||[],logs:d.moto.logs||[]}]};localStorage.setItem('my_cars',JSON.stringify(cars))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}if(d.aidev&&typeof d.aidev==='object'){aidev=d.aidev;localStorage.setItem('my_ai',JSON.stringify(aidev))}if(Array.isArray(d.custom)){custom=d.custom;localStorage.setItem('my_custom',JSON.stringify(custom))}
       localStorage.setItem('my_items',JSON.stringify(items));localStorage.setItem('my_notname',JSON.stringify([...HIDE]));localStorage.setItem('my_updated',String(cu));render();setCloud('☁️ 보관함에서 불러옴')}
     else if(cu<lu)cloudPush();else setCloud('☁️ 보관함과 같아요');
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -346,7 +361,7 @@ let timer=null;
 
 let hob=localStorage.getItem('my_hob')||'home';
 const GICON=`<svg class="cg-ic" viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(32 33) scale(1.32) rotate(-35) translate(-32 -32)"><rect x="29.2" y="3" width="5.6" height="9" rx="1.5" fill="#6b3f1e"/><circle cx="28.4" cy="5.5" r="1" fill="#d9c08a"/><circle cx="28.4" cy="9.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="5.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="9.5" r="1" fill="#d9c08a"/><rect x="30" y="11" width="4" height="22" fill="#4a2a12"/><path d="M32 30c-7 0-10 4-9 8 1 3-3 5-3 10 0 7 6 12 12 12s12-5 12-12c0-5-4-7-3-10 1-4-2-8-9-8z" fill="#e3a95c" stroke="#9a5f25" stroke-width="1.6"/><circle cx="32" cy="41" r="4.2" fill="#3b230f"/><circle cx="32" cy="41" r="5.4" fill="none" stroke="#9a5f25" stroke-width="1"/><rect x="27.5" y="51" width="9" height="2.6" rx="1" fill="#4a2a12"/><g stroke="#f4ead8" stroke-width=".5"><line x1="31" y1="11" x2="31" y2="52"/><line x1="33" y1="11" x2="33" y2="52"/></g></g></svg>`;
-const HOBNAME={home:'🗂️ 가르시아 취미노트',tennis:'🎾 테니스',moto:'🚗 차량 관리',guitar:'클래식기타 레슨 수첩'};
+const HOBNAME={home:'🗂️ 가르시아 취미노트',tennis:'🎾 테니스',moto:'🚗 차량 관리',ai:'🤖 AI 개발',guitar:'클래식기타 레슨 수첩'};
 function subTabs(){return `<div class="subt">${[['cal','📅 달력'],['clock','⏰ 예약 오픈'],['rec','📊 기록']].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>`}
 function render(){
   localStorage.setItem('my_hob',hob);
@@ -359,6 +374,7 @@ function render(){
   if(hob==='home'){app.innerHTML=homeHTML();return}
   if(ch){app.innerHTML=customHTML(ch);return}
   if(hob==='moto'){app.innerHTML=motoHTML();return}
+  if(hob==='ai'){app.innerHTML=aiHTML();return}
   if(hob==='guitar'){app.innerHTML=guitarHTML();return}
   if(!['cal','clock','rec'].includes(tab))tab='cal';
   if(tab==='cal')app.innerHTML=subTabs()+calHTML();
@@ -911,6 +927,70 @@ document.addEventListener('click',ev=>{
   if(t.dataset.cprac){let m=+sub;if(!m){m=askNum('몇 분 했어요?','');if(!m)return}h.practice.push({date:ymd(today),min:m});saveCustom();render();return}
 });
 
+// ===== 🤖 AI 개발 (강의 일정 · 개발 일정) =====
+// aidev = {lec:[{id,date,time,title,place,att:''|'y'|'n'}], dev:[{id,name,start,due,st:'plan'|'doing'|'done',pct,memo}]}
+function aiInit(){if(!aidev||typeof aidev!=='object')aidev={};aidev.lec=aidev.lec||[];aidev.dev=aidev.dev||[]}
+const saveAi=()=>{localStorage.setItem('my_ai',JSON.stringify(aidev));touch()};
+const DST={plan:['계획','#8a96ad'],doing:['진행 중','#2f6fc4'],done:['완료','#1f8a4c']};
+const dleft=ds=>Math.round((new Date(ds+'T00:00:00')-new Date(ymd(today)+'T00:00:00'))/864e5);
+const ddTxt=d=>d===0?'오늘':d===1?'내일':d>0?`D-${d}`:`${-d}일 지남`;
+const mdw=ds=>{const d=new Date(ds+'T00:00:00');return `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`};
+function aiHTML(){
+  aiInit();const td=ymd(today);
+  const up=aidev.lec.filter(l=>l.date>=td).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+  const past=aidev.lec.filter(l=>l.date<td).sort((a,b)=>b.date.localeCompare(a.date));
+  const done=aidev.lec.filter(l=>l.att==='y').length,miss=aidev.lec.filter(l=>l.att==='n').length;
+  const rate=done+miss?Math.round(done/(done+miss)*100):0;
+  const dev=[...aidev.dev].sort((a,b)=>({doing:0,plan:1,done:2}[a.st]-{doing:0,plan:1,done:2}[b.st])||(a.due||'9').localeCompare(b.due||'9'));
+  const lecRow=l=>{const d=dleft(l.date);return `<div class="mi"><span class="aid ${d<=1&&d>=0?'hot':''}">${ddTxt(d)}</span><div class="tx" data-aledit="${l.id}"><b>${esc(l.title)}</b><small>${mdw(l.date)}${l.time?' '+esc(l.time):''}${l.place?' · '+esc(l.place):''}</small></div>
+    ${l.date<=td?`<span class="att">${l.att==='y'?'<i class="ok">✔ 참석</i>':l.att==='n'?'<i class="no">✕ 불참</i>':`<button data-aatt="${l.id}:y">참석</button><button data-aatt="${l.id}:n" class="n">불참</button>`}</span>`:''}</div>`};
+  return `<div class="aihero"><div class="lb">🤖 AI 개발</div>
+    <div class="aist"><div><b>${up.length}</b><span>다가올 강의</span></div><div><b>${done}</b><span>참석</span></div><div><b>${rate}%</b><span>참석률</span></div><div><b>${aidev.dev.filter(x=>x.st==='doing').length}</b><span>진행 중 개발</span></div></div></div>
+   <div class="card"><h2>🎓 강의 일정</h2>
+    ${up.length?up.slice(0,8).map(lecRow).join(''):'<div class="empty">다가올 강의가 없어요</div>'}
+    <button class="more" data-aladd>＋ 강의 넣기</button></div>
+   <div class="card"><h2>💻 개발 일정</h2>
+    ${dev.length?dev.map(x=>{const d=x.due?dleft(x.due):null,late=x.st!=='done'&&d!=null&&d<0;return `<div class="dv" data-adedit="${x.id}">
+      <div class="dv-t"><span class="dvs" style="background:${DST[x.st][1]}">${DST[x.st][0]}</span><b>${esc(x.name)}</b><span class="dvd ${late?'late':''}">${x.st==='done'?'':d!=null?ddTxt(d):''}</span></div>
+      <div class="dv-bar"><i style="width:${x.st==='done'?100:(+x.pct||0)}%;background:${late?'var(--lose)':DST[x.st][1]}"></i></div>
+      <small>${x.start?mdw(x.start):''}${x.due?' → '+mdw(x.due):''} · ${x.st==='done'?100:(+x.pct||0)}%${x.memo?' · '+esc(x.memo):''}</small></div>`}).join(''):'<div class="empty">개발할 것을 넣어 보세요</div>'}
+    <div class="note">항목을 누르면 진행률·상태를 바꾸거나 지울 수 있어요.</div>
+    <button class="more" data-adadd>＋ 개발 일정 넣기</button></div>
+   ${past.length?`<div class="card"><h2>📝 지난 강의 <small class="pn">${past.length}개</small></h2>${past.slice(0,20).map(lecRow).join('')}</div>`:''}`;
+}
+function aiTodos(){aiInit();const td=ymd(today),out=[];
+  aidev.lec.filter(l=>{const d=dleft(l.date);return d>=0&&d<=7}).forEach(l=>out.push({ic:'🤖',c:dleft(l.date)<=1?'yel':'grn',t:`강의 · ${l.title}`,w:`${mdw(l.date)}${l.time?' '+l.time:''}`}));
+  aidev.dev.filter(x=>x.st!=='done'&&x.due&&dleft(x.due)<=7).forEach(x=>{const d=dleft(x.due);out.push({ic:'💻',c:d<0?'red':d<=2?'yel':'grn',t:`개발 · ${x.name}`,w:ddTxt(d)})});
+  return out}
+function aiCard(){aiInit();const td=ymd(today),n=aidev.lec.filter(l=>l.date>=td).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  return `${n?`다음 강의 ${mdw(n.date)}`:'강의 일정 없음'} · 진행 중 개발 ${aidev.dev.filter(x=>x.st==='doing').length}개`}
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('[data-aladd],[data-aledit],[data-aatt],[data-adadd],[data-adedit]');if(!t)return;aiInit();
+  if(t.hasAttribute('data-aladd')){const title=(prompt('강의 이름 (예: 생성형 AI 실무 3주차)','')||'').trim();if(!title)return;
+    const date=askDate('강의 날짜',ymd(today));if(!date)return;const time=(prompt('시간 (예: 19:00, 비워 둬도 돼요)','')||'').trim();
+    const place=(prompt('장소 (예: 온라인, 강남 교육장 — 비워 둬도 돼요)','')||'').trim();
+    const rep=askNum('매주 반복이면 몇 번 더 넣을까요? (한 번만이면 0)',0)||0;
+    for(let i=0;i<=Math.min(rep,30);i++){const d=new Date(date+'T00:00:00');d.setDate(d.getDate()+7*i);aidev.lec.push({id:mid(),date:ymd(d),time,title:rep?`${title}${i?` (${i+1}회)`:' (1회)'}`:title,place,att:''})}
+    saveAi();render();return}
+  if(t.dataset.aatt){ev.stopPropagation();const [id,v]=t.dataset.aatt.split(':');const l=aidev.lec.find(x=>x.id===id);if(l){l.att=v;saveAi();render()}return}
+  if(t.dataset.aledit){const l=aidev.lec.find(x=>x.id===t.dataset.aledit);if(!l)return;
+    const w=prompt(`${l.title}\n1 = 날짜·시간 바꾸기\n2 = 참석 표시 바꾸기\n3 = 지우기`,'');
+    if(w==='1'){const d=askDate('강의 날짜',l.date);if(!d)return;l.date=d;l.time=(prompt('시간',l.time||'')||'').trim();saveAi();render()}
+    else if(w==='2'){const a=prompt('1 = 참석  2 = 불참  3 = 표시 없음','');l.att={'1':'y','2':'n','3':''}[a]??l.att;saveAi();render()}
+    else if(w==='3'&&confirm('이 강의를 지울까요?')){aidev.lec=aidev.lec.filter(x=>x!==l);saveAi();render()}return}
+  if(t.hasAttribute('data-adadd')){const name=(prompt('무엇을 개발하나요? (예: 취미노트 AI 기능)','')||'').trim();if(!name)return;
+    const start=askDate('시작한 날',ymd(today));if(!start)return;const due=askDate('목표 날짜',ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+14)));if(!due)return;
+    aidev.dev.push({id:mid(),name,start,due,st:'doing',pct:0,memo:''});saveAi();render();return}
+  if(t.dataset.adedit){const x=aidev.dev.find(y=>y.id===t.dataset.adedit);if(!x)return;
+    const w=prompt(`${x.name}\n1 = 진행률 바꾸기 (지금 ${x.pct||0}%)\n2 = 상태 바꾸기 (지금 ${DST[x.st][0]})\n3 = 목표 날짜 바꾸기\n4 = 메모\n5 = 지우기`,'');
+    if(w==='1'){const n=askNum('진행률 (0~100)',x.pct||0);if(n!=null){x.pct=Math.max(0,Math.min(100,n));if(x.pct===100)x.st='done';else if(x.st==='plan'&&x.pct>0)x.st='doing'}}
+    else if(w==='2'){const a=prompt('1 = 계획  2 = 진행 중  3 = 완료','');x.st={'1':'plan','2':'doing','3':'done'}[a]||x.st;if(x.st==='done')x.pct=100}
+    else if(w==='3'){const d=askDate('목표 날짜',x.due);if(d)x.due=d}
+    else if(w==='4'){x.memo=(prompt('메모',x.memo||'')||'').trim()}
+    else if(w==='5'){if(!confirm('이 개발 일정을 지울까요?'))return;aidev.dev=aidev.dev.filter(y=>y!==x)}
+    else return;saveAi();render();return}
+});
+
 // ===== 🏠 홈 =====
 function homeHTML(){
   const td=ymd(today),wk=ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+7)),mo=td.slice(0,7);
@@ -921,6 +1001,7 @@ function homeHTML(){
   motoTodos().forEach(x=>todos.push(x));
   guitarTodos().forEach(x=>todos.push(x));
   customTodos().forEach(x=>todos.push(x));
+  aiTodos().forEach(x=>todos.push(x));
   const tg=items.filter(e=>e.kind==='game'&&e.date<=td);
   const nextT=items.filter(e=>e.date>=td&&shown(e)).sort((a,b)=>a.date.localeCompare(b.date))[0];
   const mt=motoTodos();
@@ -928,6 +1009,7 @@ function homeHTML(){
    <button class="hcard" data-hob="tennis"><span class="ic">🎾</span><span class="tx"><b>테니스</b><small>이번 달 ${tg.filter(e=>e.date.startsWith(mo)).length}번 · 전체 ${tg.length}번${nextT?` · 다음 ${+nextT.date.slice(5,7)}/${+nextT.date.slice(8)}`:''}</small></span>›</button>
    <button class="hcard" data-hob="moto"><span class="ic">🚗</span><span class="tx"><b>차량 관리</b><small>${carsCard()}</small></span>›</button>
    <button class="hcard" data-hob="guitar"><span class="ic">${GICON}</span><span class="tx"><b>클래식기타</b><small>${guitar&&guitar.pass?`레슨 ${gPassUsed()}/${guitar.pass.total}회`:'레슨권을 등록해 주세요'} · 이번 주 연습 ${hm2(gWeekMin())}</small></span>›</button>
+   <button class="hcard" data-hob="ai"><span class="ic">🤖</span><span class="tx"><b>AI 개발</b><small>${aiCard()}</small></span>›</button>
    ${customCards()}
    <button class="hcard" data-addhobby><span class="ic">➕</span><span class="tx"><b>취미 추가</b><small>일정형 · 정비형 · 레슨형 중 골라서 만들어요</small></span></button>`;
 }
