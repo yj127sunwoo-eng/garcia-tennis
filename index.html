@@ -170,6 +170,11 @@ nav button{font-size:15px}
 .tm i{display:block;width:2px;height:calc(6px + var(--tier)*36px);background:var(--cc);opacity:.5}
 .tm:after{content:"";width:14px;height:14px;border-radius:50%;background:var(--cc);border:3px solid #fff;box-shadow:0 0 0 1px var(--cc);margin-top:-1px}
 .tm.ck-red:after{animation:ckp 1.2s infinite}
+.cg-ic{width:100%;height:100%;display:block}
+.hcard .ic .cg-ic{width:44px;height:44px}
+nav b.cg-b{display:flex;justify-content:center}nav b.cg-b .cg-ic{width:30px;height:30px}
+.cg-h{display:inline-block;width:28px;height:28px;vertical-align:-5px;margin-right:6px}
+.cg-s{display:inline-block;width:20px;height:20px;vertical-align:-4px}
 /* 입력 창 */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
 .sheet.on{display:flex}
@@ -202,7 +207,7 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
   <button data-hob="home"><b>🏠</b>홈</button>
   <button data-hob="tennis"><b>🎾</b>테니스</button>
   <button data-hob="moto"><b>🚗</b>차량</button>
-  <button data-hob="guitar"><b>🎸</b>기타</button>
+  <button data-hob="guitar"><b class="cg-b"><svg class="cg-ic" viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(32 33) scale(1.32) rotate(-35) translate(-32 -32)"><rect x="29.2" y="3" width="5.6" height="9" rx="1.5" fill="#6b3f1e"/><circle cx="28.4" cy="5.5" r="1" fill="#d9c08a"/><circle cx="28.4" cy="9.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="5.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="9.5" r="1" fill="#d9c08a"/><rect x="30" y="11" width="4" height="22" fill="#4a2a12"/><path d="M32 30c-7 0-10 4-9 8 1 3-3 5-3 10 0 7 6 12 12 12s12-5 12-12c0-5-4-7-3-10 1-4-2-8-9-8z" fill="#e3a95c" stroke="#9a5f25" stroke-width="1.6"/><circle cx="32" cy="41" r="4.2" fill="#3b230f"/><circle cx="32" cy="41" r="5.4" fill="none" stroke="#9a5f25" stroke-width="1"/><rect x="27.5" y="51" width="9" height="2.6" rx="1" fill="#4a2a12"/><g stroke="#f4ead8" stroke-width=".5"><line x1="31" y1="11" x2="31" y2="52"/><line x1="33" y1="11" x2="33" y2="52"/></g></g></svg></b>기타</button>
 </nav>
 
 <div class="sheet" id="det"><div class="dbox"><div class="dhead"><h2 id="detT"></h2><button type="button" class="dx" data-dclose>닫기</button></div><div id="detL"></div></div></div>
@@ -339,14 +344,15 @@ let sel=ymd(today);
 let timer=null;
 
 let hob=localStorage.getItem('my_hob')||'home';
-const HOBNAME={home:'🗂️ 가르시아 취미노트',tennis:'🎾 테니스',moto:'🚗 차량 관리',guitar:'🎸 클래식기타 레슨 수첩'};
+const GICON=`<svg class="cg-ic" viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(32 33) scale(1.32) rotate(-35) translate(-32 -32)"><rect x="29.2" y="3" width="5.6" height="9" rx="1.5" fill="#6b3f1e"/><circle cx="28.4" cy="5.5" r="1" fill="#d9c08a"/><circle cx="28.4" cy="9.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="5.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="9.5" r="1" fill="#d9c08a"/><rect x="30" y="11" width="4" height="22" fill="#4a2a12"/><path d="M32 30c-7 0-10 4-9 8 1 3-3 5-3 10 0 7 6 12 12 12s12-5 12-12c0-5-4-7-3-10 1-4-2-8-9-8z" fill="#e3a95c" stroke="#9a5f25" stroke-width="1.6"/><circle cx="32" cy="41" r="4.2" fill="#3b230f"/><circle cx="32" cy="41" r="5.4" fill="none" stroke="#9a5f25" stroke-width="1"/><rect x="27.5" y="51" width="9" height="2.6" rx="1" fill="#4a2a12"/><g stroke="#f4ead8" stroke-width=".5"><line x1="31" y1="11" x2="31" y2="52"/><line x1="33" y1="11" x2="33" y2="52"/></g></g></svg>`;
+const HOBNAME={home:'🗂️ 가르시아 취미노트',tennis:'🎾 테니스',moto:'🚗 차량 관리',guitar:'클래식기타 레슨 수첩'};
 function subTabs(){return `<div class="subt">${[['cal','📅 달력'],['clock','⏰ 예약 오픈'],['rec','📊 기록']].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>`}
 function render(){
   localStorage.setItem('my_hob',hob);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.hob===hob));
   if(hob.startsWith('c:')&&!cGet(hob.slice(2)))hob='home';
   const ch=hob.startsWith('c:')?cGet(hob.slice(2)):null;
-  document.getElementById('hdr').textContent=ch?`${ch.icon} ${ch.name}`:(HOBNAME[hob]||HOBNAME.home);
+  document.getElementById('hdr').innerHTML=ch?esc(`${ch.icon} ${ch.name}`):(hob==='guitar'?`<span class="cg-h">${GICON}</span>`+HOBNAME.guitar:esc(HOBNAME[hob]||HOBNAME.home));
   clearInterval(timer);
   const app=document.getElementById('app');
   if(hob==='home'){app.innerHTML=homeHTML();return}
@@ -786,7 +792,7 @@ function guitarHTML(){
   const left=p?Math.max(0,p.total-used):0;
   const dots=p?Array.from({length:p.total},(_,i)=>`<i class="gdot ${i<used?'on':''}"></i>`).join(''):'';
   const SONG={learn:'🎼 배우는 중',done:'✅ 완성',wish:'⭐ 하고 싶은 곡'};
-  return `<div class="gpass"><div class="lb">🎸 레슨권</div>
+  return `<div class="gpass"><div class="lb"><span class="cg-s">${GICON}</span> 레슨권</div>
     ${p?`<div class="cnt">${used}<span> / ${p.total}회</span></div><div class="gdots">${dots}</div>
       <small>${left?`${left}회 남음`:'다 썼어요 · 새 레슨권을 등록해 주세요'} · ${p.start.replace(/-/g,'.')} 시작${p.cost?` · ${fmtKm(p.cost)}원`:''}</small>`
       :`<div class="cnt" style="font-size:22px">레슨권을 등록해 주세요</div>`}
@@ -807,8 +813,8 @@ function guitarHTML(){
 }
 function guitarTodos(){
   gInit();const out=[];const nl=gNextLesson();
-  if(nl){const p=guitar.pass,used=gPassUsed();out.push({ic:'🎸',c:'grn',t:`기타 레슨${p?` (${Math.min(used+1,p.total)}/${p.total}회)`:''}`,w:`${nl.getMonth()+1}/${nl.getDate()}(${DOW[nl.getDay()]})${guitar.plan.time?' '+guitar.plan.time:''}`})}
-  if(guitar.pass&&gPassUsed()>=guitar.pass.total)out.push({ic:'🎸',c:'yel',t:'레슨권 다 씀 · 새로 끊기',w:''});
+  if(nl){const p=guitar.pass,used=gPassUsed();out.push({ic:`<span class="cg-s">${GICON}</span>`,c:'grn',t:`기타 레슨${p?` (${Math.min(used+1,p.total)}/${p.total}회)`:''}`,w:`${nl.getMonth()+1}/${nl.getDate()}(${DOW[nl.getDay()]})${guitar.plan.time?' '+guitar.plan.time:''}`})}
+  if(guitar.pass&&gPassUsed()>=guitar.pass.total)out.push({ic:`<span class="cg-s">${GICON}</span>`,c:'yel',t:'레슨권 다 씀 · 새로 끊기',w:''});
   return out;
 }
 document.addEventListener('click',ev=>{
@@ -910,7 +916,7 @@ function homeHTML(){
   return `<div class="card"><h2>📌 이번 주 할 일</h2>${todos.length?todos.map(x=>`<div class="todo"><i class="sig s-${x.c}"></i><span>${x.ic} ${esc(x.t)}</span><span class="w">${esc(x.w)}</span></div>`).join(''):'<div class="empty">이번 주 할 일이 없어요</div>'}</div>
    <button class="hcard" data-hob="tennis"><span class="ic">🎾</span><span class="tx"><b>테니스</b><small>이번 달 ${tg.filter(e=>e.date.startsWith(mo)).length}번 · 전체 ${tg.length}번${nextT?` · 다음 ${+nextT.date.slice(5,7)}/${+nextT.date.slice(8)}`:''}</small></span>›</button>
    <button class="hcard" data-hob="moto"><span class="ic">🚗</span><span class="tx"><b>차량 관리</b><small>${carsCard()}</small></span>›</button>
-   <button class="hcard" data-hob="guitar"><span class="ic">🎸</span><span class="tx"><b>클래식기타</b><small>${guitar&&guitar.pass?`레슨 ${gPassUsed()}/${guitar.pass.total}회`:'레슨권을 등록해 주세요'} · 이번 주 연습 ${hm2(gWeekMin())}</small></span>›</button>
+   <button class="hcard" data-hob="guitar"><span class="ic">${GICON}</span><span class="tx"><b>클래식기타</b><small>${guitar&&guitar.pass?`레슨 ${gPassUsed()}/${guitar.pass.total}회`:'레슨권을 등록해 주세요'} · 이번 주 연습 ${hm2(gWeekMin())}</small></span>›</button>
    ${customCards()}
    <button class="hcard" data-addhobby><span class="ic">➕</span><span class="tx"><b>취미 추가</b><small>일정형 · 정비형 · 레슨형 중 골라서 만들어요</small></span></button>`;
 }
