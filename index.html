@@ -818,6 +818,7 @@ document.addEventListener('click',ev=>{
 function gInit(){if(!guitar||typeof guitar!=='object')guitar={};guitar.pass=guitar.pass||null;guitar.lessons=guitar.lessons||[];guitar.plan=guitar.plan||null;
   guitar.practice=guitar.practice||[];guitar.songs=guitar.songs||[];guitar.strings=guitar.strings||{last:'',months:3}}
 const saveGuitar=()=>{localStorage.setItem('my_guitar',JSON.stringify(guitar));touch()};
+function gLast(){return [...guitar.lessons].sort((a,b)=>b.date.localeCompare(a.date))[0]||null}
 function gPassUsed(){if(!guitar.pass)return 0;return guitar.lessons.filter(l=>l.date>=guitar.pass.start).length}
 function gNextLesson(){if(!guitar.plan)return null;const d=new Date(today);for(let i=0;i<8;i++){if(d.getDay()===guitar.plan.dow)return new Date(d);d.setDate(d.getDate()+1)}return null}
 function gWeekMin(){const d=new Date(today);d.setDate(d.getDate()-((d.getDay()+6)%7));const from=ymd(d);return guitar.practice.filter(p=>p.date>=from).reduce((a,p)=>a+(+p.min||0),0)}
@@ -838,15 +839,12 @@ function gStatHTML(){const L=guitar.lessons;if(!L.length)return '';
       <b style="width:48px;text-align:right">${dw[d]}번</b></div>`).join('')}</div>`}
 function guitarHTML(){
   gInit();
-  const used=gPassUsed(),p=guitar.pass,nl=gNextLesson();
-  const left=p?Math.max(0,p.total-used):0;
-  const dots=p?Array.from({length:p.total},(_,i)=>`<i class="gdot ${i<used?'on':''}"></i>`).join(''):'';
+  const nl=gNextLesson(),last=gLast();
   const SONG={learn:'🎼 배우는 중',done:'✅ 완성',wish:'⭐ 하고 싶은 곡'};
-  return `<div class="gpass"><div class="lb"><span class="cg-s">${GICON}</span> 레슨권</div>
-    ${p?`<div class="cnt">${used}<span> / ${p.total}회</span></div><div class="gdots">${dots}</div>
-      <small>${left?`${left}회 남음`:'다 썼어요 · 새 레슨권을 등록해 주세요'} · ${p.start.replace(/-/g,'.')} 시작${p.cost?` · ${fmtKm(p.cost)}원`:''}</small>`
-      :`<div class="cnt" style="font-size:22px">레슨권을 등록해 주세요</div>`}
-    <div class="gbtns"><button data-glesson>✔ 오늘 레슨 했어요</button><button data-gpass class="sub">${p?'새 레슨권':'레슨권 등록'}</button></div></div>
+  return `<div class="gpass"><div class="lb"><span class="cg-s">${GICON}</span> 최근 레슨</div>
+    ${last?`<div class="cnt" style="font-size:24px">${+last.date.slice(5,7)}월 ${+last.date.slice(8)}일 (${DOW[new Date(last.date+'T00:00:00').getDay()]})${last.n?` · ${last.n}회째`:''}</div>${last.song?`<small style="font-size:17px">🎼 ${esc(last.song)}</small>`:''}`
+      :`<div class="cnt" style="font-size:22px">레슨한 날 아래 버튼을 누르세요</div>`}
+    <div class="gbtns"><button data-glesson>✔ 오늘 레슨 했어요</button></div></div>
    ${gStatHTML()}
    <div class="card"><h2>📆 레슨 요일</h2>
     ${guitar.plan?`<div class="todo"><span>매주 <b>${DOW[guitar.plan.dow]}요일 ${esc(guitar.plan.time||'')}</b></span><span class="w">${nl?`다음 ${nl.getMonth()+1}/${nl.getDate()}(${DOW[nl.getDay()]})`:''}</span></div>`:'<div class="empty">레슨 요일을 정하면 홈의 "이번 주 할 일"에 나와요</div>'}
@@ -860,19 +858,19 @@ function guitarHTML(){
     <div class="note">곡을 누르면 상태(배우는 중 / 완성 / 하고 싶은 곡)를 바꾸거나 지울 수 있어요.</div>
     <button class="more" data-gaddsong>＋ 곡 추가</button></div>
    <div class="card"><h2>📝 레슨 기록 <small class="pn">전체 ${guitar.lessons.length}회</small></h2>
-    ${guitar.lessons.length?[...guitar.lessons].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(l=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.memo||'레슨')}</span><button class="ddel" data-gdel="${l.id}" style="margin-left:auto">지우기</button></div>`).join(''):'<div class="empty">"✔ 오늘 레슨 했어요"를 누르면 여기에 쌓여요</div>'}</div>`;
+    ${guitar.lessons.length?[...guitar.lessons].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(l=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${l.n?`<b>${l.n}회째</b> · `:''}${esc(l.song||l.memo||'레슨')}</span><button class="ddel" data-gdel="${l.id}" style="margin-left:auto">지우기</button></div>`).join(''):'<div class="empty">"✔ 오늘 레슨 했어요"를 누르면 여기에 쌓여요</div>'}</div>`;
 }
 function guitarTodos(){
   gInit();const out=[];const nl=gNextLesson();
-  if(nl){const p=guitar.pass,used=gPassUsed();out.push({ic:`<span class="cg-s">${GICON}</span>`,c:'grn',t:`기타 레슨${p?` (${Math.min(used+1,p.total)}/${p.total}회)`:''}`,w:`${nl.getMonth()+1}/${nl.getDate()}(${DOW[nl.getDay()]})${guitar.plan.time?' '+guitar.plan.time:''}`})}
-  if(guitar.pass&&gPassUsed()>=guitar.pass.total)out.push({ic:`<span class="cg-s">${GICON}</span>`,c:'yel',t:'레슨권 다 씀 · 새로 끊기',w:''});
+  if(nl){out.push({ic:`<span class="cg-s">${GICON}</span>`,c:'grn',t:'기타 레슨',w:`${nl.getMonth()+1}/${nl.getDate()}(${DOW[nl.getDay()]})${guitar.plan.time?' '+guitar.plan.time:''}`})}
   return out;
 }
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-glesson],[data-gpass],[data-gplan],[data-gprac],[data-gaddsong],[data-gsong],[data-gdel]');if(!t)return;gInit();
-  if(t.hasAttribute('data-glesson')){(async()=>{const r=await formSheet('✔ 오늘 레슨 했어요',[{key:'date',label:'레슨한 날',type:'date',value:ymd(today),req:1},{key:'memo',label:'배운 것·선생님 말씀',hint:'비워 둬도 돼요'}]);if(!r)return;
-    guitar.lessons.push({id:mid(),date:r.date,memo:r.memo});saveGuitar();render();
-    if(guitar.pass){const u=gPassUsed(),l=guitar.pass.total-u;toast(l>0?`${u}회째 레슨이에요. ${l}회 남았어요.`:'레슨권을 다 썼어요. 새 레슨권을 등록해 주세요.')}})();return}
+  if(t.hasAttribute('data-glesson')){(async()=>{const last=gLast(),mo=ymd(today).slice(0,7),nDef=last&&last.n?last.n%4+1:Math.min(4,guitar.lessons.filter(l=>l.date.startsWith(mo)).length+1);
+    const r=await formSheet('✔ 오늘 레슨 했어요',[{key:'date',label:'레슨한 날',type:'date',value:ymd(today),req:1},{key:'song',label:'곡명',value:last&&last.song||'',ph:'예: 로망스',hint:'비워 둬도 돼요'},
+      {key:'n',label:'몇 회째',type:'choice',value:String(nDef),options:[['1','1회'],['2','2회'],['3','3회'],['4','4회']]}]);if(!r)return;
+    guitar.lessons.push({id:mid(),date:r.date,song:r.song,n:+r.n});saveGuitar();render();toast(`${r.n}회째 레슨을 기록했어요`)})();return}
   if(t.hasAttribute('data-gpass')){(async()=>{const r=await formSheet('🎫 레슨권 등록',[{key:'total',label:'몇 회권',type:'choice',value:String(guitar.pass?guitar.pass.total:8),options:[['4','4회'],['8','8회'],['10','10회'],['12','12회']]},
       {key:'start',label:'시작한 날',type:'date',value:ymd(today),req:1},{key:'cost',label:'레슨비 (원)',hint:'모르면 비워 두세요',type:'number'}]);if(!r)return;
     guitar.pass={total:+r.total,start:r.start,cost:r.cost||0};saveGuitar();render()})();return}
@@ -1048,7 +1046,7 @@ function homeHTML(){
   return `<div class="card"><h2>📌 이번 주 할 일</h2>${todos.length?todos.map(x=>`<div class="todo"><i class="sig s-${x.c}"></i><span>${x.ic} ${esc(x.t)}</span><span class="w">${esc(x.w)}</span></div>`).join(''):'<div class="empty">이번 주 할 일이 없어요</div>'}</div>
    <button class="hcard" data-hob="tennis"><span class="ic">🎾</span><span class="tx"><b>테니스</b><small>이번 달 ${tg.filter(e=>e.date.startsWith(mo)).length}번 · 전체 ${tg.length}번${nextT?` · 다음 ${+nextT.date.slice(5,7)}/${+nextT.date.slice(8)}`:''}</small></span>›</button>
    <button class="hcard" data-hob="moto"><span class="ic">🚗</span><span class="tx"><b>차량 관리</b><small>${carsCard()}</small></span>›</button>
-   <button class="hcard" data-hob="guitar"><span class="ic">${GICON}</span><span class="tx"><b>클래식기타</b><small>${guitar&&guitar.pass?`레슨 ${gPassUsed()}/${guitar.pass.total}회`:'레슨권을 등록해 주세요'} · 이번 주 연습 ${hm2(gWeekMin())}</small></span>›</button>
+   <button class="hcard" data-hob="guitar"><span class="ic">${GICON}</span><span class="tx"><b>클래식기타</b><small>레슨 올해 ${(guitar&&guitar.lessons||[]).filter(l=>l.date.startsWith(today.getFullYear()+'-')).length}번 · 이번 주 연습 ${hm2(gWeekMin())}</small></span>›</button>
    <button class="hcard" data-hob="ai"><span class="ic">🤖</span><span class="tx"><b>AI 개발</b><small>${aiCard()}</small></span>›</button>
    ${customCards()}
    <button class="hcard" data-addhobby><span class="ic">➕</span><span class="tx"><b>취미 추가</b><small>일정형 · 정비형 · 레슨형 중 골라서 만들어요</small></span></button>`;
