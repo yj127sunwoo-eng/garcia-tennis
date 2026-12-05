@@ -977,6 +977,26 @@ const DST={plan:['계획','#8a96ad'],doing:['진행 중','#2f6fc4'],done:['완�
 const dleft=ds=>Math.round((new Date(ds+'T00:00:00')-new Date(ymd(today)+'T00:00:00'))/864e5);
 const ddTxt=d=>d===0?'오늘':d===1?'내일':d>0?`D-${d}`:`${-d}일 지남`;
 const mdw=ds=>{const d=new Date(ds+'T00:00:00');return `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`};
+function aiDash(){const td=ymd(today),y=today.getFullYear(),L=aidev.lec,D=aidev.dev;
+  if(!L.length&&!D.length)return '';
+  const ly=L.filter(l=>l.date.startsWith(y+'-')&&l.date<=td),ok=ly.filter(l=>l.att==='y').length,no=ly.filter(l=>l.att==='n').length;
+  const ms=[];for(let i=5;i>=0;i--){const d=new Date(today.getFullYear(),today.getMonth()-i,1);ms.push({k:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,m:d.getMonth()+1})}
+  ms.forEach(o=>{const a=L.filter(l=>l.date.startsWith(o.k));o.t=a.length;o.y=a.filter(l=>l.att==='y').length});
+  const mx=Math.max(1,...ms.map(o=>o.t));
+  const c={done:D.filter(x=>x.st==='done').length,doing:D.filter(x=>x.st==='doing').length,plan:D.filter(x=>x.st==='plan').length};
+  const avg=D.length?Math.round(D.reduce((s,x)=>s+(x.st==='done'?100:(+x.pct||0)),0)/D.length):0;
+  return `<div class="card"><h2>📊 한눈에 보기</h2>
+   <div class="note" style="margin:0 0 8px">🎓 올해 강의 (${y})</div>
+   <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>${ly.length}</b><span>들은 강의</span></div><div><b style="color:#1f8a4c">${ok}</b><span>참석</span></div><div><b style="color:#c0392b">${no}</b><span>불참</span></div></div>
+   <div class="note" style="margin:16px 0 6px">📅 월별 강의 (진한 색 = 참석)</div>
+   <div style="display:flex;align-items:flex-end;gap:8px;height:130px;padding:0 2px">${ms.map(o=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
+     <b style="font-size:16px;margin-bottom:4px">${o.t||''}</b>
+     <div style="width:100%;max-width:40px;height:${Math.round(o.t/mx*90)}px;min-height:${o.t?6:3}px;background:${o.t?'#c9d3ea':'#eef0f5'};border-radius:8px 8px 4px 4px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden"><i style="display:block;height:${o.t?Math.round(o.y/o.t*100):0}%;background:#3b3a8f"></i></div>
+     <span style="font-size:15px;margin-top:5px;color:#5b6370">${o.m}월</span></div>`).join('')}</div>
+   ${D.length?`<div class="note" style="margin:18px 0 6px">💻 개발 진행 · 평균 <b>${avg}%</b></div>
+   <div style="display:flex;height:26px;border-radius:13px;overflow:hidden;background:#eef0f5">${['done','doing','plan'].filter(k=>c[k]).map(k=>`<i style="flex:${c[k]};background:${DST[k][1]}"></i>`).join('')}</div>
+   <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:16px">${['done','doing','plan'].map(k=>`<span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${DST[k][1]};margin-right:5px"></i>${DST[k][0]} <b>${c[k]}</b></span>`).join('')}</div>`:''}
+  </div>`}
 function aiHTML(){
   aiInit();const td=ymd(today);
   const up=aidev.lec.filter(l=>l.date>=td).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
@@ -988,6 +1008,7 @@ function aiHTML(){
     ${l.date<=td?`<span class="att">${l.att==='y'?'<i class="ok">✔ 참석</i>':l.att==='n'?'<i class="no">✕ 불참</i>':`<button data-aatt="${l.id}:y">참석</button><button data-aatt="${l.id}:n" class="n">불참</button>`}</span>`:''}</div>`};
   return `<div class="aihero"><div class="lb">🤖 AI 개발</div>
     <div class="aist"><div><b>${up.length}</b><span>다가올 강의</span></div><div><b>${done}</b><span>참석</span></div><div><b>${rate}%</b><span>참석률</span></div><div><b>${aidev.dev.filter(x=>x.st==='doing').length}</b><span>진행 중 개발</span></div></div></div>
+   ${aiDash()}
    <div class="card"><h2>🎓 강의 일정</h2>
     ${up.length?up.slice(0,8).map(lecRow).join(''):'<div class="empty">다가올 강의가 없어요</div>'}
     <button class="more" data-aladd>＋ 강의 넣기</button></div>
