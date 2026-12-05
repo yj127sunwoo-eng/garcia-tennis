@@ -826,6 +826,16 @@ function gStrings(){const s=guitar.strings;if(!s.last)return {c:'gry',t:'줄 바
   const next=addMonths(s.last,+s.months||3),left=Math.round((new Date(next+'T00:00:00')-new Date(ymd(today)+'T00:00:00'))/864e5);
   return {c:left<=0?'red':left<=14?'yel':'grn',t:`다음: ${next.replace(/-/g,'.')} · ${left>0?left+'일 남음':(-left)+'일 지남'}`,left}}
 const hm2=m=>m>=60?`${Math.floor(m/60)}시간${m%60?' '+m%60+'분':''}`:`${m}분`;
+function gStatHTML(){const L=guitar.lessons;if(!L.length)return '';
+  const y=today.getFullYear(),cy=n=>L.filter(l=>l.date.startsWith(n+'-')).length;
+  const dw=[0,0,0,0,0,0,0];L.forEach(l=>dw[new Date(l.date+'T00:00:00').getDay()]++);
+  const mx=Math.max(...dw),ord=[1,2,3,4,5,6,0];
+  return `<div class="card"><h2>📊 레슨 몇 번 갔나 <small class="pn">전체 ${L.length}번</small></h2>
+    <div class="stats" style="grid-template-columns:repeat(2,1fr)"><div><b>${cy(y-1)}번</b><span>작년 (${y-1})</span></div><div><b>${cy(y)}번</b><span>올해 (${y})</span></div></div>
+    <div class="note" style="margin:14px 0 8px">요일별</div>
+    ${ord.filter(d=>dw[d]).map(d=>`<div style="display:flex;align-items:center;gap:10px;margin:7px 0;font-size:18px"><b style="width:26px">${DOW[d]}</b>
+      <div style="flex:1;height:22px;background:#eef2ee;border-radius:11px;overflow:hidden"><div style="width:${Math.round(dw[d]/mx*100)}%;height:100%;background:${dw[d]===mx?'#1f7a4d':'#8fc3a5'};border-radius:11px"></div></div>
+      <b style="width:48px;text-align:right">${dw[d]}번</b></div>`).join('')}</div>`}
 function guitarHTML(){
   gInit();
   const used=gPassUsed(),p=guitar.pass,nl=gNextLesson();
@@ -837,6 +847,7 @@ function guitarHTML(){
       <small>${left?`${left}회 남음`:'다 썼어요 · 새 레슨권을 등록해 주세요'} · ${p.start.replace(/-/g,'.')} 시작${p.cost?` · ${fmtKm(p.cost)}원`:''}</small>`
       :`<div class="cnt" style="font-size:22px">레슨권을 등록해 주세요</div>`}
     <div class="gbtns"><button data-glesson>✔ 오늘 레슨 했어요</button><button data-gpass class="sub">${p?'새 레슨권':'레슨권 등록'}</button></div></div>
+   ${gStatHTML()}
    <div class="card"><h2>📆 레슨 요일</h2>
     ${guitar.plan?`<div class="todo"><span>매주 <b>${DOW[guitar.plan.dow]}요일 ${esc(guitar.plan.time||'')}</b></span><span class="w">${nl?`다음 ${nl.getMonth()+1}/${nl.getDate()}(${DOW[nl.getDay()]})`:''}</span></div>`:'<div class="empty">레슨 요일을 정하면 홈의 "이번 주 할 일"에 나와요</div>'}
     <button class="more" data-gplan>${guitar.plan?'레슨 요일 바꾸기':'＋ 레슨 요일 정하기'}</button></div>
