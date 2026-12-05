@@ -948,6 +948,7 @@ function toast(msg){let t=document.getElementById('toastx');if(!t){t=document.cr
 function formSheet(title,fields,okText){return new Promise(res=>{
   const sh=document.getElementById('fsheet'),f=document.getElementById('fform');
   f.innerHTML=`<h2>${title}</h2>`+fields.map(x=>{
+    if(x.type==='info')return `<p style="font-size:19px;font-weight:700;line-height:1.5;margin:8px 0 16px">${x.label}</p>`;
     if(x.type==='choice')return `<label>${x.label}</label><div class="seg" data-fk="${x.key}">${x.options.map(([v,l])=>`<button type="button" data-fv="${v}" class="${v===x.value?'on':''}">${l}</button>`).join('')}</div>`;
     return `<label>${x.label}${x.hint?` <small>${x.hint}</small>`:''}</label><input name="${x.key}" type="${x.type||'text'}" ${x.type==='number'?'inputmode="numeric"':''} value="${esc(x.value??'')}" placeholder="${esc(x.ph||'')}" ${x.req?'required':''}>`}).join('')
    +`<div class="btns"><button type="button" class="big ghost" data-fx>닫기</button><button class="big">${okText||'저장'}</button></div>${fields.del?'<button type="button" class="del" data-fdel>지우기</button>':''}`;
@@ -955,7 +956,7 @@ function formSheet(title,fields,okText){return new Promise(res=>{
   f.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.fv!=null){b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}
     else if(b.hasAttribute('data-fx'))done(null);else if(b.hasAttribute('data-fdel')){if(b.dataset.sure)done('__del__');else{b.dataset.sure=1;b.textContent='한 번 더 누르면 지워져요';b.style.fontWeight='900'}}};
-  f.onsubmit=e=>{e.preventDefault();const o={};fields.forEach(x=>{if(x.type==='choice'){const on=f.querySelector(`[data-fk="${x.key}"] .on`);o[x.key]=on?on.dataset.fv:x.value}else{const v=f[x.key].value.trim();o[x.key]=x.type==='number'?(v===''?null:+v):v}});done(o)};
+  f.onsubmit=e=>{e.preventDefault();const o={};fields.forEach(x=>{if(x.type==='info')return;if(x.type==='choice'){const on=f.querySelector(`[data-fk="${x.key}"] .on`);o[x.key]=on?on.dataset.fv:x.value}else{const v=f[x.key].value.trim();o[x.key]=x.type==='number'?(v===''?null:+v):v}});done(o)};
   sh.classList.add('on');f.scrollTop=0;});}
 
 // ===== 🤖 AI 개발 (강의 일정 · 개발 일정) =====
@@ -1055,7 +1056,15 @@ new MutationObserver(()=>applyFr()).observe(document.getElementById('app'),{chil
 {let ch=0;items.forEach(e=>{if(e.from!=='kakao')return;
   if(!e.t1){const t=timeIn(e.memo||'');if(t){e.t1=t;ch++}}
   const b=courtBase(e.place);if(e.place&&b!==e.place){e.place=b;ch++}});if(ch)save()}
-render();cloudPull();
+// 링크로 지난 기타 레슨 한꺼번에 넣기: 주소 끝 #gl=YYYYMMDDHHMM,YYYYMMDDHHMM,...
+async function linkImport(){const m=location.hash.match(/gl=([\d,]+)/);if(!m)return;history.replaceState(null,'',location.pathname);gInit();
+  const have=new Set(guitar.lessons.map(l=>l.date));
+  const add=m[1].split(',').filter(x=>x.length>=8).map(x=>({date:`${x.slice(0,4)}-${x.slice(4,6)}-${x.slice(6,8)}`,time:x.length>=12?`${+x.slice(8,10)}:${x.slice(10,12)}`:''})).filter(x=>!have.has(x.date));
+  if(!add.length){toast('이미 모두 들어 있어요');return}
+  const yrs={};add.forEach(x=>{const y=x.date.slice(0,4);yrs[y]=(yrs[y]||0)+1});
+  const r=await formSheet('🎸 지난 레슨 넣기',[{key:'ok',label:`레슨 기록 ${add.length}개를 넣을까요?  (${Object.entries(yrs).map(([y,c])=>`${y}년 ${c}번`).join(' · ')})`,type:'info'}],'넣기');if(!r)return;
+  add.forEach(x=>guitar.lessons.push({id:mid(),date:x.date,memo:x.time?`${x.time} 레슨`:'레슨'}));saveGuitar();hob='guitar';render();scrollTo(0,0);toast(`레슨 기록 ${add.length}개를 넣었어요`)}
+render();cloudPull();setTimeout(linkImport,300);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
