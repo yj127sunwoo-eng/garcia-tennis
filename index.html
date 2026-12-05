@@ -350,7 +350,7 @@ function namesIn(e){
   return out;
 }
 const isG=(e,n)=>!!(e.gst&&['partner','op1','op2'].some(k=>e.gst[k]&&e[k]===n));
-const friendsOf=e=>[e.partner,e.op1,e.op2].filter(n=>n&&!isG(e,n));
+const friendsOf=e=>[e.partner,e.op1,e.op2].filter(Boolean);
 const peopleOf=e=>[e.partner,e.op1,e.op2].filter(Boolean).length?[]:namesIn(e);
 
 const pad=n=>String(n).padStart(2,'0');
@@ -474,7 +474,7 @@ function calcPref(){
   }
 }
 function barRows(list,color,max,fmt,kind){
-  return list.map(x=>{const pf=kind==='p'&&PREF[x.n];return `<div class="br" data-det="${kind}" data-nm="${esc(x.n)}"><div class="nm">${esc(x.n)}<small>${fmt(x)}</small></div>
+  return list.map(x=>{const pf=kind==='p'&&PREF[x.n];return `<div class="br" data-det="${kind}" data-nm="${esc(x.n)}"><div class="nm">${esc(x.n)}${x.g?'<span class="gtag">게스트</span>':''}<small>${fmt(x)}</small></div>
     <div class="trk"><i style="width:${Math.max(3,Math.round(x.c/max*100))}%;background:${color}"></i></div><div class="ct">${x.c}<span>번</span></div></div>`}).join('');
 }
 function recHTML(){
@@ -486,7 +486,7 @@ function recHTML(){
   const md=s=>{const [,m,dd]=s.split('-');return +m+'/'+ +dd};
   // 사람별
   const P={};const add=(n,role,e)=>{if(!n)return;const p=P[n]||(P[n]={n,with:0,vs:0,tog:0,c:0,last:'',ev:[]});p[role]++;p.c++;p.ev.push(e);if(e.date>p.last)p.last=e.date};
-  games.forEach(e=>{if(!isG(e,e.partner))add(e.partner,'with',e);if(!isG(e,e.op1))add(e.op1,'vs',e);if(!isG(e,e.op2))add(e.op2,'vs',e);peopleOf(e).forEach(n=>add(n,'tog',e))});
+  games.forEach(e=>{add(e.partner,'with',e);add(e.op1,'vs',e);add(e.op2,'vs',e);[e.partner,e.op1,e.op2].forEach(n=>{if(n&&isG(e,n)&&P[n])P[n].g=1});peopleOf(e).forEach(n=>add(n,'tog',e))});
   const people=Object.values(P).sort((a,b)=>b.c-a.c||b.last.localeCompare(a.last));
   // 코트별 (같은 날 같은 코트는 한 번)
   const C={};const seen=new Set();
