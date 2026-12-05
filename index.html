@@ -251,9 +251,9 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
   <div class="chips" id="placeChips"></div>
   <div id="gameBox">
     <label>테니스 친구 <small>(칸을 누르고 아래 이름을 누르세요)</small></label>
-    <div class="slot"><span>파트너</span><button type="button" class="gtog" data-gt="partner">친구</button><input name="partner" placeholder="이름"></div>
-    <div class="slot"><span>상대 1</span><button type="button" class="gtog" data-gt="op1">친구</button><input name="op1" placeholder="이름"></div>
-    <div class="slot"><span>상대 2</span><button type="button" class="gtog" data-gt="op2">친구</button><input name="op2" placeholder="이름"></div>
+    <div class="slot"><button type="button" class="gtog" data-gt="partner">친구</button><input name="partner" placeholder="이름"></div>
+    <div class="slot"><button type="button" class="gtog" data-gt="op1">친구</button><input name="op1" placeholder="이름"></div>
+    <div class="slot"><button type="button" class="gtog" data-gt="op2">친구</button><input name="op2" placeholder="이름"></div>
     <div class="chips" id="peopleChips"></div>
     <div class="score hide"><input name="me" type="number" inputmode="numeric" min="0" max="99"><b style="font-size:28px">:</b><input name="op" type="number" inputmode="numeric" min="0" max="99"></div>
   </div>
@@ -397,7 +397,7 @@ function render(){
 function itemRow(e){
   const time=e.t1?esc(e.t1)+(e.t2?'~'+esc(e.t2):''):'';
   if(e.kind==='court')return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-court">코트 예약</span><b>${esc(e.place||'코트')}</b><small>${time} ${e.from!=='kakao'?esc(e.memo||''):''}</small></div></div>`;
-  const gn=n=>esc(n)+(isG(e,n)?'<span class="gtag">게스트</span>':'');const who=[e.partner?'파트너 '+gn(e.partner):'',[e.op1,e.op2].filter(Boolean).map(gn).join('·')].filter(Boolean).join(' / 상대 ');
+  const gn=n=>esc(n)+(isG(e,n)?'<span class="gtag">게스트</span>':'');const who=[e.partner,e.op1,e.op2].filter(Boolean).map(gn).join(' · ');
   const right='';
   return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-game">경기</span><b>${esc(e.place||'')}</b> <small>${time}</small><div class="who">${who||(peopleOf(e).length?peopleOf(e).map(esc).join('·'):'')||(e.memo?'':'<span style="color:var(--sub)">친구 미입력</span>')}</div>${e.memo&&e.from!=='kakao'?`<small>${esc(e.memo)}</small>`:''}</div><div>${right}</div></div>`;
 }
@@ -657,7 +657,7 @@ function profileHTML(name){
     ${row('📅 자주 치는 요일',topD.length?two(topD):'-')}
     ${row('🕘 시간대',am||pm?`${am>pm?'오전':pm>am?'오후':'오전·오후'} <small>오전 ${am} · 오후 ${pm}</small>`:'-')}
     ${row('🎾 처음 같이 친 날',md(ev[0].date))}${row('🕓 최근에 친 날',md(ev[ev.length-1].date))}
-    ${pt||vs?row('🤝 파트너 / 상대',`${pt}번 / ${vs}번`):''}</div>
+    </div>
    <div class="note" style="margin:10px 0 4px">같이 친 날 (최근 순)</div>`;
 }
 // 이름·코트를 누르면 언제·어디서 쳤는지
