@@ -374,6 +374,33 @@ let timer=null;
 let hob=localStorage.getItem('my_hob')||'home';
 const GICON=`<svg class="cg-ic" viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(32 33) scale(1.32) rotate(-35) translate(-32 -32)"><rect x="29.2" y="3" width="5.6" height="9" rx="1.5" fill="#6b3f1e"/><circle cx="28.4" cy="5.5" r="1" fill="#d9c08a"/><circle cx="28.4" cy="9.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="5.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="9.5" r="1" fill="#d9c08a"/><rect x="30" y="11" width="4" height="22" fill="#4a2a12"/><path d="M32 30c-7 0-10 4-9 8 1 3-3 5-3 10 0 7 6 12 12 12s12-5 12-12c0-5-4-7-3-10 1-4-2-8-9-8z" fill="#e3a95c" stroke="#9a5f25" stroke-width="1.6"/><circle cx="32" cy="41" r="4.2" fill="#3b230f"/><circle cx="32" cy="41" r="5.4" fill="none" stroke="#9a5f25" stroke-width="1"/><rect x="27.5" y="51" width="9" height="2.6" rx="1" fill="#4a2a12"/><g stroke="#f4ead8" stroke-width=".5"><line x1="31" y1="11" x2="31" y2="52"/><line x1="33" y1="11" x2="33" y2="52"/></g></g></svg>`;
 const HOBNAME={home:'🗂️ 가르시아 취미노트',tennis:'🎾 테니스',moto:'🚗 차량 관리',ai:'🤖 AI 개발',guitar:'클래식기타 레슨 수첩'};
+// ===== 취미 화면 공통: 맨 위 해야 할 일정 · 그다음 기록 대시보드 =====
+function todoCard(list,empty,extra){return `<div class="card"><h2>📌 해야 할 일정</h2>${list.length?list.map(x=>`<div class="todo"><i class="sig s-${x.c}"></i><span>${x.ic} ${esc(x.t)}</span><span class="w">${esc(x.w)}</span></div>`).join(''):`<div class="empty">${empty}</div>`}${extra||''}</div>`}
+function last6(){const a=[];for(let i=5;i>=0;i--){const d=new Date(today.getFullYear(),today.getMonth()-i,1);a.push({k:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,m:d.getMonth()+1})}return a}
+function bars6(ms,col,fmt){const mx=Math.max(1,...ms.map(o=>o.v));fmt=fmt||(v=>v);
+  return `<div style="display:flex;align-items:flex-end;gap:8px;height:125px;padding:0 2px">${ms.map(o=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
+   <b style="font-size:15px;margin-bottom:4px;white-space:nowrap">${o.v?fmt(o.v):''}</b><div style="width:100%;max-width:40px;height:${Math.round(o.v/mx*85)}px;min-height:${o.v?6:3}px;background:${o.v?(o.k===ymd(today).slice(0,7)?col:col+'99'):'#eef0f5'};border-radius:8px 8px 4px 4px"></div>
+   <span style="font-size:15px;margin-top:5px;color:#5b6370">${o.m}월</span></div>`).join('')}</div>`}
+function topList(arr,unit){return arr.map((x,i)=>`<div style="display:flex;justify-content:space-between;font-size:17px;padding:6px 0;border-bottom:1px solid #f0f2f0"><span>${['🥇','🥈','🥉'][i]} ${esc(x.n)}</span><b>${x.c}${unit}</b></div>`).join('')}
+function tennisTodos(days){const td=ymd(today),wk=ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+days)),out=[];
+  items.filter(e=>e.date>=td&&e.date<=wk&&shown(e)).sort((a,b)=>(a.date+(a.t1||'')).localeCompare(b.date+(b.t1||''))).forEach(e=>{const d=new Date(e.date+'T00:00:00');
+    out.push({ic:'🎾',c:'grn',t:`${courtBase(e.place)||'테니스'} ${e.kind==='court'?'예약':''}`.trim(),w:`${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${e.t1?' '+e.t1:''}`})});
+  const now=new Date();COURTS.map(c=>({c,t:nextOpen(c,now)})).filter(x=>x.t-now<3*864e5&&x.c.kind!=='daily').forEach(({c,t})=>out.push({ic:'⏰',c:'yel',t:`${c.n} 예약 오픈`,w:`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시`}));
+  return out}
+function tennisTop(){const td=ymd(today),yr=td.slice(0,4),mo=td.slice(0,7);
+  const g=items.filter(e=>e.kind==='game'&&e.date<=td);
+  const ms=last6();ms.forEach(o=>o.v=g.filter(e=>e.date.startsWith(o.k)).length);
+  const F={},C={},seen=new Set();g.filter(e=>e.date.startsWith(yr)).forEach(e=>{[...friendsOf(e),...peopleOf(e)].forEach(n=>F[n]=(F[n]||0)+1)});
+  items.filter(e=>e.date<=td&&e.date.startsWith(yr)&&e.place&&shown(e)).forEach(e=>{const pl=courtBase(e.place),k=e.date+'|'+pl;if(seen.has(k))return;seen.add(k);C[pl]=(C[pl]||0)+1});
+  const top=o=>Object.entries(o).map(([n,c])=>({n,c})).sort((a,b)=>b.c-a.c).slice(0,3);
+  const fr=top(F),ct=top(C);
+  return todoCard(tennisTodos(14),'2주 안에 잡힌 테니스 일정이 없어요')+
+  `<div class="card"><h2>📊 내 테니스 한눈에</h2>
+   <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>${g.filter(e=>e.date.startsWith(mo)).length}번</b><span>이번 달</span></div><div><b>${g.filter(e=>e.date.startsWith(yr)).length}번</b><span>올해</span></div><div><b>${g.length}번</b><span>전체</span></div></div>
+   <div class="note" style="margin:16px 0 6px">📅 월별 친 횟수</div>${bars6(ms,'#1f7a4d',v=>v+'번')}
+   ${fr.length?`<div class="note" style="margin:16px 0 2px">🤝 올해 자주 친 친구</div>${topList(fr,'번')}`:''}
+   ${ct.length?`<div class="note" style="margin:16px 0 2px">📍 올해 자주 간 코트</div>${topList(ct,'번')}`:''}
+   <div class="note" style="margin-top:10px">더 자세한 건 위의 📊 기록 탭에서 볼 수 있어요.</div></div>`}
 function subTabs(){return `<div class="subt">${[['cal','📅 달력'],['clock','⏰ 예약 오픈'],['rec','📊 기록']].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>`}
 function render(){
   localStorage.setItem('my_hob',hob);
@@ -389,7 +416,7 @@ function render(){
   if(hob==='ai'){app.innerHTML=aiHTML();return}
   if(hob==='guitar'){app.innerHTML=guitarHTML();return}
   if(!['cal','clock','rec'].includes(tab))tab='cal';
-  if(tab==='cal')app.innerHTML=subTabs()+calHTML();
+  if(tab==='cal')app.innerHTML=subTabs()+tennisTop()+calHTML();
   if(tab==='clock'){app.innerHTML=subTabs()+clockHTML();timer=setInterval(()=>{app.innerHTML=subTabs()+clockHTML()},1000)}
   if(tab==='rec')app.innerHTML=subTabs()+recHTML();
 }
@@ -760,7 +787,16 @@ function motoHTML(){
   const tabs=`<div class="vtabs">${cars.list.map(x=>{const n=vehNeeds(x);return `<button data-msel="${x.id}" class="${x.id===v.id?'on':''}">${VT[x.type][0]} ${esc(x.name)}${n?` <i class="vb">${n}</i>`:''}</button>`}).join('')}<button data-madd-veh class="add">＋</button></div>`;
   const st=v.items.map(it=>({it,s:motoStatus(it,v)})),order={red:0,yel:1,gry:2,grn:3};st.sort((a,c)=>order[a.s.c]-order[c.s.c]);
   const yr=String(today.getFullYear()),cost=v.logs.filter(l=>l.date.startsWith(yr)).reduce((a,l)=>a+(+l.cost||0),0);
-  return `${tabs}<div class="bike ${v.type}"><div class="nm">${VT[v.type][0]} ${esc(v.name)} <small>${esc(v.year||'')}</small></div>
+  const mine=st.filter(x=>x.s.over||x.s.soon).map(({it,s})=>({ic:VT[v.type][0],c:s.c,t:it.name,w:s.short}));
+  const ms=last6();ms.forEach(o=>o.v=v.logs.filter(l=>l.date.startsWith(o.k)).reduce((a,l)=>a+(+l.cost||0),0));
+  const cnt={red:st.filter(x=>x.s.c==='red').length,yel:st.filter(x=>x.s.c==='yel').length,grn:st.filter(x=>x.s.c==='grn').length};
+  const won=n=>n>=10000?Math.round(n/10000)+'만':fmtKm(n);
+  return `${tabs}${todoCard(mine,'지금 해야 할 정비가 없어요 👍')}
+   <div class="card"><h2>📊 내 정비 한눈에</h2>
+    <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>${won(cost)}원</b><span>올해 정비비</span></div><div><b>${v.logs.filter(l=>l.date.startsWith(yr)).length}번</b><span>올해 정비</span></div><div><b>${fmtKm(v.km)}</b><span>주행 km</span></div></div>
+    <div style="display:flex;gap:8px;margin-top:12px;text-align:center;font-size:17px">${[['red','🔴 지남'],['yel','🟡 곧'],['grn','🟢 여유']].map(([k,l])=>`<div style="flex:1;background:#f4f6f4;border-radius:12px;padding:10px 0">${l}<br><b style="font-size:22px">${cnt[k]}</b></div>`).join('')}</div>
+    <div class="note" style="margin:16px 0 6px">💰 월별 정비비</div>${bars6(ms,'#c0571f',won)}</div>
+   <div class="bike ${v.type}"><div class="nm">${VT[v.type][0]} ${esc(v.name)} <small>${esc(v.year||'')}</small></div>
     <div class="km">${fmtKm(v.km)}<span>km</span></div><small>${v.kmDate?v.kmDate.replace(/-/g,'.')+' 기준':''}</small>
     <button data-mkm>🛣️ 지금 주행거리 넣기</button></div>
    <div class="card"><h2>🔧 정비 신호등</h2>
@@ -841,14 +877,13 @@ function guitarHTML(){
   gInit();
   const nl=gNextLesson(),last=gLast();
   const SONG={learn:'🎼 배우는 중',done:'✅ 완성',wish:'⭐ 하고 싶은 곡'};
-  return `<div class="gpass"><div class="lb"><span class="cg-s">${GICON}</span> 최근 레슨</div>
+  const gt=guitarTodos();if(gt.length&&nl){const dd=Math.round((nl-new Date(ymd(today)+'T00:00:00'))/864e5);gt[0].w+=` · ${dd===0?'오늘':dd===1?'내일':'D-'+dd}`}
+  return `${todoCard(gt,'레슨 요일을 정하면 다음 레슨이 여기에 나와요',`<button class="more" data-gplan>${guitar.plan?`매주 ${DOW[guitar.plan.dow]}요일 ${esc(guitar.plan.time||'')} · 바꾸기`:'＋ 레슨 요일 정하기'}</button>`)}
+   ${gStatHTML()}
+   <div class="gpass"><div class="lb"><span class="cg-s">${GICON}</span> 최근 레슨</div>
     ${last?`<div class="cnt" style="font-size:24px">${+last.date.slice(5,7)}월 ${+last.date.slice(8)}일 (${DOW[new Date(last.date+'T00:00:00').getDay()]})${last.n?` · ${last.n}회째`:''}</div>${last.song?`<small style="font-size:17px;display:block">🎼 ${esc(last.song)}</small>`:''}${last.n&&last.memo?`<small style="font-size:16px;display:block">📝 ${esc(last.memo)}</small>`:''}`
       :`<div class="cnt" style="font-size:22px">레슨한 날 아래 버튼을 누르세요</div>`}
     <div class="gbtns"><button data-glesson>✔ 오늘 레슨 했어요</button></div></div>
-   ${gStatHTML()}
-   <div class="card"><h2>📆 레슨 요일</h2>
-    ${guitar.plan?`<div class="todo"><span>매주 <b>${DOW[guitar.plan.dow]}요일 ${esc(guitar.plan.time||'')}</b></span><span class="w">${nl?`다음 ${nl.getMonth()+1}/${nl.getDate()}(${DOW[nl.getDay()]})`:''}</span></div>`:'<div class="empty">레슨 요일을 정하면 홈의 "이번 주 할 일"에 나와요</div>'}
-    <button class="more" data-gplan>${guitar.plan?'레슨 요일 바꾸기':'＋ 레슨 요일 정하기'}</button></div>
    <div class="card"><h2>⏱️ 연습 기록</h2>
     <div class="stats" style="grid-template-columns:repeat(2,1fr)"><div><b>${hm2(gWeekMin())}</b><span>이번 주</span></div><div><b>${hm2(gMonthMin())}</b><span>이번 달</span></div></div>
     <div class="note" style="margin:10px 0 6px">오늘 연습한 만큼 누르세요</div>
@@ -1055,9 +1090,7 @@ document.addEventListener('click',ev=>{
 function homeHTML(){
   const td=ymd(today),wk=ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+7)),mo=td.slice(0,7);
   const todos=[];
-  items.filter(e=>e.date>=td&&e.date<=wk&&shown(e)).sort((a,b)=>(a.date+(a.t1||'')).localeCompare(b.date+(b.t1||''))).forEach(e=>{const d=new Date(e.date+'T00:00:00');
-    todos.push({ic:'🎾',c:'grn',t:`${courtBase(e.place)||'테니스'} ${e.kind==='court'?'예약':''}`.trim(),w:`${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${e.t1?' '+e.t1:''}`})});
-  const now=new Date();COURTS.map(c=>({c,t:nextOpen(c,now)})).filter(x=>x.t-now<3*864e5&&x.c.kind!=='daily').forEach(({c,t})=>todos.push({ic:'⏰',c:'yel',t:`${c.n} 예약 오픈`,w:`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시`}));
+  tennisTodos(7).forEach(x=>todos.push(x));
   motoTodos().forEach(x=>todos.push(x));
   guitarTodos().forEach(x=>todos.push(x));
   customTodos().forEach(x=>todos.push(x));
