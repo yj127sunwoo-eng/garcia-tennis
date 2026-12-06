@@ -125,6 +125,7 @@ h2 .pn{font-size:14px;font-weight:700;color:var(--sub);background:var(--bg);bord
 .bike button{margin-top:10px;width:100%;border:0;border-radius:12px;padding:13px;font-size:18px;font-weight:800;background:#d4e83a;color:#14181d}
 .mi{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .mi:first-of-type{border-top:0}.mi .tx{flex:1;cursor:pointer}.mi .tx b{font-size:17px}.mi .tx small{display:block;color:var(--sub);font-size:14px}
+.mbt{display:flex;flex-direction:column;gap:6px;flex:none}.mbt .icsb{padding:6px 8px;font-size:14px}
 .mi .done{flex:none;border:2px solid var(--acc);background:#fff;color:var(--acc);border-radius:10px;padding:7px 10px;font-weight:800;font-size:14px}
 .mlog{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.mlog:first-of-type{border-top:0}
 .mlog .d{min-width:74px;font-weight:800}.mlog .c{margin-left:auto;font-weight:800;white-space:nowrap}
@@ -771,6 +772,21 @@ const DEFS={car:CAR_DEFAULT,moto:MOTO_DEFAULT,scooter:SCOOTER_DEFAULT};
 const mid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const fmtKm=n=>Number(n||0).toLocaleString('ko-KR');
 function addMonths(ds,m){const d=new Date(ds+'T00:00:00');d.setMonth(d.getMonth()+m);return ymd(d)}
+// 차종별 정비 주기: [항목, km, 개월, 근거] 근거 m=설명서·제조사 자료, g=일반 권장(설명서 확인 못 함)
+const CARE_PRESET=[
+ {re:/k\s*7|케이세븐/i,nm:'기아 K7 (2017)',items:[['엔진오일',15000,12,'m'],['오일필터',15000,12,'m'],['에어컨 필터',15000,12,'m'],['에어필터',40000,24,'g'],['타이어 위치 교환',10000,12,'g'],
+   ['브레이크액',50000,24,'m'],['냉각수',200000,120,'g'],['점화플러그',150000,0,'m'],['와이퍼',0,12,'g'],['배터리 점검',0,24,'g'],['자동차보험 만기',0,12,'m'],['정기검사',0,24,'m']]},
+ {re:/c\s*400|씨400/i,nm:'BMW C400X (2022)',items:[['엔진오일',10000,12,'m'],['오일필터',10000,12,'m'],['구동벨트 점검',15000,24,'g'],['웨이트롤러 점검',15000,24,'g'],['CVT 필터',20000,24,'g'],
+   ['에어필터',20000,24,'g'],['점화플러그',20000,24,'g'],['브레이크액',0,24,'g'],['보험 만기',0,12,'m'],['정기검사',0,24,'g']]},
+ {re:/포르자|forza/i,nm:'혼다 포르자350 (2022)',items:[['엔진오일',12000,12,'m'],['오일필터',24000,24,'g'],['구동벨트 점검',24000,24,'g'],['웨이트롤러 점검',24000,24,'g'],['에어필터',18000,24,'g'],
+   ['점화플러그',24000,24,'g'],['브레이크액',0,24,'g'],['냉각수',0,36,'g'],['보험 만기',0,12,'m'],['정기검사',0,24,'g']]}];
+const presetOf=v=>CARE_PRESET.find(p=>p.re.test(v.name||''));
+const nextDue=it=>it.months>0&&it.lastDate?addMonths(it.lastDate,+it.months):'';
+// 휴대폰 달력 파일 만들기(공통)
+function icsFile(o){const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');const tx=x=>String(x||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+  const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//garcia-hobby//KO\r\nBEGIN:VEVENT\r\nUID:${o.uid}@garcia-hobby\r\nDTSTAMP:${z(new Date())}\r\nDTSTART:${z(o.st)}\r\nDTEND:${z(o.en)}\r\nSUMMARY:${tx(o.title)}\r\n${o.loc?`LOCATION:${tx(o.loc)}\r\n`:''}${o.desc?`DESCRIPTION:${tx(o.desc)}\r\n`:''}BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${tx(o.alarm||o.title)}\r\nTRIGGER:-PT${o.min}M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=o.file;document.body.appendChild(a);a.click();a.remove();
+  toast('내려받은 파일을 누르고 저장할 곳은 "내 캘린더"를 고르세요')}
 function askNum(msg,def){const v=prompt(msg,def==null?'':String(def));if(v==null)return null;const n=parseInt(String(v).replace(/[^\d]/g,''),10);return isNaN(n)?null:n}
 function askDate(msg,def){const v=prompt(msg+'\n(예: 2026-12-03)',def||ymd(today));if(v==null)return null;const m=String(v).trim().replace(/[./]/g,'-').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(!m){alert('날짜를 2026-12-03 모양으로 써 주세요.');return null}return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`}
 // 예전 오토바이 한 대 기록을 차량 목록으로 옮김
@@ -824,8 +840,9 @@ function motoHTML(){
    <div class="card"><h2>🔧 정비 신호등</h2>
     ${st.map(({it,s})=>`<div class="mi"><i class="sig s-${s.c}"></i><div class="tx" data-medit="${it.id}"><b>${esc(it.name)}</b><small>${esc(s.t)}${s.left?' · '+s.left:''}</small>
       <small>주기: ${it.km>0?fmtKm(it.km)+'km':''}${it.km>0&&it.months>0?' 또는 ':''}${it.months>0?it.months+'개월':''}</small></div>
-      <button class="done" data-mdone="${it.id}">✔ 했어요</button></div>`).join('')}
+      <div class="mbt"><button class="done" data-mdone="${it.id}">✔ 했어요</button>${nextDue(it)?`<button class="icsb" data-mics="${it.id}">⏰ 알림</button>`:''}</div></div>`).join('')}
     <div class="note">🔴 지남 · 🟡 곧 해야 함 · 🟢 여유. 항목 이름을 누르면 주기를 고치거나 지울 수 있어요.</div>
+    ${presetOf(v)?`<button class="more" data-mpre>📘 ${presetOf(v).nm} 설명서 주기로 맞추기</button>`:''}
     <button class="more" data-madd>＋ 정비 항목 추가</button></div>
    <div class="card"><h2>🧾 정비 기록 <small class="pn">올해 ${fmtKm(cost)}원</small></h2>
     ${v.logs.length?[...v.logs].sort((a,c)=>c.date.localeCompare(a.date)).slice(0,30).map(l=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.item)}<br><small style="color:var(--sub)">${fmtKm(l.km)}km${l.shop?' · '+esc(l.shop):''}${l.memo?' · '+esc(l.memo):''}</small></span><span class="c">${l.cost?fmtKm(l.cost)+'원':''}</span></div>`).join(''):'<div class="empty">"✔ 했어요"를 누르면 여기에 쌓여요.</div>'}
@@ -835,7 +852,7 @@ function motoTodos(){const out=[];cars.list.forEach(v=>v.items.forEach(it=>{cons
 function carsCard(){const n=motoTodos().length;
   return cars.list.length?`${cars.list.map(v=>`${VT[v.type][0]} ${esc(v.name)}`).join(' · ')}${n?` · 🔴🟡 정비 ${n}개`:' · 정비 여유'}`:'차량을 등록해 주세요'}
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('[data-mreg],[data-mkm],[data-mdone],[data-medit],[data-madd],[data-mbike],[data-mnew],[data-msel],[data-madd-veh],[data-mcancel],[data-mdelveh]');if(!t)return;
+  const t=ev.target.closest('[data-mreg],[data-mkm],[data-mdone],[data-medit],[data-madd],[data-mbike],[data-mnew],[data-msel],[data-madd-veh],[data-mcancel],[data-mdelveh],[data-mics],[data-mpre]');if(!t)return;
   const TYPEOPT=[['car','🚗 자동차'],['moto','🏍️ 오토바이'],['scooter','🛵 스쿠터']];
   if(t.dataset.mnew){addingVeh=t.dataset.mnew;render();return}
   if(t.hasAttribute('data-mcancel')){addingVeh='';render();return}
@@ -847,6 +864,17 @@ document.addEventListener('click',ev=>{
     cars.list.push(v);cars.sel=v.id;addingVeh='';saveCars();render();scrollTo(0,0);
     toast(`${name} 등록했어요! 항목마다 "✔ 했어요"로 마지막에 한 날을 넣어 주세요.`);return}
   const v=curVeh();if(!v)return;
+  if(t.dataset.mics){const it=v.items.find(x=>x.id===t.dataset.mics),due=it&&nextDue(it);if(!due)return;(async()=>{
+    let A='14';try{A=JSON.parse(localStorage.getItem('my_alarm')||'{}').car||'14'}catch(_){}
+    const r=await formSheet(`⏰ ${esc(v.name)} · ${esc(it.name)}`,[{key:'d',label:`다음 할 날: ${due.replace(/-/g,'.')}<br>며칠 전에 울릴까요?`,type:'choice',value:A,options:[['7','1주 전'],['14','2주 전'],['30','한 달 전']]}],'알림 넣기');if(!r)return;
+    try{const o=JSON.parse(localStorage.getItem('my_alarm')||'{}');o.car=r.d;localStorage.setItem('my_alarm',JSON.stringify(o))}catch(_){}
+    const st=new Date(due+'T09:00:00');icsFile({uid:`${v.id}-${it.id}-${due}`,st,en:new Date(st.getTime()+18e5),title:`${VT[v.type][0]} ${v.name} ${it.name}`,
+      desc:`${it.name} 할 때예요. 주기: ${it.km>0?fmtKm(it.km)+'km':''}${it.km>0&&it.months>0?' 또는 ':''}${it.months>0?it.months+'개월':''}`,alarm:`${r.d==='30'?'한 달':r.d==='7'?'1주':'2주'} 뒤 ${v.name} ${it.name}`,min:+r.d*1440,file:`car_${due.replace(/-/g,'')}.ics`})})();return}
+  if(t.hasAttribute('data-mpre')){const P=presetOf(v);if(!P)return;(async()=>{
+    const rows=P.items.map(([n,k,m,src])=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #eee;font-size:16px"><span>${src==='m'?'📘':'🔧'} ${n}</span><b style="white-space:nowrap">${k?fmtKm(k)+'km':''}${k&&m?' / ':''}${m?(m%12?m+'개월':m/12+'년'):''}</b></div>`).join('');
+    const r=await formSheet(`📘 ${P.nm} 정비 주기`,[{key:'i',type:'info',label:`<span style="font-size:15px;font-weight:600">📘 설명서·제조사 자료 &nbsp; 🔧 일반 권장(설명서에서 숫자를 확인 못 함)<br>마지막에 한 날짜·기록은 그대로 두고 주기만 바꿔요.</span>${rows}`}],'이대로 맞추기');if(!r)return;
+    let up=0,add=0;P.items.forEach(([n,k,m])=>{const it=v.items.find(x=>x.name===n);if(it){it.km=k;it.months=m;up++}else{v.items.push({id:mid(),name:n,km:k,months:m,lastKm:'',lastDate:''});add++}});
+    saveCars();render();toast(`주기 ${up}개를 바꾸고 ${add}개를 새로 넣었어요`)})();return}
   if(t.hasAttribute('data-mkm')){(async()=>{const r=await formSheet(`🛣️ ${esc(v.name)} 주행거리`,[{key:'km',label:'지금 계기판 주행거리 (km)',type:'number',value:v.km,req:1}]);if(!r||r.km==null)return;
     if(r.km<(+v.km||0)&&!confirm('전보다 작은 숫자예요. 그래도 바꿀까요?'))return;v.km=r.km;v.kmDate=ymd(today);saveCars();render()})();return}
   if(t.dataset.mdone){const it=v.items.find(x=>x.id===t.dataset.mdone);if(!it)return;(async()=>{
@@ -1015,7 +1043,7 @@ function toast(msg){let t=document.getElementById('toastx');if(!t){t=document.cr
 function formSheet(title,fields,okText){return new Promise(res=>{
   const sh=document.getElementById('fsheet'),f=document.getElementById('fform');
   f.innerHTML=`<h2>${title}</h2>`+fields.map(x=>{
-    if(x.type==='info')return `<p style="font-size:19px;font-weight:700;line-height:1.5;margin:8px 0 16px">${x.label}</p>`;
+    if(x.type==='info')return `<div style="font-size:19px;font-weight:700;line-height:1.5;margin:8px 0 16px">${x.label}</div>`;
     if(x.type==='choice')return `<label>${x.label}</label><div class="seg" data-fk="${x.key}">${x.options.map(([v,l])=>`<button type="button" data-fv="${v}" class="${v===x.value?'on':''}">${l}</button>`).join('')}</div>`;
     return `<label>${x.label}${x.hint?` <small>${x.hint}</small>`:''}</label><input name="${x.key}" type="${x.type||'text'}" ${x.type==='number'?'inputmode="numeric"':''} value="${esc(x.value??'')}" placeholder="${esc(x.ph||'')}" ${x.req?'required':''}>`}).join('')
    +`<div class="btns"><button type="button" class="big ghost" data-fx>닫기</button><button class="big">${okText||'저장'}</button></div>${fields.del?'<button type="button" class="del" data-fdel>지우기</button>':''}`;
