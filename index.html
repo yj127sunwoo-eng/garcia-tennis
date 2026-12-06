@@ -424,18 +424,20 @@ function render(){
 
 // 휴대폰 달력(삼성 캘린더 등)에 넣을 .ics 파일: 전날 저녁 8시 + 2시간 전 알림
 async function icsDown(e){if(!e)return;
-  let A={pre:'60'};try{Object.assign(A,JSON.parse(localStorage.getItem('my_alarm')||'{}'))}catch(_){}
+  const op=e.kind==='open',K=op?'open':e.kind==='court'?'court':'pre';
+  let A={pre:'60',court:'60',open:'10'};try{Object.assign(A,JSON.parse(localStorage.getItem('my_alarm')||'{}'))}catch(_){}
   const r=await formSheet('⏰ 언제 알려 드릴까요?',[
-    {key:'pre',label:'경기 몇 시간 전에 울릴까요?',type:'choice',value:A.pre,options:[['30','30분 전'],['60','1시간 전'],['120','2시간 전'],['180','3시간 전']]}],'알림 넣기');
-  if(!r)return;localStorage.setItem('my_alarm',JSON.stringify(r));
+    {key:K,label:op?`${esc(e.place)} 예약이 열리기 몇 분 전에 울릴까요?`:e.kind==='court'?'코트 예약 시간 몇 시간 전에 울릴까요?':'경기 몇 시간 전에 울릴까요?',type:'choice',value:A[K],
+     options:op?[['30','30분 전'],['10','10분 전'],['5','5분 전'],['1','1분 전']]:[['30','30분 전'],['60','1시간 전'],['120','2시간 전'],['180','3시간 전']]}],'알림 넣기');
+  if(!r)return;A[K]=r[K];localStorage.setItem('my_alarm',JSON.stringify(A));r.pre=r[K];
   const st=new Date(`${e.date}T${e.t1||'08:00'}:00`),en=e.t2?new Date(`${e.date}T${e.t2}:00`):new Date(st.getTime()+2*36e5);
   const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
-  const pre=+r.pre||60;
+  const pre=+r.pre||(op?10:60);
   const who=[e.partner,e.op1,e.op2].filter(Boolean).join(', ');
-  const title=`🎾 ${e.kind==='court'?'코트 예약':'테니스'} ${courtBase(e.place)||e.place||''}`.trim();
+  const title=op?`⏰ ${e.place} 테니스장 예약 오픈`:`🎾 ${e.kind==='court'?'코트 예약':'테니스'} ${courtBase(e.place)||e.place||''}`.trim();
   const tx=x=>String(x||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
   const al=(m,d)=>`BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${tx(d)}\r\nTRIGGER:-PT${m}M\r\nEND:VALARM\r\n`;
-  const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//garcia-hobby//KO\r\nBEGIN:VEVENT\r\nUID:${e.id}@garcia-hobby\r\nDTSTAMP:${z(new Date())}\r\nDTSTART:${z(st)}\r\nDTEND:${z(en)}\r\nSUMMARY:${tx(title)}\r\nLOCATION:${tx(e.place)}\r\n${who?`DESCRIPTION:${tx('함께: '+who)}\r\n`:''}${al(pre,`${pre<60?pre+'분':pre/60+'시간'} 뒤 `+title)}END:VEVENT\r\nEND:VCALENDAR\r\n`;
+  const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//garcia-hobby//KO\r\nBEGIN:VEVENT\r\nUID:${e.id}@garcia-hobby\r\nDTSTAMP:${z(new Date())}\r\nDTSTART:${z(st)}\r\nDTEND:${z(en)}\r\nSUMMARY:${tx(title)}\r\nLOCATION:${tx(e.place)}\r\n${who?`DESCRIPTION:${tx('함께: '+who)}\r\n`:''}${op&&e.url?`URL:${e.url}\r\n`:''}${al(pre,`${pre<60?pre+'분':pre/60+'시간'} 뒤 `+title)}END:VEVENT\r\nEND:VCALENDAR\r\n`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=`tennis_${e.date.replace(/-/g,'')}.ics`;document.body.appendChild(a);a.click();a.remove();
   toast('내려받은 파일을 누르고 저장할 곳은 "내 캘린더"를 고르세요')}
 function itemRow(e){
@@ -458,7 +460,7 @@ function calHTML(){
     g+=`<button class="day ${k===ymd(today)?'today':''} ${k===sel?'sel':''} ${w===0?'sun':w===6?'sat':''}" data-day="${k}">${d}<div class="dots">${dots}</div></button>`;
   }
   const sd=new Date(sel+'T00:00:00');
-  const opens=(sel<ymd(today)?[]:COURTS.filter(c=>opensOn(c,sd))).map(c=>`<div class="ev"><div class="tx"><span class="tag t-open">예약 오픈</span><b>${esc(c.n)}</b><small>${hm(new Date(2000,0,1,c.h))}에 예약이 열려요</small></div></div>`).join('');
+  const opens=(sel<ymd(today)?[]:COURTS.filter(c=>opensOn(c,sd))).map(c=>`<div class="ev"><div class="tx"><span class="tag t-open">예약 오픈</span><b>${esc(c.n)}</b><small>${hm(new Date(2000,0,1,c.h))}에 예약이 열려요</small></div><div><button class="icsb" data-icso="${COURTS.indexOf(c)}|${sel}">⏰ 알림</button></div></div>`).join('');
   const day=items.filter(e=>e.date===sel&&shown(e)).sort((a,b)=>(a.t1||'').localeCompare(b.t1||''));
   return `<div class="card">
     <div class="mhead"><button data-mv="-1">‹</button><span class="t">${y}년 ${m+1}월</span><button data-mv="1">›</button></div>
@@ -606,6 +608,8 @@ f.onsubmit=ev=>{ev.preventDefault();
 document.addEventListener('click',ev=>{
   if(sheet.contains(ev.target))return;
   const ic=ev.target.closest('[data-ics]');if(ic){icsDown(items.find(x=>x.id===ic.dataset.ics));return}
+  const io=ev.target.closest('[data-icso]');if(io){const [i,d]=io.dataset.icso.split('|'),c=COURTS[+i],h=String(c.h).padStart(2,'0');
+    icsDown({id:`open${i}-${d}`,kind:'open',date:d,t1:`${h}:00`,t2:`${h}:10`,place:c.n,url:c.site||''});return}
   const ed=ev.target.closest('[data-edit]');if(ed){openSheet(items.find(x=>x.id===ed.dataset.edit));return}
   const t=ev.target.closest('button');if(!t)return;
   if(t.dataset.hob){hob=t.dataset.hob;render();scrollTo(0,0)}
