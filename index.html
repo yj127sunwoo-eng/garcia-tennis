@@ -424,13 +424,13 @@ function render(){
 
 // 휴대폰 달력(삼성 캘린더 등)에 넣을 .ics 파일: 전날 저녁 8시 + 2시간 전 알림
 async function icsDown(e){if(!e)return;
-  let A={pre:'120'};try{Object.assign(A,JSON.parse(localStorage.getItem('my_alarm')||'{}'))}catch(_){}
+  let A={pre:'60'};try{Object.assign(A,JSON.parse(localStorage.getItem('my_alarm')||'{}'))}catch(_){}
   const r=await formSheet('⏰ 언제 알려 드릴까요?',[
     {key:'pre',label:'경기 몇 시간 전에 울릴까요?',type:'choice',value:A.pre,options:[['30','30분 전'],['60','1시간 전'],['120','2시간 전'],['180','3시간 전']]}],'알림 넣기');
   if(!r)return;localStorage.setItem('my_alarm',JSON.stringify(r));
   const st=new Date(`${e.date}T${e.t1||'08:00'}:00`),en=e.t2?new Date(`${e.date}T${e.t2}:00`):new Date(st.getTime()+2*36e5);
   const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
-  const pre=+r.pre||120;
+  const pre=+r.pre||60;
   const who=[e.partner,e.op1,e.op2].filter(Boolean).join(', ');
   const title=`🎾 ${e.kind==='court'?'코트 예약':'테니스'} ${courtBase(e.place)||e.place||''}`.trim();
   const tx=x=>String(x||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
