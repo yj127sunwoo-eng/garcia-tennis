@@ -424,19 +424,18 @@ function render(){
 
 // 휴대폰 달력(삼성 캘린더 등)에 넣을 .ics 파일: 전날 저녁 8시 + 2시간 전 알림
 async function icsDown(e){if(!e)return;
-  let A={eve:'20',pre:'120'};try{Object.assign(A,JSON.parse(localStorage.getItem('my_alarm')||'{}'))}catch(_){}
+  let A={pre:'120'};try{Object.assign(A,JSON.parse(localStorage.getItem('my_alarm')||'{}'))}catch(_){}
   const r=await formSheet('⏰ 언제 알려 드릴까요?',[
-    {key:'eve',label:'전날 저녁',type:'choice',value:A.eve,options:[['0','안 함'],['19','7시'],['20','8시'],['21','9시']]},
-    {key:'pre',label:'경기 당일',type:'choice',value:A.pre,options:[['0','안 함'],['60','1시간 전'],['120','2시간 전'],['180','3시간 전']]}],'알림 넣기');
+    {key:'pre',label:'경기 몇 시간 전에 울릴까요?',type:'choice',value:A.pre,options:[['30','30분 전'],['60','1시간 전'],['120','2시간 전'],['180','3시간 전']]}],'알림 넣기');
   if(!r)return;localStorage.setItem('my_alarm',JSON.stringify(r));
   const st=new Date(`${e.date}T${e.t1||'08:00'}:00`),en=e.t2?new Date(`${e.date}T${e.t2}:00`):new Date(st.getTime()+2*36e5);
   const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
-  const eve=new Date(st.getFullYear(),st.getMonth(),st.getDate()-1,+r.eve||20,0),mb=+r.eve?Math.round((st-eve)/6e4):0,pre=+r.pre;
+  const pre=+r.pre||120;
   const who=[e.partner,e.op1,e.op2].filter(Boolean).join(', ');
   const title=`🎾 ${e.kind==='court'?'코트 예약':'테니스'} ${courtBase(e.place)||e.place||''}`.trim();
   const tx=x=>String(x||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
   const al=(m,d)=>`BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${tx(d)}\r\nTRIGGER:-PT${m}M\r\nEND:VALARM\r\n`;
-  const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//garcia-hobby//KO\r\nBEGIN:VEVENT\r\nUID:${e.id}@garcia-hobby\r\nDTSTAMP:${z(new Date())}\r\nDTSTART:${z(st)}\r\nDTEND:${z(en)}\r\nSUMMARY:${tx(title)}\r\nLOCATION:${tx(e.place)}\r\n${who?`DESCRIPTION:${tx('함께: '+who)}\r\n`:''}${mb&&mb>pre?al(mb,'내일 '+title):''}${e.t1&&pre?al(pre,`${pre/60}시간 뒤 `+title):''}END:VEVENT\r\nEND:VCALENDAR\r\n`;
+  const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//garcia-hobby//KO\r\nBEGIN:VEVENT\r\nUID:${e.id}@garcia-hobby\r\nDTSTAMP:${z(new Date())}\r\nDTSTART:${z(st)}\r\nDTEND:${z(en)}\r\nSUMMARY:${tx(title)}\r\nLOCATION:${tx(e.place)}\r\n${who?`DESCRIPTION:${tx('함께: '+who)}\r\n`:''}${al(pre,`${pre<60?pre+'분':pre/60+'시간'} 뒤 `+title)}END:VEVENT\r\nEND:VCALENDAR\r\n`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=`tennis_${e.date.replace(/-/g,'')}.ics`;document.body.appendChild(a);a.click();a.remove();
   toast('내려받은 파일을 누르고 저장할 곳은 "내 캘린더"를 고르세요')}
 function itemRow(e){
