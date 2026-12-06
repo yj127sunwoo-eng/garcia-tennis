@@ -133,6 +133,7 @@ nav button{font-size:15px}
 .gpass .lb{font-size:16px;color:#f3d9c4;font-weight:700}.gpass .cnt{font-size:44px;font-weight:900;letter-spacing:-1px}.gpass .cnt span{font-size:20px;color:#f3d9c4}
 .gpass small{color:#f3d9c4;font-size:15px}
 .gdots{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.gdot{width:20px;height:20px;border-radius:50%;border:2px solid #f3d9c4}.gdot.on{background:#d4e83a;border-color:#d4e83a}
+.icsb{border:1.5px solid #1f7a4d;background:#fff;color:#1f7a4d;border-radius:20px;padding:7px 11px;font-size:15px;font-weight:800;white-space:nowrap}
 .gbtns{display:flex;gap:8px;margin-top:12px}.gbtns button{flex:2;border:0;border-radius:12px;padding:13px 6px;font-size:17px;font-weight:800;background:#d4e83a;color:#3d1f0e}
 .gbtns button.sub{flex:1;background:rgba(255,255,255,.15);color:#fff}
 .gmin{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.gmin button{border:2px solid var(--acc);background:#fff;color:var(--acc);border-radius:12px;padding:12px 2px;font-weight:800;font-size:16px}
@@ -421,11 +422,23 @@ function render(){
   if(tab==='rec')app.innerHTML=subTabs()+recHTML();
 }
 
+// 휴대폰 달력(삼성 캘린더 등)에 넣을 .ics 파일: 전날 저녁 8시 + 2시간 전 알림
+function icsDown(e){if(!e)return;
+  const st=new Date(`${e.date}T${e.t1||'08:00'}:00`),en=e.t2?new Date(`${e.date}T${e.t2}:00`):new Date(st.getTime()+2*36e5);
+  const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const eve=new Date(st.getFullYear(),st.getMonth(),st.getDate()-1,20,0),mb=Math.round((st-eve)/6e4);
+  const who=[e.partner,e.op1,e.op2].filter(Boolean).join(', ');
+  const title=`🎾 ${e.kind==='court'?'코트 예약':'테니스'} ${courtBase(e.place)||e.place||''}`.trim();
+  const tx=x=>String(x||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+  const al=(m,d)=>`BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${tx(d)}\r\nTRIGGER:-PT${m}M\r\nEND:VALARM\r\n`;
+  const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//garcia-hobby//KO\r\nBEGIN:VEVENT\r\nUID:${e.id}@garcia-hobby\r\nDTSTAMP:${z(new Date())}\r\nDTSTART:${z(st)}\r\nDTEND:${z(en)}\r\nSUMMARY:${tx(title)}\r\nLOCATION:${tx(e.place)}\r\n${who?`DESCRIPTION:${tx('함께: '+who)}\r\n`:''}${mb>120?al(mb,'내일 '+title):''}${e.t1?al(120,'2시간 뒤 '+title):''}END:VEVENT\r\nEND:VCALENDAR\r\n`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=`tennis_${e.date.replace(/-/g,'')}.ics`;document.body.appendChild(a);a.click();a.remove();
+  toast('내려받은 파일을 누르고 저장할 곳은 "내 캘린더"를 고르세요')}
 function itemRow(e){
   const time=e.t1?esc(e.t1)+(e.t2?'~'+esc(e.t2):''):'';
-  if(e.kind==='court')return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-court">코트 예약</span><b>${esc(e.place||'코트')}</b><small>${time} ${e.from!=='kakao'?esc(e.memo||''):''}</small></div></div>`;
+  if(e.kind==='court')return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-court">코트 예약</span><b>${esc(e.place||'코트')}</b><small>${time} ${e.from!=='kakao'?esc(e.memo||''):''}</small></div>${e.date>=ymd(today)?`<div><button class="icsb" data-ics="${e.id}">⏰ 알림</button></div>`:''}</div>`;
   const gn=n=>esc(n)+(isG(e,n)?'<span class="gtag">게스트</span>':'');const who=[e.partner,e.op1,e.op2].filter(Boolean).map(gn).join(' · ');
-  const right='';
+  const right=e.date>=ymd(today)?`<button class="icsb" data-ics="${e.id}">⏰ 알림</button>`:'';
   return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-game">경기</span><b>${esc(e.place||'')}</b> <small>${time}</small><div class="who">${who||(peopleOf(e).length?peopleOf(e).map(esc).join('·'):'')||(e.memo?'':'<span style="color:var(--sub)">친구 미입력</span>')}</div>${e.memo&&e.from!=='kakao'?`<small>${esc(e.memo)}</small>`:''}</div><div>${right}</div></div>`;
 }
 
@@ -588,6 +601,7 @@ f.onsubmit=ev=>{ev.preventDefault();
 
 document.addEventListener('click',ev=>{
   if(sheet.contains(ev.target))return;
+  const ic=ev.target.closest('[data-ics]');if(ic){icsDown(items.find(x=>x.id===ic.dataset.ics));return}
   const ed=ev.target.closest('[data-edit]');if(ed){openSheet(items.find(x=>x.id===ed.dataset.edit));return}
   const t=ev.target.closest('button');if(!t)return;
   if(t.dataset.hob){hob=t.dataset.hob;render();scrollTo(0,0)}
