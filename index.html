@@ -439,7 +439,7 @@ async function icsDown(e){if(!e)return;
   const tx=x=>String(x||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
   const al=(m,d)=>`BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${tx(d)}\r\nTRIGGER:-PT${m}M\r\nEND:VALARM\r\n`;
   const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//garcia-hobby//KO\r\nBEGIN:VEVENT\r\nUID:${e.id}@garcia-hobby\r\nDTSTAMP:${z(new Date())}\r\nDTSTART:${z(st)}\r\nDTEND:${z(en)}\r\nSUMMARY:${tx(title)}\r\nLOCATION:${tx(e.place)}\r\n${who?`DESCRIPTION:${tx('함께: '+who)}\r\n`:''}${op&&e.url?`URL:${e.url}\r\n`:''}${al(pre,`${pre<60?pre+'분':pre/60+'시간'} 뒤 `+title)}END:VEVENT\r\nEND:VCALENDAR\r\n`;
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=`tennis_${e.date.replace(/-/g,'')}.ics`;document.body.appendChild(a);a.click();a.remove();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=`tennis_${e.date.replace(/-/g,'')}_${Date.now().toString(36)}.ics`;document.body.appendChild(a);a.click();a.remove();
   toast('내려받은 파일을 누르고 저장할 곳은 "내 캘린더"를 고르세요')}
 function itemRow(e){
   const time=e.t1?esc(e.t1)+(e.t2?'~'+esc(e.t2):''):'';
@@ -793,7 +793,7 @@ const nextDue=(it,v)=>[it.months>0&&it.lastDate?addMonths(it.lastDate,+it.months
 // 휴대폰 달력 파일 만들기(공통)
 function icsFile(o){const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');const tx=x=>String(x||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
   const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//garcia-hobby//KO\r\nBEGIN:VEVENT\r\nUID:${o.uid}@garcia-hobby\r\nDTSTAMP:${z(new Date())}\r\nDTSTART:${z(o.st)}\r\nDTEND:${z(o.en)}\r\nSUMMARY:${tx(o.title)}\r\n${o.loc?`LOCATION:${tx(o.loc)}\r\n`:''}${o.desc?`DESCRIPTION:${tx(o.desc)}\r\n`:''}BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${tx(o.alarm||o.title)}\r\nTRIGGER:-PT${o.min}M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=o.file;document.body.appendChild(a);a.click();a.remove();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=o.file.replace(/\.ics$/,`_${Date.now().toString(36)}.ics`);document.body.appendChild(a);a.click();a.remove();
   toast('내려받은 파일을 누르고 저장할 곳은 "내 캘린더"를 고르세요')}
 function askNum(msg,def){const v=prompt(msg,def==null?'':String(def));if(v==null)return null;const n=parseInt(String(v).replace(/[^\d]/g,''),10);return isNaN(n)?null:n}
 function askDate(msg,def){const v=prompt(msg+'\n(예: 2026-12-03)',def||ymd(today));if(v==null)return null;const m=String(v).trim().replace(/[./]/g,'-').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(!m){alert('날짜를 2026-12-03 모양으로 써 주세요.');return null}return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`}
