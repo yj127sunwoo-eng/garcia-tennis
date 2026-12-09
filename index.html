@@ -234,6 +234,7 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
   <button data-hob="moto"><b>🚗</b>차량</button>
   <button data-hob="guitar"><b class="cg-b"><svg class="cg-ic" viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(32 33) scale(1.32) rotate(-35) translate(-32 -32)"><rect x="29.2" y="3" width="5.6" height="9" rx="1.5" fill="#6b3f1e"/><circle cx="28.4" cy="5.5" r="1" fill="#d9c08a"/><circle cx="28.4" cy="9.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="5.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="9.5" r="1" fill="#d9c08a"/><rect x="30" y="11" width="4" height="22" fill="#4a2a12"/><path d="M32 30c-7 0-10 4-9 8 1 3-3 5-3 10 0 7 6 12 12 12s12-5 12-12c0-5-4-7-3-10 1-4-2-8-9-8z" fill="#e3a95c" stroke="#9a5f25" stroke-width="1.6"/><circle cx="32" cy="41" r="4.2" fill="#3b230f"/><circle cx="32" cy="41" r="5.4" fill="none" stroke="#9a5f25" stroke-width="1"/><rect x="27.5" y="51" width="9" height="2.6" rx="1" fill="#4a2a12"/><g stroke="#f4ead8" stroke-width=".5"><line x1="31" y1="11" x2="31" y2="52"/><line x1="33" y1="11" x2="33" y2="52"/></g></g></svg></b>기타</button>
   <button data-hob="ai"><b>🤖</b>AI</button>
+  <button data-hob="work"><b>💼</b>업무</button>
 </nav>
 
 <div class="sheet" id="fsheet"><form class="fbox" id="fform"></form></div>
@@ -296,6 +297,7 @@ let moto;try{moto=JSON.parse(localStorage.getItem('my_moto'))||null}catch(e){mot
 let cars;try{cars=JSON.parse(localStorage.getItem('my_cars'))||null}catch(e){cars=null}
 let guitar;try{guitar=JSON.parse(localStorage.getItem('my_guitar'))||null}catch(e){guitar=null}
 let aidev;try{aidev=JSON.parse(localStorage.getItem('my_ai'))||null}catch(e){aidev=null}
+let work;try{work=JSON.parse(localStorage.getItem('my_work'))||null}catch(e){work=null}
 let custom;try{custom=JSON.parse(localStorage.getItem('my_custom'))||[]}catch(e){custom=[]}
 // ☁️ 기록 보관함: Firestore garcia/{열쇠}/data/all 한 문서에 전체 기록을 보관한다.
 // 열쇠(긴 무작위 글자)를 아는 기기만 읽고 쓸 수 있다. 열쇠는 이 휴대폰(localStorage my_cloud)과 "다른 기기 링크"에만 있다.
@@ -308,7 +310,7 @@ function touch(){localStorage.setItem('my_updated',String(Date.now()));clearTime
 function setCloud(t){cloudSt=t;const el=document.getElementById('cloudSt');if(el)el.textContent=t}
 async function cloudPush(){
   try{const up=localStorage.getItem('my_updated')||String(Date.now());
-    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE],cars,guitar,custom,aidev})},updated:{integerValue:up}}};
+    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE],cars,guitar,custom,aidev,work})},updated:{integerValue:up}}};
     const r=await fetch(cloudUrl(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok)throw 0;const d=new Date();setCloud(`☁️ 저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -318,7 +320,7 @@ async function cloudPull(){
     if(r.status===404){cloudPush();return}
     if(!r.ok)throw 0;const f=(await r.json()).fields||{};
     const cu=+(f.updated&&f.updated.integerValue||0),lu=+(localStorage.getItem('my_updated')||0);
-    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(d.cars&&Array.isArray(d.cars.list)){cars=d.cars;localStorage.setItem('my_cars',JSON.stringify(cars))}else if(d.moto&&d.moto.bike&&!cars.list.length){cars={sel:'',list:[{id:mid(),type:'moto',name:d.moto.bike.name,year:d.moto.bike.year,km:d.moto.bike.km,kmDate:d.moto.bike.kmDate,items:d.moto.items||[],logs:d.moto.logs||[]}]};localStorage.setItem('my_cars',JSON.stringify(cars))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}if(d.aidev&&typeof d.aidev==='object'){aidev=d.aidev;localStorage.setItem('my_ai',JSON.stringify(aidev))}if(Array.isArray(d.custom)){custom=d.custom;localStorage.setItem('my_custom',JSON.stringify(custom))}
+    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(d.cars&&Array.isArray(d.cars.list)){cars=d.cars;localStorage.setItem('my_cars',JSON.stringify(cars))}else if(d.moto&&d.moto.bike&&!cars.list.length){cars={sel:'',list:[{id:mid(),type:'moto',name:d.moto.bike.name,year:d.moto.bike.year,km:d.moto.bike.km,kmDate:d.moto.bike.kmDate,items:d.moto.items||[],logs:d.moto.logs||[]}]};localStorage.setItem('my_cars',JSON.stringify(cars))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}if(d.aidev&&typeof d.aidev==='object'){aidev=d.aidev;localStorage.setItem('my_ai',JSON.stringify(aidev))}if(d.work&&typeof d.work==='object'){work=d.work;localStorage.setItem('my_work',JSON.stringify(work))}if(Array.isArray(d.custom)){custom=d.custom;localStorage.setItem('my_custom',JSON.stringify(custom))}
       localStorage.setItem('my_items',JSON.stringify(items));localStorage.setItem('my_notname',JSON.stringify([...HIDE]));localStorage.setItem('my_updated',String(cu));render();setCloud('☁️ 보관함에서 불러옴')}
     else if(cu<lu)cloudPush();else setCloud('☁️ 보관함과 같아요');
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -375,7 +377,7 @@ let timer=null;
 
 let hob=localStorage.getItem('my_hob')||'home';
 const GICON=`<svg class="cg-ic" viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(32 33) scale(1.32) rotate(-35) translate(-32 -32)"><rect x="29.2" y="3" width="5.6" height="9" rx="1.5" fill="#6b3f1e"/><circle cx="28.4" cy="5.5" r="1" fill="#d9c08a"/><circle cx="28.4" cy="9.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="5.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="9.5" r="1" fill="#d9c08a"/><rect x="30" y="11" width="4" height="22" fill="#4a2a12"/><path d="M32 30c-7 0-10 4-9 8 1 3-3 5-3 10 0 7 6 12 12 12s12-5 12-12c0-5-4-7-3-10 1-4-2-8-9-8z" fill="#e3a95c" stroke="#9a5f25" stroke-width="1.6"/><circle cx="32" cy="41" r="4.2" fill="#3b230f"/><circle cx="32" cy="41" r="5.4" fill="none" stroke="#9a5f25" stroke-width="1"/><rect x="27.5" y="51" width="9" height="2.6" rx="1" fill="#4a2a12"/><g stroke="#f4ead8" stroke-width=".5"><line x1="31" y1="11" x2="31" y2="52"/><line x1="33" y1="11" x2="33" y2="52"/></g></g></svg>`;
-const HOBNAME={home:'🗂️ 가르시아 취미노트',tennis:'🎾 테니스',moto:'🚗 차량 관리',ai:'🤖 AI 개발',guitar:'클래식기타 레슨 수첩'};
+const HOBNAME={home:'🗂️ 가르시아 취미노트',tennis:'🎾 테니스',moto:'🚗 차량 관리',ai:'🤖 AI 개발',work:'💼 업무 일정',guitar:'클래식기타 레슨 수첩'};
 // ===== 취미 화면 공통: 맨 위 해야 할 일정 · 그다음 기록 대시보드 =====
 function todoCard(list,empty,extra){return `<div class="card"><h2>📌 해야 할 일정</h2>${list.length?list.map(x=>`<div class="todo"><i class="sig s-${x.c}"></i><span>${x.ic} ${esc(x.t)}</span><span class="w">${esc(x.w)}</span></div>`).join(''):`<div class="empty">${empty}</div>`}${extra||''}</div>`}
 function last6(){const a=[];for(let i=5;i>=0;i--){const d=new Date(today.getFullYear(),today.getMonth()-i,1);a.push({k:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,m:d.getMonth()+1})}return a}
@@ -416,6 +418,7 @@ function render(){
   if(ch){app.innerHTML=customHTML(ch);return}
   if(hob==='moto'){app.innerHTML=motoHTML();return}
   if(hob==='ai'){app.innerHTML=aiHTML();return}
+  if(hob==='work'){app.innerHTML=workHTML();return}
   if(hob==='guitar'){app.innerHTML=guitarHTML();return}
   if(!['cal','clock','rec'].includes(tab))tab='cal';
   if(tab==='cal')app.innerHTML=subTabs()+tennisTop()+calHTML();
@@ -1065,6 +1068,49 @@ function formSheet(title,fields,okText){return new Promise(res=>{
 
 // ===== 🤖 AI 개발 (강의 일정 · 개발 일정) =====
 // aidev = {lec:[{id,date,time,title,place,att:''|'y'|'n'}], dev:[{id,name,start,due,st:'plan'|'doing'|'done',pct,memo}]}
+
+// ===== 💼 업무 일정 =====
+// work = {ev:[{id,date,time,end,title,place,memo}]}
+function wInit(){if(!work||typeof work!=='object')work={};work.ev=work.ev||[]}
+const saveWork=()=>{localStorage.setItem('my_work',JSON.stringify(work));touch()};
+const wSort=(a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''));
+function workTodos(days){wInit();const td=ymd(today),to=ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+days));
+  return work.ev.filter(e=>e.date>=td&&e.date<=to).sort(wSort).map(e=>({ic:'💼',c:e.date===td?'yel':'grn',t:e.title,w:`${mdw(e.date)}${e.time?' '+e.time:''}`}))}
+function workCard(){wInit();const td=ymd(today),n=work.ev.filter(e=>e.date>=td).sort(wSort)[0];
+  return n?`다음: ${mdw(n.date)}${n.time?' '+n.time:''} ${esc(n.title)}`:'업무 일정을 넣어 보세요'}
+function workHTML(){wInit();const td=ymd(today),mo=td.slice(0,7);
+  const up=work.ev.filter(e=>e.date>=td).sort(wSort),past=work.ev.filter(e=>e.date<td).sort((a,b)=>-wSort(a,b));
+  const wk=d=>{const x=new Date(d+'T00:00:00'),s=new Date(today.getFullYear(),today.getMonth(),today.getDate()-((today.getDay()+6)%7));return x>=s&&x<new Date(s.getTime()+7*864e5)};
+  const ms=last6();ms.forEach(o=>o.v=work.ev.filter(e=>e.date.startsWith(o.k)).length);
+  const row=e=>{const d=dleft(e.date);return `<div class="mi"><span class="aid ${d<=1&&d>=0?'hot':''}">${e.date<td?mdw(e.date):ddTxt(d)}</span><div class="tx" data-wedit="${e.id}"><b>${esc(e.title)}</b><small>${mdw(e.date)}${e.time?' '+esc(e.time):''}${e.end?'~'+esc(e.end):''}${e.place?' · '+esc(e.place):''}</small>${e.memo?`<small>📝 ${esc(e.memo)}</small>`:''}</div>
+    ${e.date>=td&&e.time?`<button class="icsb" data-wics="${e.id}">⏰ 알림</button>`:''}</div>`};
+  return `${todoCard(workTodos(14),'2주 안의 업무 일정이 없어요')}
+   <div class="card"><h2>📊 업무 한눈에</h2>
+    <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>${work.ev.filter(e=>wk(e.date)).length}건</b><span>이번 주</span></div><div><b>${work.ev.filter(e=>e.date.startsWith(mo)).length}건</b><span>이번 달</span></div><div><b>${up.length?ddTxt(dleft(up[0].date)):'-'}</b><span>다음 일정</span></div></div>
+    <div class="note" style="margin:16px 0 6px">📅 월별 업무 일정</div>${bars6(ms,'#5a4fcf',v=>v+'건')}</div>
+   <button class="big" data-wadd>＋ 업무 일정 넣기</button><div style="height:12px"></div>
+   <div class="card"><h2>🗓️ 다가올 일정 <small class="pn">${up.length}건</small></h2>${up.length?up.slice(0,30).map(row).join(''):'<div class="empty">다가올 업무 일정이 없어요</div>'}
+    <div class="note">일정을 누르면 고치거나 지울 수 있어요. 업무 일정은 가르시아 휴대폰과 개인 보관함에만 저장돼요.</div></div>
+   ${past.length?`<div class="card"><h2>📝 지난 일정 <small class="pn">${past.length}건</small></h2>${past.slice(0,20).map(row).join('')}</div>`:''}`}
+function wForm(e){const fl=[{key:'title',label:'무슨 일정',ph:'예: 주간 회의, 거래처 미팅',value:e?e.title:'',req:1},{key:'date',label:'날짜',type:'date',value:e?e.date:ymd(today),req:1},
+  {key:'time',label:'시작 시간',type:'time',value:e?e.time:'09:00'},{key:'end',label:'끝나는 시간',hint:'비워 둬도 돼요',type:'time',value:e?e.end:''},
+  {key:'place',label:'장소',hint:'비워 둬도 돼요',value:e?e.place:''},{key:'memo',label:'메모',hint:'비워 둬도 돼요',value:e?e.memo:''}];
+  if(!e)fl.push({key:'rep',label:'매주 반복',type:'choice',value:'0',options:[['0','한 번'],['3','4주'],['7','8주'],['11','12주']]});else fl.del=1;return fl}
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('[data-wadd],[data-wedit],[data-wics]');if(!t)return;wInit();
+  if(t.hasAttribute('data-wadd')){(async()=>{const r=await formSheet('💼 업무 일정 넣기',wForm());if(!r)return;const n=+r.rep||0;
+    for(let i=0;i<=n;i++){const d=new Date(r.date+'T00:00:00');d.setDate(d.getDate()+7*i);work.ev.push({id:mid(),date:ymd(d),time:r.time,end:r.end,title:r.title,place:r.place,memo:r.memo})}
+    saveWork();render();toast(n?`${n+1}주 일정을 넣었어요`:'업무 일정을 넣었어요')})();return}
+  if(t.dataset.wedit){const e=work.ev.find(x=>x.id===t.dataset.wedit);if(!e)return;(async()=>{const r=await formSheet('💼 업무 일정 고치기',wForm(e));if(!r)return;
+    if(r==='__del__')work.ev=work.ev.filter(x=>x!==e);else Object.assign(e,{date:r.date,time:r.time,end:r.end,title:r.title,place:r.place,memo:r.memo});saveWork();render()})();return}
+  if(t.dataset.wics){const e=work.ev.find(x=>x.id===t.dataset.wics);if(!e)return;(async()=>{
+    let A='30';try{A=JSON.parse(localStorage.getItem('my_alarm')||'{}').work||'30'}catch(_){}
+    const r=await formSheet(`⏰ ${esc(e.title)}`,[{key:'m',label:'몇 분 전에 울릴까요?',type:'choice',value:A,options:[['10','10분 전'],['30','30분 전'],['60','1시간 전'],['1440','하루 전']]}],'알림 넣기');if(!r)return;
+    try{const o=JSON.parse(localStorage.getItem('my_alarm')||'{}');o.work=r.m;localStorage.setItem('my_alarm',JSON.stringify(o))}catch(_){}
+    const st=new Date(`${e.date}T${e.time}:00`),en=e.end?new Date(`${e.date}T${e.end}:00`):new Date(st.getTime()+36e5);
+    const w={'10':'10분','30':'30분','60':'1시간','1440':'하루'}[r.m];
+    icsFile({uid:`work-${e.id}`,st,en,title:`💼 ${e.title}`,loc:e.place,desc:e.memo,alarm:`${w} 뒤 ${e.title}`,min:+r.m,file:`work_${e.date.replace(/-/g,'')}.ics`})})();return}
+});
 function aiInit(){if(!aidev||typeof aidev!=='object')aidev={};aidev.lec=aidev.lec||[];aidev.dev=aidev.dev||[]}
 const saveAi=()=>{localStorage.setItem('my_ai',JSON.stringify(aidev));touch()};
 const DST={plan:['계획','#8a96ad'],doing:['진행 중','#2f6fc4'],done:['완료','#1f8a4c']};
@@ -1154,6 +1200,7 @@ function homeHTML(){
   guitarTodos().forEach(x=>todos.push(x));
   customTodos().forEach(x=>todos.push(x));
   aiTodos().forEach(x=>todos.push(x));
+  workTodos(7).forEach(x=>todos.push(x));
   const tg=items.filter(e=>e.kind==='game'&&e.date<=td);
   const nextT=items.filter(e=>e.date>=td&&shown(e)).sort((a,b)=>a.date.localeCompare(b.date))[0];
   const mt=motoTodos();
@@ -1161,6 +1208,7 @@ function homeHTML(){
    <button class="hcard" data-hob="tennis"><span class="ic">🎾</span><span class="tx"><b>테니스</b><small>이번 달 ${tg.filter(e=>e.date.startsWith(mo)).length}번 · 전체 ${tg.length}번${nextT?` · 다음 ${+nextT.date.slice(5,7)}/${+nextT.date.slice(8)}`:''}</small></span>›</button>
    <button class="hcard" data-hob="moto"><span class="ic">🚗</span><span class="tx"><b>차량 관리</b><small>${carsCard()}</small></span>›</button>
    <button class="hcard" data-hob="guitar"><span class="ic">${GICON}</span><span class="tx"><b>클래식기타</b><small>레슨 올해 ${(guitar&&guitar.lessons||[]).filter(l=>l.date.startsWith(today.getFullYear()+'-')).length}번 · 이번 주 연습 ${hm2(gWeekMin())}</small></span>›</button>
+   <button class="hcard" data-hob="work"><span class="ic">💼</span><span class="tx"><b>업무 일정</b><small>${workCard()}</small></span>›</button>
    <button class="hcard" data-hob="ai"><span class="ic">🤖</span><span class="tx"><b>AI 개발</b><small>${aiCard()}</small></span>›</button>
    ${customCards()}
    <button class="hcard" data-addhobby><span class="ic">➕</span><span class="tx"><b>취미 추가</b><small>일정형 · 정비형 · 레슨형 중 골라서 만들어요</small></span></button>`;
