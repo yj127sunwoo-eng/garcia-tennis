@@ -28,8 +28,9 @@ nav button.on{color:var(--acc)}
 .big{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:19px;font-weight:800;background:var(--acc);color:#fff}
 .ghost{border:2px solid var(--acc);background:#fff;color:var(--acc)}
 /* 달력 */
-.wday{min-height:66px;font-size:15px;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;gap:2px}
-.wday .wl{display:block;font-style:normal;font-size:10.5px;font-weight:700;line-height:1.25;background:#ece9ff;color:#4a3fb8;border-radius:4px;padding:1px 2px;overflow:hidden;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card.wcal{padding:16px 6px}.card.wcal h2,.card.wcal .note,.card.wcal .seg,.card.wcal .mhead{margin-left:8px;margin-right:8px}.card.wcal .grid{gap:2px}
+.wday{min-height:84px;font-size:14px;padding:2px 1px;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.wday .wl{display:block;font-style:normal;font-size:12px;font-weight:700;line-height:1.2;background:#ece9ff;color:#4a3fb8;border-radius:4px;padding:1px 2px;overflow:hidden;word-break:break-all;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .wday .wl.past{background:#eef0f4;color:#8a96ad}.wday .wm{font-style:normal;font-size:10px;color:var(--sub)}
 .day.sel .wl{background:#fff;color:#4a3fb8}.day.sel .wm{color:#fff}
 .mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -1104,9 +1105,12 @@ function wCal(row){const td=ymd(today);if(!wView)wView=new Date(today.getFullYea
   const y=wView.getFullYear(),m=wView.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),mk=`${y}-${pad(m+1)}`;
   let g=DOW.map(d=>`<div class="dow">${d}</div>`).join('');for(let i=0;i<first;i++)g+='<div class="day out"></div>';
   for(let d=1;d<=n;d++){const k=`${mk}-${pad(d)}`,w=new Date(y,m,d).getDay(),L=work.ev.filter(e=>e.date===k).sort(wSort);
-    g+=`<button class="day wday ${k===td?'today':''} ${k===wSel?'sel':''} ${w===0?'sun':w===6?'sat':''}" data-wday="${k}">${d}${L.slice(0,2).map(e=>`<i class="wl${e.date<td?' past':''}">${esc(e.title)}</i>`).join('')}${L.length>2?`<i class="wm">+${L.length-2}</i>`:''}</button>`}
+    g+=`<button class="day wday ${k===td?'today':''} ${k===wSel?'sel':''} ${w===0?'sun':w===6?'sat':''}" data-wday="${k}">${d}${L.slice(0,3).map(e=>`<i class="wl${e.date<td?' past':''}">${esc(e.title)}</i>`).join('')}${L.length>3?`<i class="wm">+${L.length-3}</i>`:''}</button>`}
   const day=work.ev.filter(e=>e.date===wSel).sort(wSort),cnt=work.ev.filter(e=>e.date.startsWith(mk)).length;
-  return `<div class="card"><h2>🗓️ 한 달 일정 <small class="pn">${cnt}건</small></h2>
+  const t0=new Date(today.getFullYear(),today.getMonth(),1),t1=new Date(today.getFullYear(),today.getMonth()+1,1),ck=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}`,
+    nc=d=>work.ev.filter(e=>e.date.startsWith(ck(d))).length,isM=d=>ck(d)===mk;
+  return `<div class="card wcal"><h2>🗓️ 한 달 일정 <small class="pn">${cnt}건</small></h2>
+    <div class="seg" style="margin-bottom:10px"><button data-wmto="0" class="${isM(t0)?'on':''}">이번 달 ${nc(t0)}건</button><button data-wmto="1" class="${isM(t1)?'on':''}">다음 달 ${nc(t1)}건</button></div>
     <div class="mhead"><button data-wmv="-1">‹</button><span class="t">${y}년 ${m+1}월</span><button data-wmv="1">›</button></div>
     <div class="grid">${g}</div>
     <div class="note" style="margin-top:14px;font-weight:800;color:var(--ink)">${kor(new Date(wSel+'T00:00:00'))}</div>
@@ -1118,9 +1122,12 @@ function wForm(e,dd){const fl=[{key:'title',label:'무슨 일정',ph:'예: 주�
   {key:'place',label:'장소',hint:'비워 둬도 돼요',value:e?e.place:''},{key:'memo',label:'메모',hint:'비워 둬도 돼요',value:e?e.memo:''}];
   if(!e)fl.push({key:'rep',label:'매주 반복',type:'choice',value:'0',options:[['0','한 번'],['3','4주'],['7','8주'],['11','12주']]});else fl.del=1;return fl}
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('[data-wadd],[data-wedit],[data-wics],[data-wday],[data-wmv]');if(!t)return;wInit();
+  const t=ev.target.closest('[data-wadd],[data-wedit],[data-wics],[data-wday],[data-wmv],[data-wmto]');if(!t)return;wInit();
   if(t.dataset.wday){wSel=t.dataset.wday;render();return}
-  if(t.dataset.wmv){wView=new Date(wView.getFullYear(),wView.getMonth()+ +t.dataset.wmv,1);render();return}
+  const wGo=d=>{wView=d;const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}`,td=ymd(today);
+    if(td.startsWith(k))wSel=td;else{const f=work.ev.filter(e=>e.date.startsWith(k)).map(e=>e.date).sort()[0];wSel=f||k+'-01'}render()};
+  if(t.dataset.wmto){wGo(new Date(today.getFullYear(),today.getMonth()+ +t.dataset.wmto,1));return}
+  if(t.dataset.wmv){wGo(new Date(wView.getFullYear(),wView.getMonth()+ +t.dataset.wmv,1));return}
   if(t.hasAttribute('data-wadd')){(async()=>{const r=await formSheet('💼 업무 일정 넣기',wForm(null,t.dataset.wadd));if(!r)return;const n=+r.rep||0;
     for(let i=0;i<=n;i++){const d=new Date(r.date+'T00:00:00');d.setDate(d.getDate()+7*i);work.ev.push({id:mid(),date:ymd(d),time:r.time,end:r.end,title:r.title,place:r.place,memo:r.memo})}
     saveWork();render();toast(n?`${n+1}주 일정을 넣었어요`:'업무 일정을 넣었어요')})();return}
