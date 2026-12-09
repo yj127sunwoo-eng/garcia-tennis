@@ -40,9 +40,9 @@ h2{font-size:20px;margin:0 0 10px}h2 .pn{font-size:15px;color:var(--sub);backgro
 .mhead{display:flex;align-items:center;justify-content:space-between;margin:10px 0 8px}
 .mhead button{border:1px solid var(--line);background:#fff;border-radius:12px;width:52px;height:46px;font-size:22px}
 .mhead .t{font-size:22px;font-weight:800}
-.grid{display:grid;grid-template-columns:repeat(7,1fr);touch-action:pan-y}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);touch-action:pan-y}
 .dow{text-align:center;font-size:14px;color:var(--sub);font-weight:700;padding-bottom:4px}
-.dow:first-child{color:var(--lose)}.dow:nth-child(7){color:var(--win)}
+
 .card.cal{padding:16px 2px;margin-left:-12px;margin-right:-12px}.card.cal>h2,.card.cal>.seg,.card.cal>.mhead,.card.cal>.zoom,.card.cal>.dayp{margin-left:10px;margin-right:10px}
 .day{border:0;border-top:1px solid #e3e6ec;background:transparent;min-height:96px;font-size:15px;font-weight:700;padding:4px 0 2px;line-height:1.2;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;gap:2px}
 .day.mini{min-height:52px;gap:3px}.day.out{visibility:hidden}
@@ -51,7 +51,7 @@ h2{font-size:20px;margin:0 0 10px}h2 .pn{font-size:15px;color:var(--sub);backgro
 .day.sel{outline:2px solid #c3c8d2;outline-offset:-2px;border-radius:8px}
 .day.sun{color:var(--lose)}.day.sat{color:var(--win)}
 .wb{display:block;height:4px;border-radius:2px;margin:0 4px}
-.wl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-style:normal;font-size:9px;font-weight:500;line-height:1.25;letter-spacing:-1px;text-align:left;color:#222;border-left:2px solid;padding:1px 0 1px 2px;word-break:break-all}
+.wl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-style:normal;font-size:11px;font-weight:500;line-height:1.25;letter-spacing:-.6px;text-align:left;color:#222;border-left:2px solid;padding:1px 0 1px 2px;word-break:break-all}
 .past{opacity:.45}.wm{font-style:normal;font-size:10px;color:var(--sub);text-align:left;padding-left:3px}
 .zoom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:13px;color:var(--sub)}
 .zoom button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-size:15px;font-weight:800;white-space:nowrap}
@@ -145,8 +145,10 @@ function html(){const td=ymd(today),evs=work.ev.filter(shown),mk=ymd(today).slic
   return cats+todo+calHTML(evs)+`<button class="big" data-add="">＋ 업무 일정 넣기</button><div style="height:14px"></div>`+statHTML()+listHTML(evs);}
 const row=e=>{const td=ymd(today),d=dleft(e.date),c=catOf(e);return `<div class="mi"><span class="aid ${d<=1&&d>=0?'hot':''}">${e.date<td?mdw(e.date):ddTxt(d)}</span><div class="tx" data-edit="${e.id}"><b><span class="ctag" style="background:${CC[c]}">${c}</span>${esc(e.title)}</b><small>${mdw(e.date)}${e.time?' '+esc(e.time):''}${e.end?'~'+esc(e.end):''}${e.place?' · '+esc(e.place):''}</small>${e.memo?`<small>📝 ${esc(e.memo)}</small>`:''}</div>${e.date>=td&&e.time?`<button class="icsb" data-ics="${e.id}">⏰ 알림</button>`:''}</div>`};
 function calHTML(evs){const td=ymd(today),y=wView.getFullYear(),m=wView.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),mk=`${y}-${pad(m+1)}`;
-  let g=DOW.map(d=>`<div class="dow">${d}</div>`).join('');for(let i=0;i<first;i++)g+='<div class="day out"></div>';
-  for(let d=1;d<=n;d++){const k=`${mk}-${pad(d)}`,w=new Date(y,m,d).getDay(),L=evs.filter(e=>e.date===k).sort(wSort),p=k<td?' past':'';
+  let g=DOW.slice(1,6).map(d=>`<div class="dow">${d}</div>`).join(''),f1=1;while([0,6].includes(new Date(y,m,f1).getDay()))f1++;
+  for(let i=1;i<new Date(y,m,f1).getDay();i++)g+='<div class="day out"></div>';
+  const wkEnd=[];
+  for(let d=1;d<=n;d++){const k=`${mk}-${pad(d)}`,w=new Date(y,m,d).getDay();if(w===0||w===6){evs.filter(e=>e.date===k).forEach(e=>wkEnd.push(e));continue}const L=evs.filter(e=>e.date===k).sort(wSort),p=k<td?' past':'';
     g+=`<button class="day ${wBig?'':'mini'} ${k===td?'today':''} ${k===wSel?'sel':''} ${w===0?'sun':w===6?'sat':''}" data-day="${k}"><span class="dn">${d}</span>${wBig
       ?L.slice(0,4).map(e=>`<i class="wl${p}" style="border-color:${CC[catOf(e)]};background:${CC[catOf(e)]}1c">${esc(e.title)}</i>`).join('')+(L.length>4?`<i class="wm">+${L.length-4}</i>`:'')
       :L.slice(0,3).map(e=>`<i class="wb${p}" style="background:${CC[catOf(e)]}"></i>`).join('')}</button>`}
@@ -156,6 +158,7 @@ function calHTML(evs){const td=ymd(today),y=wView.getFullYear(),m=wView.getMonth
    <div class="seg"><button data-mto="0" class="${ck(t0)===mk?'on':''}">이번 달 ${nc(t0)}건</button><button data-mto="1" class="${ck(t1)===mk?'on':''}">다음 달 ${nc(t1)}건</button></div>
    <div class="mhead"><button data-mv="-1">‹</button><span class="t">${y}년 ${m+1}월</span><button data-mv="1">›</button></div>
    <div class="grid">${g}</div>
+   ${wkEnd.length?`<div class="note" style="margin:8px 10px 0">주말 일정 ${wkEnd.length}건: ${wkEnd.sort(wSort).map(e=>`${mdw(e.date)} ${esc(e.title)}`).join(', ')}</div>`:''}
    <div class="zoom"><span>${wBig?'✌️ 두 손가락으로 오므리면 작게':'👇 달력을 손가락으로 내리면 크게'}</span><button data-big="${wBig?0:1}">${wBig?'🔍 작게':'🔍 크게'}</button></div>
    <div class="dayp"><b>${kor(new Date(wSel+'T00:00:00'))}</b>${day.length?day.map(row).join(''):'<div class="empty">이 날은 일정이 없어요</div>'}
    <button class="big ghost" data-add="${wSel}" style="margin-top:10px">＋ 이 날에 일정 넣기</button></div></div>`}
