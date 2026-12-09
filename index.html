@@ -29,8 +29,8 @@ nav button.on{color:var(--acc)}
 .ghost{border:2px solid var(--acc);background:#fff;color:var(--acc)}
 /* 달력 */
 .card.wcal{padding:16px 6px}.card.wcal h2,.card.wcal .note,.card.wcal .seg,.card.wcal .mhead{margin-left:8px;margin-right:8px}.card.wcal .grid{gap:2px}
-.wday{min-height:84px;font-size:14px;padding:2px 1px;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;gap:2px}
-.wday .wl{display:block;font-style:normal;font-size:12px;font-weight:700;line-height:1.2;background:#ece9ff;color:#4a3fb8;border-radius:4px;padding:1px 2px;overflow:hidden;word-break:break-all;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.wday{min-height:84px;font-size:14px;padding:2px 1px;line-height:1.2;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.wday .wl{display:block;font-style:normal;font-size:11px;font-weight:700;line-height:1.15;letter-spacing:-.6px;background:#ece9ff;color:#4a3fb8;border-radius:4px;padding:1px 1px;overflow:hidden;word-break:break-all;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
 .wday .wl.past{background:#eef0f4;color:#8a96ad}.wday .wm{font-style:normal;font-size:10px;color:var(--sub)}
 .day.sel .wl{background:#fff;color:#4a3fb8}.day.sel .wm{color:#fff}
 .mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -1105,7 +1105,7 @@ function wCal(row){const td=ymd(today);if(!wView)wView=new Date(today.getFullYea
   const y=wView.getFullYear(),m=wView.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),mk=`${y}-${pad(m+1)}`;
   let g=DOW.map(d=>`<div class="dow">${d}</div>`).join('');for(let i=0;i<first;i++)g+='<div class="day out"></div>';
   for(let d=1;d<=n;d++){const k=`${mk}-${pad(d)}`,w=new Date(y,m,d).getDay(),L=work.ev.filter(e=>e.date===k).sort(wSort);
-    g+=`<button class="day wday ${k===td?'today':''} ${k===wSel?'sel':''} ${w===0?'sun':w===6?'sat':''}" data-wday="${k}">${d}${L.slice(0,3).map(e=>`<i class="wl${e.date<td?' past':''}">${esc(e.title)}</i>`).join('')}${L.length>3?`<i class="wm">+${L.length-3}</i>`:''}</button>`}
+    g+=`<button class="day wday ${k===td?'today':''} ${k===wSel?'sel':''} ${w===0?'sun':w===6?'sat':''}" data-wday="${k}">${d}${L.slice(0,4).map(e=>`<i class="wl${e.date<td?' past':''}">${esc(e.title)}</i>`).join('')}${L.length>4?`<i class="wm">+${L.length-4}</i>`:''}</button>`}
   const day=work.ev.filter(e=>e.date===wSel).sort(wSort),cnt=work.ev.filter(e=>e.date.startsWith(mk)).length;
   const t0=new Date(today.getFullYear(),today.getMonth(),1),t1=new Date(today.getFullYear(),today.getMonth()+1,1),ck=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}`,
     nc=d=>work.ev.filter(e=>e.date.startsWith(ck(d))).length,isM=d=>ck(d)===mk;
