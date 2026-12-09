@@ -28,7 +28,10 @@ nav button.on{color:var(--acc)}
 .big{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:19px;font-weight:800;background:var(--acc);color:#fff}
 .ghost{border:2px solid var(--acc);background:#fff;color:var(--acc)}
 /* 달력 */
-.card.wcal{padding:16px 6px}.card.wcal h2,.card.wcal .note,.card.wcal .seg,.card.wcal .mhead{margin-left:8px;margin-right:8px}.card.wcal .grid{gap:2px}
+.card.wcal{padding:16px 6px}.card.wcal h2,.card.wcal .note,.card.wcal .seg,.card.wcal .mhead{margin-left:8px;margin-right:8px}.card.wcal .grid{gap:2px}.wg{touch-action:pan-y}
+.wday.mini{min-height:54px;font-size:16px;gap:3px}.wday .wb{display:block;height:5px;border-radius:3px;background:#7b6ff0;margin:0 3px}.wday .wb.past{background:#c9cede}.day.sel .wb{background:#fff}
+.wzoom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 8px 0;font-size:13px;color:var(--sub)}
+.wzoom button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-size:15px;font-weight:800;white-space:nowrap}
 .wday{min-height:84px;font-size:14px;padding:2px 1px;line-height:1.2;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;gap:2px}
 .wday .wl{display:block;font-style:normal;font-size:11px;font-weight:700;line-height:1.15;letter-spacing:-.6px;background:#ece9ff;color:#4a3fb8;border-radius:4px;padding:1px 1px;overflow:hidden;word-break:break-all;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
 .wday .wl.past{background:#eef0f4;color:#8a96ad}.wday .wm{font-style:normal;font-size:10px;color:var(--sub)}
@@ -1100,19 +1103,26 @@ function workHTML(){wInit();const td=ymd(today),mo=td.slice(0,7);
    <div class="card"><h2>🗓️ 다가올 일정 <small class="pn">${up.length}건</small></h2>${up.length?up.slice(0,30).map(row).join(''):'<div class="empty">다가올 업무 일정이 없어요</div>'}
     <div class="note">일정을 누르면 고치거나 지울 수 있어요. 업무 일정은 가르시아 휴대폰과 개인 보관함에만 저장돼요.</div></div>
    ${past.length?`<div class="card"><h2>📝 지난 일정 <small class="pn">${past.length}건</small></h2>${past.slice(0,20).map(row).join('')}</div>`:''}`}
-let wView=null,wSel=null;
+let wView=null,wSel=null,wBig=localStorage.getItem('wcalBig')==='1';
+const wSetBig=b=>{if(b===wBig)return;wBig=b;localStorage.setItem('wcalBig',b?'1':'0');const y=scrollY;render();scrollTo(0,y)};
+(()=>{let d0=0;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  document.addEventListener('touchstart',e=>{if(e.touches.length===2&&e.target.closest('.wcal .grid'))d0=dist(e.touches);else if(e.touches.length!==2)d0=0},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!d0||e.touches.length!==2)return;e.preventDefault();const r=dist(e.touches)/d0;
+    if(r>1.2){d0=0;wSetBig(true)}else if(r<0.83){d0=0;wSetBig(false)}},{passive:false});
+  document.addEventListener('touchend',()=>{d0=0},{passive:true})})();
 function wCal(row){const td=ymd(today);if(!wView)wView=new Date(today.getFullYear(),today.getMonth(),1);if(!wSel)wSel=td;
   const y=wView.getFullYear(),m=wView.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),mk=`${y}-${pad(m+1)}`;
   let g=DOW.map(d=>`<div class="dow">${d}</div>`).join('');for(let i=0;i<first;i++)g+='<div class="day out"></div>';
   for(let d=1;d<=n;d++){const k=`${mk}-${pad(d)}`,w=new Date(y,m,d).getDay(),L=work.ev.filter(e=>e.date===k).sort(wSort);
-    g+=`<button class="day wday ${k===td?'today':''} ${k===wSel?'sel':''} ${w===0?'sun':w===6?'sat':''}" data-wday="${k}">${d}${L.slice(0,4).map(e=>`<i class="wl${e.date<td?' past':''}">${esc(e.title)}</i>`).join('')}${L.length>4?`<i class="wm">+${L.length-4}</i>`:''}</button>`}
+    g+=`<button class="day wday ${wBig?'':'mini'} ${k===td?'today':''} ${k===wSel?'sel':''} ${w===0?'sun':w===6?'sat':''}" data-wday="${k}">${d}${wBig?L.slice(0,4).map(e=>`<i class="wl${e.date<td?' past':''}">${esc(e.title)}</i>`).join('')+(L.length>4?`<i class="wm">+${L.length-4}</i>`:''):L.slice(0,3).map(e=>`<i class="wb${e.date<td?' past':''}"></i>`).join('')}</button>`}
   const day=work.ev.filter(e=>e.date===wSel).sort(wSort),cnt=work.ev.filter(e=>e.date.startsWith(mk)).length;
   const t0=new Date(today.getFullYear(),today.getMonth(),1),t1=new Date(today.getFullYear(),today.getMonth()+1,1),ck=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}`,
     nc=d=>work.ev.filter(e=>e.date.startsWith(ck(d))).length,isM=d=>ck(d)===mk;
   return `<div class="card wcal"><h2>🗓️ 한 달 일정 <small class="pn">${cnt}건</small></h2>
     <div class="seg" style="margin-bottom:10px"><button data-wmto="0" class="${isM(t0)?'on':''}">이번 달 ${nc(t0)}건</button><button data-wmto="1" class="${isM(t1)?'on':''}">다음 달 ${nc(t1)}건</button></div>
     <div class="mhead"><button data-wmv="-1">‹</button><span class="t">${y}년 ${m+1}월</span><button data-wmv="1">›</button></div>
-    <div class="grid">${g}</div>
+    <div class="grid wg">${g}</div>
+    <div class="wzoom"><span>✌️ 두 손가락으로 벌리면 크게, 오므리면 작게</span><button data-wbig="${wBig?0:1}">${wBig?'🔍 작게':'🔍 크게'}</button></div>
     <div class="note" style="margin-top:14px;font-weight:800;color:var(--ink)">${kor(new Date(wSel+'T00:00:00'))}</div>
     ${day.length?day.map(row).join(''):'<div class="empty">이 날은 업무 일정이 없어요</div>'}
     <button class="big ghost" data-wadd="${wSel}" style="margin-top:10px">＋ 이 날에 일정 넣기</button></div>`}
@@ -1122,7 +1132,8 @@ function wForm(e,dd){const fl=[{key:'title',label:'무슨 일정',ph:'예: 주�
   {key:'place',label:'장소',hint:'비워 둬도 돼요',value:e?e.place:''},{key:'memo',label:'메모',hint:'비워 둬도 돼요',value:e?e.memo:''}];
   if(!e)fl.push({key:'rep',label:'매주 반복',type:'choice',value:'0',options:[['0','한 번'],['3','4주'],['7','8주'],['11','12주']]});else fl.del=1;return fl}
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('[data-wadd],[data-wedit],[data-wics],[data-wday],[data-wmv],[data-wmto]');if(!t)return;wInit();
+  const t=ev.target.closest('[data-wadd],[data-wedit],[data-wics],[data-wday],[data-wmv],[data-wmto],[data-wbig]');if(!t)return;wInit();
+  if(t.dataset.wbig){wSetBig(t.dataset.wbig==='1');return}
   if(t.dataset.wday){wSel=t.dataset.wday;render();return}
   const wGo=d=>{wView=d;const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}`,td=ymd(today);
     if(td.startsWith(k))wSel=td;else{const f=work.ev.filter(e=>e.date.startsWith(k)).map(e=>e.date).sort()[0];wSel=f||k+'-01'}render()};
