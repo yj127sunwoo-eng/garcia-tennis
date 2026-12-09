@@ -1283,7 +1283,14 @@ async function linkImport(){const m=location.hash.match(/gl=([\d,]+)/);if(!m)ret
   const yrs={};add.forEach(x=>{const y=x.date.slice(0,4);yrs[y]=(yrs[y]||0)+1});
   const r=await formSheet('🎸 지난 레슨 넣기',[{key:'ok',label:`레슨 기록 ${add.length}개를 넣을까요?  (${Object.entries(yrs).map(([y,c])=>`${y}년 ${c}번`).join(' · ')})`,type:'info'}],'넣기');if(!r)return;
   add.forEach(x=>guitar.lessons.push({id:mid(),date:x.date,memo:x.time?`${x.time} 레슨`:'레슨'}));saveGuitar();hob='guitar';render();scrollTo(0,0);toast(`레슨 기록 ${add.length}개를 넣었어요`)}
-render();cloudPull();setTimeout(linkImport,300);
+// 링크로 코트 예약 넣기: #ct=예약번호~YYYYMMDD~HHMM~HHMM~코트~메모,...  (같은 예약번호는 다시 안 들어감)
+async function courtImport(){const m=location.hash.match(/ct=([^&]+)/);if(!m)return;history.replaceState(null,'',location.pathname);
+  const have=new Set(items.map(x=>x.id)),tm=x=>`${x.slice(0,2)}:${x.slice(2,4)}`;
+  const add=decodeURIComponent(m[1]).split(',').map(x=>x.split('~')).filter(a=>a.length>=5&&/^\d{8}$/.test(a[1])).map(([no,d,a,b,pl,memo])=>({id:'yk'+no,kind:'court',date:`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`,t1:tm(a),t2:tm(b),place:pl,memo:`예약번호 ${no}${memo?' · '+memo:''}`})).filter(x=>!have.has(x.id));
+  if(!add.length){toast('이미 모두 들어 있어요');return}
+  const r=await formSheet('🎾 코트 예약 넣기',[{key:'ok',label:`코트 예약 ${add.length}개를 테니스 달력에 넣을까요?<br>${add.map(x=>`· ${mdw(x.date)} ${x.t1}~${x.t2} ${esc(x.place)}`).join('<br>')}`,type:'info'}],'넣기');if(!r)return;
+  items.push(...add);save();const f=add.map(x=>x.date).sort()[0];sel=f;const d=new Date(f+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);tab='cal';hob='tennis';render();scrollTo(0,0);toast(`코트 예약 ${add.length}개를 넣었어요`)}
+render();cloudPull();setTimeout(linkImport,300);setTimeout(courtImport,400);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
