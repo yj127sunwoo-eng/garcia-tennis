@@ -1109,11 +1109,14 @@ function workHTML(){wInit();const td=ymd(today),mo=td.slice(0,7);
    ${past.length?`<div class="card"><h2>📝 지난 일정 <small class="pn">${past.length}건</small></h2>${past.slice(0,20).map(row).join('')}</div>`:''}`}
 let wView=null,wSel=null,wBig=localStorage.getItem('wcalBig')==='1';
 const wSetBig=b=>{if(b===wBig)return;wBig=b;localStorage.setItem('wcalBig',b?'1':'0');const y=scrollY;render();scrollTo(0,y)};
-(()=>{let d0=0;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-  document.addEventListener('touchstart',e=>{if(e.touches.length===2&&e.target.closest('.wcal .grid'))d0=dist(e.touches);else if(e.touches.length!==2)d0=0},{passive:true});
-  document.addEventListener('touchmove',e=>{if(!d0||e.touches.length!==2)return;e.preventDefault();const r=dist(e.touches)/d0;
+(()=>{let d0=0,sy=null,sx=0;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  document.addEventListener('touchstart',e=>{if(e.touches.length===2&&e.target.closest('.wcal .grid')){d0=dist(e.touches);sy=null}else if(e.touches.length!==2)d0=0;
+    sy=e.touches.length===1&&!wBig&&e.target.closest('.wcal .grid')?e.touches[0].clientY:null;sx=e.touches[0].clientX},{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(sy!==null&&e.touches.length===1){const dy=e.touches[0].clientY-sy,dx=Math.abs(e.touches[0].clientX-sx);if(dy>8&&dy>dx&&e.cancelable)e.preventDefault();if(dy>50&&dy>dx){sy=null;wSetBig(true)}else if(dy<-10)sy=null;return}
+    if(!d0||e.touches.length!==2)return;e.preventDefault();const r=dist(e.touches)/d0;
     if(r>1.2){d0=0;wSetBig(true)}else if(r<0.83){d0=0;wSetBig(false)}},{passive:false});
-  document.addEventListener('touchend',()=>{d0=0},{passive:true})})();
+  document.addEventListener('touchend',()=>{d0=0;sy=null},{passive:true})})();
 function wCal(row){const td=ymd(today);if(!wView)wView=new Date(today.getFullYear(),today.getMonth(),1);if(!wSel)wSel=td;
   const y=wView.getFullYear(),m=wView.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),mk=`${y}-${pad(m+1)}`;
   let g=DOW.map(d=>`<div class="dow">${d}</div>`).join('');for(let i=0;i<first;i++)g+='<div class="day out"></div>';
@@ -1126,7 +1129,7 @@ function wCal(row){const td=ymd(today);if(!wView)wView=new Date(today.getFullYea
     <div class="seg" style="margin-bottom:10px"><button data-wmto="0" class="${isM(t0)?'on':''}">이번 달 ${nc(t0)}건</button><button data-wmto="1" class="${isM(t1)?'on':''}">다음 달 ${nc(t1)}건</button></div>
     <div class="mhead"><button data-wmv="-1">‹</button><span class="t">${y}년 ${m+1}월</span><button data-wmv="1">›</button></div>
     <div class="grid wg">${g}</div>
-    <div class="wzoom"><span>✌️ 두 손가락으로 벌리면 크게</span><button data-wbig="${wBig?0:1}">${wBig?'🔍 작게':'🔍 크게'}</button></div>
+    <div class="wzoom"><span>👇 달력을 손가락으로 내리면 크게</span><button data-wbig="${wBig?0:1}">${wBig?'🔍 작게':'🔍 크게'}</button></div>
     <div class="note" style="margin-top:14px;font-weight:800;color:var(--ink)">${kor(new Date(wSel+'T00:00:00'))}</div>
     ${day.length?day.map(row).join(''):'<div class="empty">이 날은 업무 일정이 없어요</div>'}
     <button class="big ghost" data-wadd="${wSel}" style="margin-top:10px">＋ 이 날에 일정 넣기</button></div>`}
