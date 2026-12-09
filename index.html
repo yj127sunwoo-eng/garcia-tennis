@@ -28,6 +28,10 @@ nav button.on{color:var(--acc)}
 .big{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:19px;font-weight:800;background:var(--acc);color:#fff}
 .ghost{border:2px solid var(--acc);background:#fff;color:var(--acc)}
 /* 달력 */
+.wday{min-height:66px;font-size:15px;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.wday .wl{display:block;font-style:normal;font-size:10.5px;font-weight:700;line-height:1.25;background:#ece9ff;color:#4a3fb8;border-radius:4px;padding:1px 2px;overflow:hidden;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.wday .wl.past{background:#eef0f4;color:#8a96ad}.wday .wm{font-style:normal;font-size:10px;color:var(--sub)}
+.day.sel .wl{background:#fff;color:#4a3fb8}.day.sel .wm{color:#fff}
 .mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .mhead button{border:1px solid var(--line);background:#fff;border-radius:12px;width:52px;height:46px;font-size:22px}
 .mhead .t{font-size:22px;font-weight:800}
@@ -1087,6 +1091,7 @@ function workHTML(){wInit();const td=ymd(today),mo=td.slice(0,7);
   const row=e=>{const d=dleft(e.date);return `<div class="mi"><span class="aid ${d<=1&&d>=0?'hot':''}">${e.date<td?mdw(e.date):ddTxt(d)}</span><div class="tx" data-wedit="${e.id}"><b>${esc(e.title)}</b><small>${mdw(e.date)}${e.time?' '+esc(e.time):''}${e.end?'~'+esc(e.end):''}${e.place?' · '+esc(e.place):''}</small>${e.memo?`<small>📝 ${esc(e.memo)}</small>`:''}</div>
     ${e.date>=td&&e.time?`<button class="icsb" data-wics="${e.id}">⏰ 알림</button>`:''}</div>`};
   return `${todoCard(workTodos(14),'2주 안의 업무 일정이 없어요')}
+   ${wCal(row)}
    <div class="card"><h2>📊 업무 한눈에</h2>
     <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>${work.ev.filter(e=>wk(e.date)).length}건</b><span>이번 주</span></div><div><b>${work.ev.filter(e=>e.date.startsWith(mo)).length}건</b><span>이번 달</span></div><div><b>${up.length?ddTxt(dleft(up[0].date)):'-'}</b><span>다음 일정</span></div></div>
     <div class="note" style="margin:16px 0 6px">📅 월별 업무 일정</div>${bars6(ms,'#5a4fcf',v=>v+'건')}</div>
@@ -1094,14 +1099,29 @@ function workHTML(){wInit();const td=ymd(today),mo=td.slice(0,7);
    <div class="card"><h2>🗓️ 다가올 일정 <small class="pn">${up.length}건</small></h2>${up.length?up.slice(0,30).map(row).join(''):'<div class="empty">다가올 업무 일정이 없어요</div>'}
     <div class="note">일정을 누르면 고치거나 지울 수 있어요. 업무 일정은 가르시아 휴대폰과 개인 보관함에만 저장돼요.</div></div>
    ${past.length?`<div class="card"><h2>📝 지난 일정 <small class="pn">${past.length}건</small></h2>${past.slice(0,20).map(row).join('')}</div>`:''}`}
+let wView=null,wSel=null;
+function wCal(row){const td=ymd(today);if(!wView)wView=new Date(today.getFullYear(),today.getMonth(),1);if(!wSel)wSel=td;
+  const y=wView.getFullYear(),m=wView.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),mk=`${y}-${pad(m+1)}`;
+  let g=DOW.map(d=>`<div class="dow">${d}</div>`).join('');for(let i=0;i<first;i++)g+='<div class="day out"></div>';
+  for(let d=1;d<=n;d++){const k=`${mk}-${pad(d)}`,w=new Date(y,m,d).getDay(),L=work.ev.filter(e=>e.date===k).sort(wSort);
+    g+=`<button class="day wday ${k===td?'today':''} ${k===wSel?'sel':''} ${w===0?'sun':w===6?'sat':''}" data-wday="${k}">${d}${L.slice(0,2).map(e=>`<i class="wl${e.date<td?' past':''}">${esc(e.title)}</i>`).join('')}${L.length>2?`<i class="wm">+${L.length-2}</i>`:''}</button>`}
+  const day=work.ev.filter(e=>e.date===wSel).sort(wSort),cnt=work.ev.filter(e=>e.date.startsWith(mk)).length;
+  return `<div class="card"><h2>🗓️ 한 달 일정 <small class="pn">${cnt}건</small></h2>
+    <div class="mhead"><button data-wmv="-1">‹</button><span class="t">${y}년 ${m+1}월</span><button data-wmv="1">›</button></div>
+    <div class="grid">${g}</div>
+    <div class="note" style="margin-top:14px;font-weight:800;color:var(--ink)">${kor(new Date(wSel+'T00:00:00'))}</div>
+    ${day.length?day.map(row).join(''):'<div class="empty">이 날은 업무 일정이 없어요</div>'}
+    <button class="big ghost" data-wadd="${wSel}" style="margin-top:10px">＋ 이 날에 일정 넣기</button></div>`}
 const WCHIPS=['경영진 VFL','주간 회의','안전 점검','현장 방문','교육'];
-function wForm(e){const fl=[{key:'title',label:'무슨 일정',ph:'예: 주간 회의, 거래처 미팅',value:e?e.title:'',req:1,chips:e?null:WCHIPS},{key:'date',label:'날짜',type:'date',value:e?e.date:ymd(today),req:1},
+function wForm(e,dd){const fl=[{key:'title',label:'무슨 일정',ph:'예: 주간 회의, 거래처 미팅',value:e?e.title:'',req:1,chips:e?null:WCHIPS},{key:'date',label:'날짜',type:'date',value:e?e.date:(dd||ymd(today)),req:1},
   {key:'time',label:'시작 시간',type:'time',value:e?e.time:'09:00'},{key:'end',label:'끝나는 시간',hint:'비워 둬도 돼요',type:'time',value:e?e.end:''},
   {key:'place',label:'장소',hint:'비워 둬도 돼요',value:e?e.place:''},{key:'memo',label:'메모',hint:'비워 둬도 돼요',value:e?e.memo:''}];
   if(!e)fl.push({key:'rep',label:'매주 반복',type:'choice',value:'0',options:[['0','한 번'],['3','4주'],['7','8주'],['11','12주']]});else fl.del=1;return fl}
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('[data-wadd],[data-wedit],[data-wics]');if(!t)return;wInit();
-  if(t.hasAttribute('data-wadd')){(async()=>{const r=await formSheet('💼 업무 일정 넣기',wForm());if(!r)return;const n=+r.rep||0;
+  const t=ev.target.closest('[data-wadd],[data-wedit],[data-wics],[data-wday],[data-wmv]');if(!t)return;wInit();
+  if(t.dataset.wday){wSel=t.dataset.wday;render();return}
+  if(t.dataset.wmv){wView=new Date(wView.getFullYear(),wView.getMonth()+ +t.dataset.wmv,1);render();return}
+  if(t.hasAttribute('data-wadd')){(async()=>{const r=await formSheet('💼 업무 일정 넣기',wForm(null,t.dataset.wadd));if(!r)return;const n=+r.rep||0;
     for(let i=0;i<=n;i++){const d=new Date(r.date+'T00:00:00');d.setDate(d.getDate()+7*i);work.ev.push({id:mid(),date:ymd(d),time:r.time,end:r.end,title:r.title,place:r.place,memo:r.memo})}
     saveWork();render();toast(n?`${n+1}주 일정을 넣었어요`:'업무 일정을 넣었어요')})();return}
   if(t.dataset.wedit){const e=work.ev.find(x=>x.id===t.dataset.wedit);if(!e)return;(async()=>{const r=await formSheet('💼 업무 일정 고치기',wForm(e));if(!r)return;
