@@ -247,7 +247,6 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
   <button data-hob="moto"><b>🚗</b>차량</button>
   <button data-hob="guitar"><b class="cg-b"><svg class="cg-ic" viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(32 33) scale(1.32) rotate(-35) translate(-32 -32)"><rect x="29.2" y="3" width="5.6" height="9" rx="1.5" fill="#6b3f1e"/><circle cx="28.4" cy="5.5" r="1" fill="#d9c08a"/><circle cx="28.4" cy="9.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="5.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="9.5" r="1" fill="#d9c08a"/><rect x="30" y="11" width="4" height="22" fill="#4a2a12"/><path d="M32 30c-7 0-10 4-9 8 1 3-3 5-3 10 0 7 6 12 12 12s12-5 12-12c0-5-4-7-3-10 1-4-2-8-9-8z" fill="#e3a95c" stroke="#9a5f25" stroke-width="1.6"/><circle cx="32" cy="41" r="4.2" fill="#3b230f"/><circle cx="32" cy="41" r="5.4" fill="none" stroke="#9a5f25" stroke-width="1"/><rect x="27.5" y="51" width="9" height="2.6" rx="1" fill="#4a2a12"/><g stroke="#f4ead8" stroke-width=".5"><line x1="31" y1="11" x2="31" y2="52"/><line x1="33" y1="11" x2="33" y2="52"/></g></g></svg></b>기타</button>
   <button data-hob="ai"><b>🤖</b>AI</button>
-  <button data-hob="work"><b>💼</b>업무</button>
 </nav>
 
 <div class="sheet" id="fsheet"><form class="fbox" id="fform"></form></div>
@@ -423,6 +422,7 @@ function render(){
   localStorage.setItem('my_hob',hob);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.hob===hob));
   if(hob.startsWith('c:')&&!cGet(hob.slice(2)))hob='home';
+  if(hob==='work')hob='home'; // 업무는 따로 만든 업무어플(work/)로 옮김. 기록 work는 보관함에 계속 함께 저장
   const ch=hob.startsWith('c:')?cGet(hob.slice(2)):null;
   document.getElementById('hdr').innerHTML=ch?esc(`${ch.icon} ${ch.name}`):(hob==='guitar'?`<span class="cg-h">${GICON}</span>`+HOBNAME.guitar:esc(HOBNAME[hob]||HOBNAME.home));
   clearInterval(timer);
@@ -431,7 +431,6 @@ function render(){
   if(ch){app.innerHTML=customHTML(ch);return}
   if(hob==='moto'){app.innerHTML=motoHTML();return}
   if(hob==='ai'){app.innerHTML=aiHTML();return}
-  if(hob==='work'){app.innerHTML=workHTML();return}
   if(hob==='guitar'){app.innerHTML=guitarHTML();return}
   if(!['cal','clock','rec'].includes(tab))tab='cal';
   if(tab==='cal')app.innerHTML=subTabs()+tennisTop()+calHTML();
@@ -1248,7 +1247,6 @@ function homeHTML(){
   guitarTodos().forEach(x=>todos.push(x));
   customTodos().forEach(x=>todos.push(x));
   aiTodos().forEach(x=>todos.push(x));
-  workTodos(7).forEach(x=>todos.push(x));
   const tg=items.filter(e=>e.kind==='game'&&e.date<=td);
   const nextT=items.filter(e=>e.date>=td&&shown(e)).sort((a,b)=>a.date.localeCompare(b.date))[0];
   const mt=motoTodos();
@@ -1256,7 +1254,6 @@ function homeHTML(){
    <button class="hcard" data-hob="tennis"><span class="ic">🎾</span><span class="tx"><b>테니스</b><small>이번 달 ${tg.filter(e=>e.date.startsWith(mo)).length}번 · 전체 ${tg.length}번${nextT?` · 다음 ${+nextT.date.slice(5,7)}/${+nextT.date.slice(8)}`:''}</small></span>›</button>
    <button class="hcard" data-hob="moto"><span class="ic">🚗</span><span class="tx"><b>차량 관리</b><small>${carsCard()}</small></span>›</button>
    <button class="hcard" data-hob="guitar"><span class="ic">${GICON}</span><span class="tx"><b>클래식기타</b><small>레슨 올해 ${(guitar&&guitar.lessons||[]).filter(l=>l.date.startsWith(today.getFullYear()+'-')).length}번 · 이번 주 연습 ${hm2(gWeekMin())}</small></span>›</button>
-   <button class="hcard" data-hob="work"><span class="ic">💼</span><span class="tx"><b>업무 일정</b><small>${workCard()}</small></span>›</button>
    <button class="hcard" data-hob="ai"><span class="ic">🤖</span><span class="tx"><b>AI 개발</b><small>${aiCard()}</small></span>›</button>
    ${customCards()}
    <button class="hcard" data-addhobby><span class="ic">➕</span><span class="tx"><b>취미 추가</b><small>일정형 · 정비형 · 레슨형 중 골라서 만들어요</small></span></button>`;
