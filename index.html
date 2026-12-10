@@ -400,7 +400,7 @@ function bars6(ms,col,fmt){const mx=Math.max(1,...ms.map(o=>o.v));fmt=fmt||(v=>v
 function topList(arr,unit){return arr.map((x,i)=>`<div style="display:flex;justify-content:space-between;font-size:17px;padding:6px 0;border-bottom:1px solid #f0f2f0"><span>${['🥇','🥈','🥉'][i]} ${esc(x.n)}</span><b>${x.c}${unit}</b></div>`).join('')}
 function tennisTodos(days){const td=ymd(today),wk=ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+days)),out=[];
   items.filter(e=>e.date>=td&&e.date<=wk&&shown(e)).sort((a,b)=>(a.date+(a.t1||'')).localeCompare(b.date+(b.t1||''))).forEach(e=>{const d=new Date(e.date+'T00:00:00');
-    out.push({ic:'🎾',c:'grn',t:`${e.place||'테니스'}${e.kind==='court'?' 예약':' 경기'}${friendsOf(e).length?' · '+friendsOf(e).join('·'):''}`,w:`${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${e.t1?' '+e.t1:''}`})});
+    out.push({ic:'🎾',c:'grn',t:`${e.place||'테니스'}${e.kind==='court'?'':' 경기'}${friendsOf(e).length?' · '+friendsOf(e).join('·'):''}`,w:`${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${e.t1?' '+e.t1:''}`})});
   const now=new Date();COURTS.map(c=>({c,t:nextOpen(c,now)})).filter(x=>x.t-now<3*864e5&&x.c.kind!=='daily').forEach(({c,t})=>out.push({ic:'⏰',c:'yel',t:`${c.n} 예약 오픈`,w:`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시`}));
   return out}
 function tennisTop(){const td=ymd(today),yr=td.slice(0,4),mo=td.slice(0,7);
