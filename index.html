@@ -265,7 +265,7 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
   <input name="place" placeholder="코트 이름 (아래에서 눌러도 돼요)">
   <div class="chips" id="placeChips"></div>
   <div id="gameBox">
-    <label>테니스 친구 <small>(칸을 누르고 아래 이름을 누르세요)</small></label>
+    <label><span id="whoLbl">테니스 친구</span> <small>(칸을 누르고 아래 이름을 누르세요)</small></label>
     <div class="slot"><button type="button" class="gtog" data-gt="partner">친구</button><input name="partner" placeholder="이름"></div>
     <div class="slot"><button type="button" class="gtog" data-gt="op1">친구</button><input name="op1" placeholder="이름"></div>
     <div class="slot"><button type="button" class="gtog" data-gt="op2">친구</button><input name="op2" placeholder="이름"></div>
@@ -400,7 +400,7 @@ function bars6(ms,col,fmt){const mx=Math.max(1,...ms.map(o=>o.v));fmt=fmt||(v=>v
 function topList(arr,unit){return arr.map((x,i)=>`<div style="display:flex;justify-content:space-between;font-size:17px;padding:6px 0;border-bottom:1px solid #f0f2f0"><span>${['🥇','🥈','🥉'][i]} ${esc(x.n)}</span><b>${x.c}${unit}</b></div>`).join('')}
 function tennisTodos(days){const td=ymd(today),wk=ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+days)),out=[];
   items.filter(e=>e.date>=td&&e.date<=wk&&shown(e)).sort((a,b)=>(a.date+(a.t1||'')).localeCompare(b.date+(b.t1||''))).forEach(e=>{const d=new Date(e.date+'T00:00:00');
-    out.push({ic:'🎾',c:'grn',t:`${courtBase(e.place)||'테니스'} ${e.kind==='court'?'예약':''}`.trim(),w:`${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${e.t1?' '+e.t1:''}`})});
+    out.push({ic:'🎾',c:'grn',t:`${e.place||'테니스'}${e.kind==='court'?' 예약':' 경기'}${friendsOf(e).length?' · '+friendsOf(e).join('·'):''}`,w:`${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${e.t1?' '+e.t1:''}`})});
   const now=new Date();COURTS.map(c=>({c,t:nextOpen(c,now)})).filter(x=>x.t-now<3*864e5&&x.c.kind!=='daily').forEach(({c,t})=>out.push({ic:'⏰',c:'yel',t:`${c.n} 예약 오픈`,w:`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시`}));
   return out}
 function tennisTop(){const td=ymd(today),yr=td.slice(0,4),mo=td.slice(0,7);
@@ -458,7 +458,7 @@ async function icsDown(e){if(!e)return;
   toast('내려받은 파일을 누르고 저장할 곳은 "내 캘린더"를 고르세요')}
 function itemRow(e){
   const time=e.t1?esc(e.t1)+(e.t2?'~'+esc(e.t2):''):'';
-  if(e.kind==='court')return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-court">코트 예약</span><b>${esc(e.place||'코트')}</b><small>${time} ${e.from!=='kakao'?esc(e.memo||''):''}</small></div>${e.date>=ymd(today)?`<div><button class="icsb" data-ics="${e.id}">⏰ 알림</button></div>`:''}</div>`;
+  if(e.kind==='court')return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-court">코트 예약</span><b>${esc(e.place||'코트')}</b><small>${time} ${e.from!=='kakao'?esc(e.memo||''):''}</small>${friendsOf(e).length?`<div class="who">👥 ${friendsOf(e).map(esc).join(' · ')}</div>`:''}</div>${e.date>=ymd(today)?`<div><button class="icsb" data-ics="${e.id}">⏰ 알림</button></div>`:''}</div>`;
   const gn=n=>esc(n)+(isG(e,n)?'<span class="gtag">게스트</span>':'');const who=[e.partner,e.op1,e.op2].filter(Boolean).map(gn).join(' · ');
   const right=e.date>=ymd(today)?`<button class="icsb" data-ics="${e.id}">⏰ 알림</button>`:'';
   return `<div class="ev" data-edit="${e.id}"><div class="tx"><span class="tag t-game">경기</span><b>${esc(e.place||'')}</b> <small>${time}</small><div class="who">${who||(peopleOf(e).length?peopleOf(e).map(esc).join('·'):'')||(e.memo?'':'<span style="color:var(--sub)">친구 미입력</span>')}</div>${e.memo&&e.from!=='kakao'?`<small>${esc(e.memo)}</small>`:''}</div><div>${right}</div></div>`;
@@ -579,7 +579,7 @@ let kind='game',editId=null,slot='partner',gst={};
 function paintG(){document.querySelectorAll('.gtog').forEach(b=>{const g=!!gst[b.dataset.gt];b.classList.toggle('g',g);b.textContent=g?'게스트':'친구'})}
 function setKind(k){kind=k;document.querySelectorAll('#kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   document.getElementById('kind').classList.toggle('game',k==='game');
-  document.getElementById('gameBox').classList.toggle('hide',k!=='game')}
+  document.getElementById('gameBox').classList.remove('hide');document.getElementById('whoLbl').textContent=k==='game'?'테니스 친구':'같이 치는 사람'}
 function setSlot(s){slot=s;['partner','op1','op2'].forEach(n=>f[n].classList.toggle('focus',n===s))}
 function chips(){
   const pc={};COURTS.forEach(c=>{const b=courtBase(c.n);if(b)pc[b]=0});items.forEach(e=>{if(e.place)pc[e.place]=(pc[e.place]||0)+1});
@@ -616,7 +616,8 @@ f.onclick=ev=>{
 f.onsubmit=ev=>{ev.preventDefault();
   const v=k=>f[k].value.trim();
   const old=items.find(x=>x.id===editId)||{};const e={...old,id:editId||Date.now().toString(36),kind,date:v('date'),t1:v('t1'),t2:v('t2'),place:v('place'),memo:v('memo')};
-  if(kind==='game')Object.assign(e,{partner:v('partner'),op1:v('op1'),op2:v('op2'),me:v('me'),op:v('op'),gst:Object.fromEntries(['partner','op1','op2'].filter(k=>gst[k]&&v(k)).map(k=>[k,1]))});
+  Object.assign(e,{partner:v('partner'),op1:v('op1'),op2:v('op2'),gst:Object.fromEntries(['partner','op1','op2'].filter(k=>gst[k]&&v(k)).map(k=>[k,1]))});
+  if(kind==='game')Object.assign(e,{me:v('me'),op:v('op'),gst:Object.fromEntries(['partner','op1','op2'].filter(k=>gst[k]&&v(k)).map(k=>[k,1]))});
   items=items.filter(x=>x.id!==e.id);items.push(e);save();
   sel=e.date;const d=new Date(sel+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);
   sheet.classList.remove('on');tab='cal';hob='tennis';render()};
