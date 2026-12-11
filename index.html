@@ -330,7 +330,7 @@ function touch(){localStorage.setItem('my_updated',String(Date.now()));clearTime
 function setCloud(t){cloudSt=t;const el=document.getElementById('cloudSt');if(el)el.textContent=t}
 async function cloudPush(){
   try{const up=localStorage.getItem('my_updated')||String(Date.now());
-    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE],ppl:PPL,cars,guitar,custom,aidev,work})},updated:{integerValue:up}}};
+    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE],ppl:PPL,nmap:NMAP,cars,guitar,custom,aidev,work})},updated:{integerValue:up}}};
     const r=await fetch(cloudUrl(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok)throw 0;const d=new Date();setCloud(`☁️ 저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -340,7 +340,7 @@ async function cloudPull(){
     if(r.status===404){cloudPush();return}
     if(!r.ok)throw 0;const f=(await r.json()).fields||{};
     const cu=+(f.updated&&f.updated.integerValue||0),lu=+(localStorage.getItem('my_updated')||0);
-    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(d.ppl&&typeof d.ppl==='object'){PPL=d.ppl;localStorage.setItem('my_ppl',JSON.stringify(PPL))}if(d.cars&&Array.isArray(d.cars.list)){cars=d.cars;localStorage.setItem('my_cars',JSON.stringify(cars))}else if(d.moto&&d.moto.bike&&!cars.list.length){cars={sel:'',list:[{id:mid(),type:'moto',name:d.moto.bike.name,year:d.moto.bike.year,km:d.moto.bike.km,kmDate:d.moto.bike.kmDate,items:d.moto.items||[],logs:d.moto.logs||[]}]};localStorage.setItem('my_cars',JSON.stringify(cars))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}if(d.aidev&&typeof d.aidev==='object'){aidev=d.aidev;localStorage.setItem('my_ai',JSON.stringify(aidev))}if(d.work&&typeof d.work==='object'){work=d.work;localStorage.setItem('my_work',JSON.stringify(work))}if(Array.isArray(d.custom)){custom=d.custom;localStorage.setItem('my_custom',JSON.stringify(custom))}
+    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(d.ppl&&typeof d.ppl==='object'){PPL=d.ppl;localStorage.setItem('my_ppl',JSON.stringify(PPL))}if(d.nmap&&typeof d.nmap==='object'){NMAP=d.nmap;localStorage.setItem('my_nmap',JSON.stringify(NMAP))}if(d.cars&&Array.isArray(d.cars.list)){cars=d.cars;localStorage.setItem('my_cars',JSON.stringify(cars))}else if(d.moto&&d.moto.bike&&!cars.list.length){cars={sel:'',list:[{id:mid(),type:'moto',name:d.moto.bike.name,year:d.moto.bike.year,km:d.moto.bike.km,kmDate:d.moto.bike.kmDate,items:d.moto.items||[],logs:d.moto.logs||[]}]};localStorage.setItem('my_cars',JSON.stringify(cars))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}if(d.aidev&&typeof d.aidev==='object'){aidev=d.aidev;localStorage.setItem('my_ai',JSON.stringify(aidev))}if(d.work&&typeof d.work==='object'){work=d.work;localStorage.setItem('my_work',JSON.stringify(work))}if(Array.isArray(d.custom)){custom=d.custom;localStorage.setItem('my_custom',JSON.stringify(custom))}
       localStorage.setItem('my_items',JSON.stringify(items));localStorage.setItem('my_notname',JSON.stringify([...HIDE]));localStorage.setItem('my_updated',String(cu));render();setCloud('☁️ 보관함에서 불러옴')}
     else if(cu<lu)cloudPush();else setCloud('☁️ 보관함과 같아요');
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -360,6 +360,8 @@ function timeIn(t){let m=String(t).match(/(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?
 const NOT_NAME=new Set(['페어','레슨','게임','예약','취소','단식','복식','연습','랠리','시합','대회','코트','테니스','우천','경기','팀','및','외','등','명','나','오전','오후','저녁','아침','야간','주간','개인','클럽','정모','번개']);
 let HIDE;try{HIDE=new Set(JSON.parse(localStorage.getItem('my_notname'))||[])}catch(e){HIDE=new Set()}
 const saveHide=()=>{localStorage.setItem('my_notname',JSON.stringify([...HIDE]));touch()};
+let NMAP;try{NMAP=JSON.parse(localStorage.getItem('my_nmap'))||{}}catch(e){NMAP={}}
+const saveNmap=()=>{localStorage.setItem('my_nmap',JSON.stringify(NMAP));touch()};
 function namesIn(e){
   if(e.from!=='kakao')return [];
   const words=String(e.memo||'').split(/\s+/);
@@ -367,7 +369,7 @@ function namesIn(e){
   words.forEach((w,i)=>{
     if(i===0&&e.place&&w.includes(courtBase(e.place)))return;           // 맨 앞 코트 이름
     if(PLACE_KEYS.some(k=>w.includes(k))||/예약/.test(w)||COURT_ALIAS[w.replace(/[,.]/g,'')])return;   // 코트 이름·예약 글자
-    w.split(/[,.、·/+&]+/).forEach(n=>{n=n.replace(/[()（）\[\]~!?]/g,'').trim();
+    w.split(/[,.、·/+&]+/).forEach(n=>{n=n.replace(/[()（）\[\]~!?]/g,'').trim();n=NMAP[n]||n;
       if(!n||/\d/.test(n)||n.length>6||NOT_NAME.has(n)||HIDE.has(n)||PLACE_KEYS.includes(n))return;
       if(!out.includes(n))out.push(n)});
   });
@@ -755,7 +757,7 @@ function openDet(kind,name){
     const who=[e.partner,e.op1,e.op2].filter(Boolean).concat(peopleOf(e)).filter(n=>n!==name).map(n=>isG(e,n)?n+'(게스트)':n);
     return `<div class="drow" data-goto="${e.date}"><div class="dd">${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})<small>${d.getFullYear()}${e.t1?' · '+esc(e.t1):''}</small></div>
       <div class="di"><b>${kind==='p'?esc(courtBase(e.place)||'코트 없음'):(who.length?who.map(esc).join('·'):'-')}</b>${kind==='p'&&who.length?`<small>${who.map(esc).join('·')}</small>`:''}</div><button class="ddel" data-delid="${e.id}">지우기</button></div>`}).join('');
-  if(kind==='p'){const gg=isGuestP(g);document.getElementById('detL').insertAdjacentHTML('afterbegin',`<div class="gswap"><span>지금: <b>${gg?'👤 게스트':'🤝 친구'}</b></span><button data-pswap="${esc(name)}" data-to="${gg?'f':'g'}">${gg?'🤝 친구로 바꾸기':'👤 게스트로 바꾸기'}</button></div>`)}
+  if(kind==='p'){const gg=isGuestP(g);document.getElementById('detL').insertAdjacentHTML('afterbegin',`<div class="gswap"><span>지금: <b>${gg?'👤 게스트':'🤝 친구'}</b></span><button data-pswap="${esc(name)}" data-to="${gg?'f':'g'}">${gg?'🤝 친구로 바꾸기':'👤 게스트로 바꾸기'}</button></div><button class="more" data-prename="${esc(name)}" style="margin:0 0 10px">✏️ 이름 바꾸기</button>`)}
   if(kind==='p'&&g.tog&&!g.with&&!g.vs)document.getElementById('detL').insertAdjacentHTML('beforeend',`<button class="more" data-hide="${esc(name)}" style="color:var(--lose);margin-top:14px">🚫 "${esc(name)}"은(는) 이름이 아니에요 · 친구 목록에서 빼기</button>`);
   document.getElementById('det').classList.add('on');document.querySelector('#det .dbox').scrollTop=0;
 }
@@ -775,6 +777,14 @@ document.addEventListener('click',ev=>{
 document.addEventListener('click',async ev=>{
   const h=ev.target.closest('[data-hide]');
   if(h){const n=h.dataset.hide;if(confirm(`"${n}"을(를) 친구 목록에서 뺄까요?\n(일정은 그대로 남아요. 나중에 되살릴 수 있어요)`)){HIDE.add(n);saveHide();document.getElementById('det').classList.remove('on');render()}return}
+  const rn=ev.target.closest('[data-prename]');
+  if(rn){const old=rn.dataset.prename;document.getElementById('det').classList.remove('on');const r=await formSheet('✏️ 이름 바꾸기',[{key:'n',label:`"${esc(old)}"의 새 이름`,value:old,req:1}],'바꾸기');if(!r)return;
+    const nw=String(r.n||'').trim();if(!nw||nw===old)return;
+    if(lastP&&lastP[nw]&&!confirm(`"${nw}"은(는) 이미 있는 이름이에요.\n두 사람 기록을 하나로 합칠까요?`))return;
+    let n=0;items.forEach(e=>['partner','op1','op2'].forEach(k=>{if(e[k]===old){e[k]=nw;n++}}));
+    Object.keys(NMAP).forEach(k=>{if(NMAP[k]===old)NMAP[k]=nw});NMAP[old]=nw;delete NMAP[nw];
+    if(PPL[old]){if(!PPL[nw])PPL[nw]=PPL[old];delete PPL[old];localStorage.setItem('my_ppl',JSON.stringify(PPL))}
+    if(frQ)frQ='';save();saveNmap();document.getElementById('det').classList.remove('on');render();toast(`"${old}" → "${nw}"(으)로 바꿨어요`);return}
   const sw=ev.target.closest('[data-pswap]');
   if(sw){PPL[sw.dataset.pswap]=sw.dataset.to;savePpl();document.getElementById('det').classList.remove('on');render();toast(`${sw.dataset.pswap}: ${sw.dataset.to==='g'?'게스트':'친구'}로 바꿨어요`);return}
   if(ev.target.closest('[data-unhide]')){if(confirm('뺀 이름을 모두 되살릴까요?\n\n'+[...HIDE].join(', '))){HIDE.clear();saveHide();render()}return}
