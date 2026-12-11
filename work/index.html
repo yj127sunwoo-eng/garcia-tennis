@@ -118,7 +118,7 @@ const setCloud=t=>{const el=document.getElementById('cloudSt');if(el)el.textCont
 const LS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(_){return d}};
 function saveWork(){localStorage.setItem('my_work',JSON.stringify(work));localStorage.setItem('my_updated',String(Date.now()));if(cloudKey&&pulled){clearTimeout(pushT);pushT=setTimeout(cloudPush,1500);setCloud('저장 중…')}}
 async function cloudPush(){try{const up=localStorage.getItem('my_updated')||String(Date.now());
-  const all={items:LS('my_items',[]),hide:LS('my_notname',[]),cars:LS('my_cars',null),guitar:LS('my_guitar',null),custom:LS('my_custom',[]),aidev:LS('my_ai',null),work};
+  const all={items:LS('my_items',[]),hide:LS('my_notname',[]),ppl:LS('my_ppl',{}),cars:LS('my_cars',null),guitar:LS('my_guitar',null),custom:LS('my_custom',[]),aidev:LS('my_ai',null),work};
   const r=await fetch(cloudUrl(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{json:{stringValue:JSON.stringify(all)},updated:{integerValue:up}}})});
   if(!r.ok)throw 0;const d=new Date();setCloud(`☁️ 저장됨 ${d.getHours()}:${pad(d.getMinutes())}`)}catch(_){setCloud('☁️ 이 휴대폰에만 저장됨')}}
 async function cloudPull(){if(!cloudKey){setCloud('');return}
@@ -126,7 +126,7 @@ async function cloudPull(){if(!cloudKey){setCloud('');return}
     const f=(await r.json()).fields||{},cu=+(f.updated&&f.updated.integerValue||0),lu=+(localStorage.getItem('my_updated')||0);pulled=true;
     if(cu>lu){const d=JSON.parse(f.json.stringValue);
       // 취미노트가 받는 것과 같은 방식으로 모두 받아 둔다 (한쪽만 받으면 다른 기록이 옛것으로 남음)
-      if(Array.isArray(d.items))localStorage.setItem('my_items',JSON.stringify(d.items));if(Array.isArray(d.hide))localStorage.setItem('my_notname',JSON.stringify(d.hide));
+      if(Array.isArray(d.items))localStorage.setItem('my_items',JSON.stringify(d.items));if(Array.isArray(d.hide))localStorage.setItem('my_notname',JSON.stringify(d.hide));if(d.ppl&&typeof d.ppl==='object')localStorage.setItem('my_ppl',JSON.stringify(d.ppl));
       if(d.cars&&Array.isArray(d.cars.list))localStorage.setItem('my_cars',JSON.stringify(d.cars));if(d.guitar&&typeof d.guitar==='object')localStorage.setItem('my_guitar',JSON.stringify(d.guitar));
       if(d.aidev&&typeof d.aidev==='object')localStorage.setItem('my_ai',JSON.stringify(d.aidev));if(Array.isArray(d.custom))localStorage.setItem('my_custom',JSON.stringify(d.custom));
       if(d.work&&typeof d.work==='object'){work=d.work;work.ev=work.ev||[];localStorage.setItem('my_work',JSON.stringify(work))}

@@ -234,6 +234,10 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
 .slot input.focus{border:2px solid var(--win)}
 .gtog{flex:none;width:64px;border:2px solid var(--acc);background:#eaf5ee;color:var(--acc);border-radius:10px;padding:11px 0;font-weight:800;font-size:15px}
 .gtog.g{border-color:#c27400;background:#fff3e0;color:#c27400}
+.frtabs{display:flex;gap:6px;margin:0 0 10px}.frtabs button{flex:1;border:1.5px solid #c9d3c9;background:#f4f7f4;border-radius:12px;padding:9px 4px;font-size:16px;font-weight:800;color:#24452f}
+.frtabs button b{display:block;font-size:20px}.frtabs button.on{background:#1f4a32;color:#fff;border-color:#1f4a32}
+.gswap{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff8ec;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:16px}
+.gswap button{border:1.5px solid #c27400;background:#fff;color:#a35f00;border-radius:10px;padding:9px 10px;font-size:15px;font-weight:800;white-space:nowrap}
 .gtag{white-space:nowrap;font-size:11px;font-weight:800;color:#c27400;background:#fff3e0;border-radius:5px;padding:0 4px;margin-left:2px}
 .score{display:flex;align-items:center;gap:10px;justify-content:center}
 .score input{width:84px;text-align:center;font-size:28px;font-weight:900}
@@ -326,7 +330,7 @@ function touch(){localStorage.setItem('my_updated',String(Date.now()));clearTime
 function setCloud(t){cloudSt=t;const el=document.getElementById('cloudSt');if(el)el.textContent=t}
 async function cloudPush(){
   try{const up=localStorage.getItem('my_updated')||String(Date.now());
-    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE],cars,guitar,custom,aidev,work})},updated:{integerValue:up}}};
+    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE],ppl:PPL,cars,guitar,custom,aidev,work})},updated:{integerValue:up}}};
     const r=await fetch(cloudUrl(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok)throw 0;const d=new Date();setCloud(`☁️ 저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -336,7 +340,7 @@ async function cloudPull(){
     if(r.status===404){cloudPush();return}
     if(!r.ok)throw 0;const f=(await r.json()).fields||{};
     const cu=+(f.updated&&f.updated.integerValue||0),lu=+(localStorage.getItem('my_updated')||0);
-    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(d.cars&&Array.isArray(d.cars.list)){cars=d.cars;localStorage.setItem('my_cars',JSON.stringify(cars))}else if(d.moto&&d.moto.bike&&!cars.list.length){cars={sel:'',list:[{id:mid(),type:'moto',name:d.moto.bike.name,year:d.moto.bike.year,km:d.moto.bike.km,kmDate:d.moto.bike.kmDate,items:d.moto.items||[],logs:d.moto.logs||[]}]};localStorage.setItem('my_cars',JSON.stringify(cars))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}if(d.aidev&&typeof d.aidev==='object'){aidev=d.aidev;localStorage.setItem('my_ai',JSON.stringify(aidev))}if(d.work&&typeof d.work==='object'){work=d.work;localStorage.setItem('my_work',JSON.stringify(work))}if(Array.isArray(d.custom)){custom=d.custom;localStorage.setItem('my_custom',JSON.stringify(custom))}
+    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(d.ppl&&typeof d.ppl==='object'){PPL=d.ppl;localStorage.setItem('my_ppl',JSON.stringify(PPL))}if(d.cars&&Array.isArray(d.cars.list)){cars=d.cars;localStorage.setItem('my_cars',JSON.stringify(cars))}else if(d.moto&&d.moto.bike&&!cars.list.length){cars={sel:'',list:[{id:mid(),type:'moto',name:d.moto.bike.name,year:d.moto.bike.year,km:d.moto.bike.km,kmDate:d.moto.bike.kmDate,items:d.moto.items||[],logs:d.moto.logs||[]}]};localStorage.setItem('my_cars',JSON.stringify(cars))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}if(d.aidev&&typeof d.aidev==='object'){aidev=d.aidev;localStorage.setItem('my_ai',JSON.stringify(aidev))}if(d.work&&typeof d.work==='object'){work=d.work;localStorage.setItem('my_work',JSON.stringify(work))}if(Array.isArray(d.custom)){custom=d.custom;localStorage.setItem('my_custom',JSON.stringify(custom))}
       localStorage.setItem('my_items',JSON.stringify(items));localStorage.setItem('my_notname',JSON.stringify([...HIDE]));localStorage.setItem('my_updated',String(cu));render();setCloud('☁️ 보관함에서 불러옴')}
     else if(cu<lu)cloudPush();else setCloud('☁️ 보관함과 같아요');
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -521,7 +525,10 @@ function clockHTML(){
    <div class="note">점을 누르면 그 코트 예약 사이트로 가요. 🔴1시간 안 · 🟠하루 안 · 🟡3일 안 · 🟢여유</div></div>`;
 }
 
-let frQ='';
+let frQ='',frTab=localStorage.getItem('my_frtab')||'f';
+let PPL;try{PPL=JSON.parse(localStorage.getItem('my_ppl'))||{}}catch(e){PPL={}}
+const savePpl=()=>{localStorage.setItem('my_ppl',JSON.stringify(PPL));touch()};
+const isGuestP=x=>PPL[x.n]==='g'||(PPL[x.n]!=='f'&&!!x.g);
 let recPer=localStorage.getItem('my_per')||'all', showAllPpl=false;
 let lastP={},lastC={};
 // 5번 이상 같이 친 친구의 좋아하는 요일·시간대 (전체 기간 기준)
@@ -553,7 +560,9 @@ function recHTML(){
   // 사람별
   const P={};const add=(n,role,e)=>{if(!n)return;const p=P[n]||(P[n]={n,with:0,vs:0,tog:0,c:0,last:'',ev:[]});p[role]++;p.c++;p.ev.push(e);if(e.date>p.last)p.last=e.date};
   games.forEach(e=>{add(e.partner,'with',e);add(e.op1,'vs',e);add(e.op2,'vs',e);[e.partner,e.op1,e.op2].forEach(n=>{if(n&&isG(e,n)&&P[n])P[n].g=1});peopleOf(e).forEach(n=>add(n,'tog',e))});
-  const people=Object.values(P).sort((a,b)=>b.c-a.c||b.last.localeCompare(a.last));
+  const everyone=Object.values(P).sort((a,b)=>b.c-a.c||b.last.localeCompare(a.last));everyone.forEach(x=>x.g=isGuestP(x)?1:0);
+  const nG=everyone.filter(x=>x.g).length,nF=everyone.length-nG;
+  const people=frTab==='all'?everyone:everyone.filter(x=>frTab==='g'?x.g:!x.g);
   // 코트별 (같은 날 같은 코트는 한 번)
   const C={};const seen=new Set();
   items.filter(e=>e.date<=td&&e.place&&shown(e)&&inPer(e)).forEach(e=>{const pl=courtBase(e.place);const k=e.date+'|'+pl;if(seen.has(k))return;seen.add(k);const c=C[pl]||(C[pl]={n:pl,c:0,last:'',ev:[]});c.c++;c.ev.push(e);if(e.date>c.last)c.last=e.date});
@@ -564,10 +573,12 @@ function recHTML(){
   return `<div class="card"><h2>🎾 테니스 친 횟수</h2>
     <div class="pers">${tile('month','이번 달',all.filter(e=>e.date.startsWith(mo)).length)}${tile('year','올해',all.filter(e=>e.date.startsWith(yr)).length)}${tile('all','전체',all.length)}</div>
     <div class="note">칸을 누르면 아래 그래프가 그 기간으로 바뀌어요.</div></div>
-  <div class="card"><h2>🤝 테니스 친구 <small class="pn">${perName}</small></h2><div class="note" style="margin:-4px 0 6px">이름을 누르면 언제·어디서 쳤는지 나와요.</div>
+  <div class="card"><h2>🤝 테니스 친구 <small class="pn">${perName}</small></h2>
+    <div class="frtabs">${[['f','🤝 친구',nF],['g','👤 게스트',nG],['all','전체',everyone.length]].map(([k,l,n])=>`<button data-frtab="${k}" class="${frTab===k?'on':''}">${l}<b>${n}</b></button>`).join('')}</div>
+    <div class="note" style="margin:-4px 0 6px">이름을 누르면 언제·어디서 쳤는지 나와요. 거기서 친구·게스트를 바꿀 수 있어요.</div>
     ${people.length>5?`<div class="fsrch"><input id="frq" type="text" enterkeyhint="search" placeholder="🔍 친구 이름 찾기" autocomplete="off" value="${esc(frQ)}"><button type="button" id="frx" class="${frQ?'':'hide'}">✕</button></div>`:''}
-    ${people.length?`<div class="bars" id="frbars">${barRows(people,'#1f7a4d',people[0].c,x=>'최근 '+md(x.last),'p')}</div><div class="empty hide" id="frnone">찾는 이름이 없어요</div>
-      ${people.length>TOP?`<button class="more" data-more id="frmore">${showAllPpl?'접기 ▲':`${people.length}명 모두 보기 ▼`}</button>`:''}`:'<div class="empty">이 기간에 테니스 친구 기록이 없어요</div>'}
+    ${people.length?`<div class="bars" id="frbars">${barRows(frTab==='all'?people:people.map(x=>({...x,g:0})),frTab==='g'?'#c27400':'#1f7a4d',people[0].c,x=>'최근 '+md(x.last),'p')}</div><div class="empty hide" id="frnone">찾는 이름이 없어요</div>
+      ${people.length>TOP?`<button class="more" data-more id="frmore">${showAllPpl?'접기 ▲':`${people.length}명 모두 보기 ▼`}</button>`:''}`:`<div class="empty">이 기간에 ${frTab==='g'?'게스트':frTab==='f'?'친구':'테니스 친구'} 기록이 없어요</div>`}
     <button class="more" data-sendfr>📋 친구 이름 목록 보내기</button>${HIDE.size?`<button class="more" data-unhide style="color:var(--sub)">뺀 이름 ${HIDE.size}개 되살리기</button>`:''}</div>
   <div class="card"><h2>📍 어느 코트에서 몇 번 <small class="pn">${perName}</small></h2>
     ${courts.length?`<div class="bars">${barRows(courts,'#2f6fc4',courts[0].c,x=>'최근 '+md(x.last),'c')}</div>`:'<div class="empty">이 기간에 간 코트가 없어요</div>'}</div>
@@ -641,6 +652,7 @@ document.addEventListener('click',ev=>{
   else if(t.hasAttribute('data-dclose')){document.getElementById('det').classList.remove('on')}
   else if(t.dataset.per){recPer=t.dataset.per;localStorage.setItem('my_per',recPer);showAllPpl=false;render()}
   else if(t.hasAttribute('data-more')){showAllPpl=!showAllPpl;render()}
+  else if(t.dataset.frtab){frTab=t.dataset.frtab;localStorage.setItem('my_frtab',frTab);showAllPpl=false;render()}
   else if(t.hasAttribute('data-import'))document.getElementById('icsFile').click();
 });
 // 카카오 톡캘린더(iCal .ics 파일) 가져오기
@@ -743,6 +755,7 @@ function openDet(kind,name){
     const who=[e.partner,e.op1,e.op2].filter(Boolean).concat(peopleOf(e)).filter(n=>n!==name).map(n=>isG(e,n)?n+'(게스트)':n);
     return `<div class="drow" data-goto="${e.date}"><div class="dd">${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})<small>${d.getFullYear()}${e.t1?' · '+esc(e.t1):''}</small></div>
       <div class="di"><b>${kind==='p'?esc(courtBase(e.place)||'코트 없음'):(who.length?who.map(esc).join('·'):'-')}</b>${kind==='p'&&who.length?`<small>${who.map(esc).join('·')}</small>`:''}</div><button class="ddel" data-delid="${e.id}">지우기</button></div>`}).join('');
+  if(kind==='p'){const gg=isGuestP(g);document.getElementById('detL').insertAdjacentHTML('afterbegin',`<div class="gswap"><span>지금: <b>${gg?'👤 게스트':'🤝 친구'}</b></span><button data-pswap="${esc(name)}" data-to="${gg?'f':'g'}">${gg?'🤝 친구로 바꾸기':'👤 게스트로 바꾸기'}</button></div>`)}
   if(kind==='p'&&g.tog&&!g.with&&!g.vs)document.getElementById('detL').insertAdjacentHTML('beforeend',`<button class="more" data-hide="${esc(name)}" style="color:var(--lose);margin-top:14px">🚫 "${esc(name)}"은(는) 이름이 아니에요 · 친구 목록에서 빼기</button>`);
   document.getElementById('det').classList.add('on');document.querySelector('#det .dbox').scrollTop=0;
 }
@@ -762,6 +775,8 @@ document.addEventListener('click',ev=>{
 document.addEventListener('click',async ev=>{
   const h=ev.target.closest('[data-hide]');
   if(h){const n=h.dataset.hide;if(confirm(`"${n}"을(를) 친구 목록에서 뺄까요?\n(일정은 그대로 남아요. 나중에 되살릴 수 있어요)`)){HIDE.add(n);saveHide();document.getElementById('det').classList.remove('on');render()}return}
+  const sw=ev.target.closest('[data-pswap]');
+  if(sw){PPL[sw.dataset.pswap]=sw.dataset.to;savePpl();document.getElementById('det').classList.remove('on');render();toast(`${sw.dataset.pswap}: ${sw.dataset.to==='g'?'게스트':'친구'}로 바꿨어요`);return}
   if(ev.target.closest('[data-unhide]')){if(confirm('뺀 이름을 모두 되살릴까요?\n\n'+[...HIDE].join(', '))){HIDE.clear();saveHide();render()}return}
   if(ev.target.closest('[data-sendfr]')){
     const td=ymd(today),P={};
