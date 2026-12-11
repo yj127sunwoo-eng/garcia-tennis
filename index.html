@@ -139,12 +139,16 @@ h2 .pn{font-size:14px;font-weight:700;color:var(--sub);background:var(--bg);bord
 .mi:first-of-type{border-top:0}.mi .tx{flex:1;cursor:pointer}.mi .tx b{font-size:17px}.mi .tx small{display:block;color:var(--sub);font-size:14px}
 .mbt{display:flex;flex-direction:column;gap:6px;flex:none}.mbt .icsb{padding:6px 8px;font-size:14px}
 .mi .done{flex:none;border:2px solid var(--acc);background:#fff;color:var(--acc);border-radius:10px;padding:7px 10px;font-weight:800;font-size:14px}
+.cst{position:relative;display:flex;align-items:center;gap:8px;padding:12px 10px;margin:6px 0;border-radius:12px;background:#f6f4f1;font-size:16px;cursor:pointer;overflow:hidden}
+.cst>i{position:absolute;left:0;top:0;bottom:0;background:#c0571f30;border-radius:12px;z-index:0}.cst>span,.cst>b{position:relative;z-index:1}.cst>b{margin-left:auto;white-space:nowrap}
+.cst small{color:var(--sub);font-weight:600;font-size:13px}.cst.on{outline:2.5px solid #c0571f}
 .mlog{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.mlog:first-of-type{border-top:0}
 .mlog .d{min-width:74px;font-weight:800}.mlog .c{margin-left:auto;font-weight:800;white-space:nowrap}
 nav button{font-size:15px}
 .gpass{background:linear-gradient(150deg,#7a3f1d,#3d1f0e);color:#fff;border-radius:18px;padding:16px;margin-bottom:14px}
 .gpass .lb{font-size:16px;color:#f3d9c4;font-weight:700}.gpass .cnt{font-size:44px;font-weight:900;letter-spacing:-1px}.gpass .cnt span{font-size:20px;color:#f3d9c4}
 .gpass small{color:#f3d9c4;font-size:15px}
+.fchips button.on{background:#1f4a32;color:#fff;border-color:#1f4a32}
 .gdots{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.gdot{width:20px;height:20px;border-radius:50%;border:2px solid #f3d9c4}.gdot.on{background:#d4e83a;border-color:#d4e83a}
 .icsb{border:1.5px solid #1f7a4d;background:#fff;color:#1f7a4d;border-radius:20px;padding:7px 11px;font-size:15px;font-weight:800;white-space:nowrap}
 .fchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.fchips button{border:1.5px solid #c9d3c9;background:#f4f7f4;border-radius:18px;padding:7px 12px;font-size:16px;font-weight:700;color:#24452f}
@@ -842,8 +846,34 @@ function regForm(type){return `<div class="card"><h2>${VT[type][0]} ${VT[type][1
     ${cars.list.length?'<button class="more" data-mcancel style="color:var(--sub)">취소</button>':''}</div>`}
 let addingVeh='';
 function lastCost(v,it){return [...v.logs].filter(l=>l.item===it.name&&+l.cost>0).sort((a,b)=>b.date.localeCompare(a.date))[0]}
+let carStat=false,carYr=String(today.getFullYear()),carVf='all',carPart='';
+function carStatHTML(){
+  const won=n=>fmtKm(n)+'원',all=[];cars.list.forEach(v=>v.logs.forEach(l=>all.push({...l,v})));
+  const yrs=[...new Set([String(today.getFullYear()),...all.map(l=>l.date.slice(0,4))])].sort().reverse();
+  const inV=l=>carVf==='all'||l.v.id===carVf,yl=all.filter(l=>l.date.startsWith(carYr));
+  const tot=yl.reduce((a,l)=>a+(+l.cost||0),0);
+  const byV=cars.list.map(v=>{const L=yl.filter(l=>l.v.id===v.id);return {v,n:L.length,c:L.reduce((a,l)=>a+(+l.cost||0),0)}});
+  const mxV=Math.max(1,...byV.map(o=>o.c));
+  const vl=yl.filter(inV),parts={};vl.forEach(l=>{const o=parts[l.item]||(parts[l.item]={n:0,c:0,last:''});o.n++;o.c+=+l.cost||0;if(l.date>o.last)o.last=l.date});
+  const pl=Object.entries(parts).sort((a,b)=>b[1].c-a[1].c||b[1].n-a[1].n),mxP=Math.max(1,...pl.map(([,o])=>o.c));
+  const hist=n=>{const H=all.filter(l=>l.item===n&&inV(l)).sort((a,b)=>b.date.localeCompare(a.date));
+    const gap=[];cars.list.forEach(v=>{const G=H.filter(l=>l.v.id===v.id);for(let i=0;i+1<G.length;i++){const H=G;const m=Math.round((new Date(H[i].date)-new Date(H[i+1].date))/2629800000);gap.push({m,k:(+H[i].km||0)-(+H[i+1].km||0)})}});
+    const am=gap.length?Math.round(gap.reduce((a,g)=>a+g.m,0)/gap.length):0,ak=gap.filter(g=>g.k>0).length?Math.round(gap.filter(g=>g.k>0).reduce((a,g)=>a+g.k,0)/gap.filter(g=>g.k>0).length/100)*100:0;
+    return `<div style="background:#faf6f2;border-radius:12px;padding:6px 12px;margin:4px 0 10px">${carVf==='all'&&cars.list.length>1?`<div class="note" style="margin:6px 0">위에서 차를 고르면 그 차의 평균 교체 주기가 보여요.</div>`:am||ak?`<div class="note" style="margin:6px 0;color:#c0571f;font-weight:700">평균 ${am?am+'개월':''}${am&&ak?' · ':''}${ak?fmtKm(ak)+'km':''}마다 했어요</div>`:''}
+     ${H.map(l=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span style="word-break:keep-all">${carVf==='all'&&cars.list.length>1?VT[l.v.type][0]+' '+esc(l.v.name)+'<br>':''}<small style="color:var(--sub)">${l.km?fmtKm(l.km)+'km':''}${l.shop?' · '+esc(l.shop):''}${l.memo?' · '+esc(l.memo):''}</small></span><span class="c">${l.cost?won(+l.cost):'-'}</span></div>`).join('')}</div>`};
+  return `<button class="more" data-cback style="margin-top:0">‹ 차량 화면으로</button>
+   <div class="card"><h2>💰 정비비 한눈에</h2>
+    <div class="fchips">${yrs.map(y=>`<button data-cyr="${y}" class="${y===carYr?'on':''}">${y}년</button>`).join('')}</div>
+    <div class="stats" style="grid-template-columns:1fr 1fr;margin-top:10px"><div><b>${won(tot)}</b><span>${carYr}년 전체 정비비</span></div><div><b>${yl.length}번</b><span>정비 횟수</span></div></div>
+    <div class="note" style="margin:16px 0 6px">🚘 차종별 (누르면 그 차만 봐요)</div>
+    <div class="cst ${carVf==='all'?'on':''}" data-cvf="all"><span>전체</span><i style="width:100%;background:#c0571f55"></i><b>${won(tot)}</b></div>
+    ${byV.map(o=>`<div class="cst ${carVf===o.v.id?'on':''}" data-cvf="${o.v.id}"><span>${VT[o.v.type][0]} ${esc(o.v.name)} <small>${o.n}번</small></span><i style="width:${o.c/mxV*100}%"></i><b>${won(o.c)}</b></div>`).join('')}</div>
+   <div class="card"><h2>🔩 부품·오일별 <small class="pn">${carVf==='all'?'전체 차량':esc(cars.list.find(v=>v.id===carVf)?.name||'')} · ${carYr}년</small></h2>
+    ${pl.length?pl.map(([n,o])=>`<div class="cst" data-cpart="${esc(n)}"><span>${esc(n)} <small>${o.n}번 · 최근 ${o.last.slice(5).replace('-','.')}</small></span><i style="width:${o.c/mxP*100}%"></i><b>${o.c?won(o.c):'-'} ${carPart===n?'▴':'▾'}</b></div>${carPart===n?hist(n):''}`).join('')+'<div class="note">부품을 누르면 그동안 언제, 얼마에 했는지 모두 보여요.</div>':'<div class="empty">이 해에는 정비 기록이 없어요.</div>'}</div>`;
+}
 function motoHTML(){
   if(addingVeh)return regForm(addingVeh);
+  if(carStat&&cars.list.length)return carStatHTML();
   if(!cars.list.length)return `<div class="card"><h2>🚘 내 차량 등록</h2><div class="note">관리할 차량을 한 대씩 넣어 주세요. 자동차와 오토바이를 함께 관리할 수 있어요.</div>
     <div style="height:10px"></div><button class="big" data-mnew="car">🚗 자동차 등록</button><div style="height:8px"></div><button class="big" data-mnew="moto">🏍️ 오토바이 등록</button><div style="height:8px"></div><button class="big" data-mnew="scooter">🛵 스쿠터 등록</button></div>`;
   const v=curVeh();cars.sel=v.id;
@@ -858,7 +888,8 @@ function motoHTML(){
    <div class="card"><h2>📊 내 정비 한눈에</h2>
     <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>${won(cost)}원</b><span>올해 정비비</span></div><div><b>${v.logs.filter(l=>l.date.startsWith(yr)).length}번</b><span>올해 정비</span></div><div><b>${fmtKm(v.km)}</b><span>주행 km</span></div></div>
     <div style="display:flex;gap:8px;margin-top:12px;text-align:center;font-size:17px">${[['red','🔴 지남'],['yel','🟡 곧'],['grn','🟢 여유']].map(([k,l])=>`<div style="flex:1;background:#f4f6f4;border-radius:12px;padding:10px 0">${l}<br><b style="font-size:22px">${cnt[k]}</b></div>`).join('')}</div>
-    <div class="note" style="margin:16px 0 6px">💰 월별 정비비</div>${bars6(ms,'#c0571f',won)}</div>
+    <div class="note" style="margin:16px 0 6px">💰 월별 정비비</div>${bars6(ms,'#c0571f',won)}
+    <button class="more" data-cst>💰 정비비·부품 기록 자세히 보기 ›</button></div>
    <div class="bike ${v.type}"><div class="nm">${VT[v.type][0]} ${esc(v.name)} <small>${esc(v.year||'')}</small></div>
     <div class="km">${fmtKm(v.km)}<span>km</span></div><small>${v.kmDate?v.kmDate.replace(/-/g,'.')+' 기준':''}</small>
     <button data-mkm>🛣️ 지금 주행거리 넣기</button></div>
@@ -879,8 +910,13 @@ function motoTodos(){const out=[];cars.list.forEach(v=>v.items.forEach(it=>{cons
 function carsCard(){const n=motoTodos().length;
   return cars.list.length?`${cars.list.map(v=>`${VT[v.type][0]} ${esc(v.name)}`).join(' · ')}${n?` · 🔴🟡 정비 ${n}개`:' · 정비 여유'}`:'차량을 등록해 주세요'}
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('[data-mreg],[data-mkm],[data-mdone],[data-medit],[data-madd],[data-mbike],[data-mnew],[data-msel],[data-madd-veh],[data-mcancel],[data-mdelveh],[data-mics],[data-mpre],[data-mlog]');if(!t)return;
+  const t=ev.target.closest('[data-mreg],[data-mkm],[data-mdone],[data-medit],[data-madd],[data-mbike],[data-mnew],[data-msel],[data-madd-veh],[data-mcancel],[data-mdelveh],[data-mics],[data-mpre],[data-mlog],[data-cst],[data-cback],[data-cyr],[data-cvf],[data-cpart]');if(!t)return;
   const TYPEOPT=[['car','🚗 자동차'],['moto','🏍️ 오토바이'],['scooter','🛵 스쿠터']];
+  if(t.hasAttribute('data-cst')){carStat=true;carYr=String(today.getFullYear());carVf='all';carPart='';render();scrollTo(0,0);return}
+  if(t.hasAttribute('data-cback')){carStat=false;render();scrollTo(0,0);return}
+  if(t.dataset.cyr){carYr=t.dataset.cyr;carPart='';render();return}
+  if(t.dataset.cvf){carVf=t.dataset.cvf;carPart='';render();return}
+  if(t.dataset.cpart!=null){carPart=carPart===t.dataset.cpart?'':t.dataset.cpart;render();return}
   if(t.dataset.mnew){addingVeh=t.dataset.mnew;render();return}
   if(t.hasAttribute('data-mcancel')){addingVeh='';render();return}
   if(t.hasAttribute('data-madd-veh')){(async()=>{const r=await formSheet('🚘 어떤 차량을 등록할까요?',[{key:'ty',label:'차량 종류',type:'choice',value:'car',options:TYPEOPT}],'다음');if(!r)return;addingVeh=r.ty;render();scrollTo(0,0)})();return}
