@@ -841,6 +841,7 @@ function regForm(type){return `<div class="card"><h2>${VT[type][0]} ${VT[type][1
     <div style="height:14px"></div><button class="big" data-mreg="${type}">등록하기</button>
     ${cars.list.length?'<button class="more" data-mcancel style="color:var(--sub)">취소</button>':''}</div>`}
 let addingVeh='';
+function lastCost(v,it){return [...v.logs].filter(l=>l.item===it.name&&+l.cost>0).sort((a,b)=>b.date.localeCompare(a.date))[0]}
 function motoHTML(){
   if(addingVeh)return regForm(addingVeh);
   if(!cars.list.length)return `<div class="card"><h2>🚘 내 차량 등록</h2><div class="note">관리할 차량을 한 대씩 넣어 주세요. 자동차와 오토바이를 함께 관리할 수 있어요.</div>
@@ -864,20 +865,21 @@ function motoHTML(){
    <div class="card"><h2>🔧 정비 신호등</h2>
     ${st.map(({it,s})=>`<div class="mi"><i class="sig s-${s.c}"></i><div class="tx" data-medit="${it.id}"><b>${esc(it.name)}</b><small>${esc(s.t)}${s.left?' · '+s.left:''}</small>
       <small>주기: ${it.km>0?fmtKm(it.km)+'km':''}${it.km>0&&it.months>0?' 또는 ':''}${it.months>0?it.months+'개월':''}</small>
-      ${kmMonths(it,v)&&kmMonths(it,v)<=60?`<small style="color:#2f6fc4">🛣️ 내 주행으로는 보통 ${kmMonths(it,v)>=24&&kmMonths(it,v)%12<3?Math.round(kmMonths(it,v)/12)+'년':kmMonths(it,v)+'개월'}마다${kmDue(it,v)?` · ${fmtKm(+it.lastKm+ +it.km)}km는 ${kmDue(it,v).replace(/-/g,'.')}쯤`:''}</small>`:''}</div>
+      ${kmMonths(it,v)&&kmMonths(it,v)<=60?`<small style="color:#2f6fc4">🛣️ 내 주행으로는 보통 ${kmMonths(it,v)>=24&&kmMonths(it,v)%12<3?Math.round(kmMonths(it,v)/12)+'년':kmMonths(it,v)+'개월'}마다${kmDue(it,v)?` · ${fmtKm(+it.lastKm+ +it.km)}km는 ${kmDue(it,v).replace(/-/g,'.')}쯤`:''}</small>`:''}
+      ${lastCost(v,it)?`<small style="color:#c0571f">💰 지난번 ${fmtKm(lastCost(v,it).cost)}원${lastCost(v,it).shop?' · '+esc(lastCost(v,it).shop):''} (${lastCost(v,it).date.slice(2).replace(/-/g,'.')})</small>`:''}</div>
       <div class="mbt"><button class="done" data-mdone="${it.id}">✔ 했어요</button>${nextDue(it,v)?`<button class="icsb" data-mics="${it.id}">⏰ 알림</button>`:''}</div></div>`).join('')}
     <div class="note">🔴 지남 · 🟡 곧 해야 함 · 🟢 여유. 항목 이름을 누르면 주기를 고치거나 지울 수 있어요.</div>
     ${presetOf(v)?`<button class="more" data-mpre>📘 ${presetOf(v).nm} 설명서 주기로 맞추기</button>`:''}
     <button class="more" data-madd>＋ 정비 항목 추가</button></div>
    <div class="card"><h2>🧾 정비 기록 <small class="pn">올해 ${fmtKm(cost)}원</small></h2>
-    ${v.logs.length?[...v.logs].sort((a,c)=>c.date.localeCompare(a.date)).slice(0,30).map(l=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.item)}<br><small style="color:var(--sub)">${fmtKm(l.km)}km${l.shop?' · '+esc(l.shop):''}${l.memo?' · '+esc(l.memo):''}</small></span><span class="c">${l.cost?fmtKm(l.cost)+'원':''}</span></div>`).join(''):'<div class="empty">"✔ 했어요"를 누르면 여기에 쌓여요.</div>'}
+    ${v.logs.length?[...v.logs].sort((a,c)=>c.date.localeCompare(a.date)).slice(0,30).map(l=>`<div class="mlog" data-mlog="${l.id}"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.item)}<br><small style="color:var(--sub)">${fmtKm(l.km)}km${l.shop?' · '+esc(l.shop):''}${l.memo?' · '+esc(l.memo):''}</small></span><span class="c">${l.cost?fmtKm(l.cost)+'원':'<small style="color:var(--sub);font-weight:600">금액 넣기 ›</small>'}</span></div>`).join('')+'<div class="note">기록을 누르면 금액·정비소·메모를 고칠 수 있어요.</div>':'<div class="empty">"✔ 했어요"를 누르면 여기에 쌓여요.</div>'}
     <button class="more" data-mbike style="color:var(--sub)">차량 정보 고치기</button><button class="more" data-mdelveh style="color:var(--lose)">이 차량 지우기</button></div>`;
 }
 function motoTodos(){const out=[];cars.list.forEach(v=>v.items.forEach(it=>{const s=motoStatus(it,v);if(s.over||s.soon)out.push({ic:VT[v.type][0],c:s.c,t:`${v.name} · ${it.name}`,w:s.short})}));return out}
 function carsCard(){const n=motoTodos().length;
   return cars.list.length?`${cars.list.map(v=>`${VT[v.type][0]} ${esc(v.name)}`).join(' · ')}${n?` · 🔴🟡 정비 ${n}개`:' · 정비 여유'}`:'차량을 등록해 주세요'}
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('[data-mreg],[data-mkm],[data-mdone],[data-medit],[data-madd],[data-mbike],[data-mnew],[data-msel],[data-madd-veh],[data-mcancel],[data-mdelveh],[data-mics],[data-mpre]');if(!t)return;
+  const t=ev.target.closest('[data-mreg],[data-mkm],[data-mdone],[data-medit],[data-madd],[data-mbike],[data-mnew],[data-msel],[data-madd-veh],[data-mcancel],[data-mdelveh],[data-mics],[data-mpre],[data-mlog]');if(!t)return;
   const TYPEOPT=[['car','🚗 자동차'],['moto','🏍️ 오토바이'],['scooter','🛵 스쿠터']];
   if(t.dataset.mnew){addingVeh=t.dataset.mnew;render();return}
   if(t.hasAttribute('data-mcancel')){addingVeh='';render();return}
@@ -904,9 +906,14 @@ document.addEventListener('click',ev=>{
     if(r.km<(+v.km||0)&&!confirm('전보다 작은 숫자예요. 그래도 바꿀까요?'))return;v.km=r.km;v.kmDate=ymd(today);saveCars();render()})();return}
   if(t.dataset.mdone){const it=v.items.find(x=>x.id===t.dataset.mdone);if(!it)return;(async()=>{
     const r=await formSheet(`✔ ${esc(it.name)}`,[{key:'date',label:'한 날짜',type:'date',value:ymd(today),req:1},{key:'km',label:'그때 주행거리 (km)',type:'number',value:v.km},
-      {key:'cost',label:'비용 (원)',hint:'모르면 비워 두세요',type:'number'},{key:'shop',label:'정비소',hint:'모르면 비워 두세요'}]);if(!r)return;
+      {key:'cost',label:'💰 금액 (원)',hint:lastCost(v,it)?`지난번 ${fmtKm(lastCost(v,it).cost)}원`:'모르면 비워 두세요',type:'number'},{key:'shop',label:'정비소',hint:'모르면 비워 두세요',value:lastCost(v,it)?.shop||''},{key:'memo',label:'메모',ph:'예: 오일 종류, 필터 같이 교체'}]);if(!r)return;
     const km=r.km==null?(+v.km||0):r.km;it.lastDate=r.date;it.lastKm=km;if(km>(+v.km||0)){v.km=km;v.kmDate=r.date}
-    v.logs.push({id:mid(),date:r.date,km,item:it.name,cost:r.cost||0,shop:r.shop,memo:''});saveCars();render()})();return}
+    v.logs.push({id:mid(),date:r.date,km,item:it.name,cost:r.cost||0,shop:r.shop,memo:r.memo||''});saveCars();render()})();return}
+  if(t.dataset.mlog){const l=v.logs.find(x=>x.id===t.dataset.mlog);if(!l)return;(async()=>{
+    const fl=[{key:'date',label:'한 날짜',type:'date',value:l.date,req:1},{key:'cost',label:'💰 금액 (원)',type:'number',value:l.cost||''},{key:'km',label:'그때 주행거리 (km)',type:'number',value:l.km},
+      {key:'shop',label:'정비소',value:l.shop||''},{key:'memo',label:'메모',value:l.memo||''}];fl.del=1;
+    const r=await formSheet(`🧾 ${esc(l.item)} 기록`,fl);if(!r)return;
+    if(r==='__del__'){if(!confirm('이 기록을 지울까요?'))return;v.logs=v.logs.filter(x=>x!==l)}else{l.date=r.date;l.cost=r.cost||0;if(r.km!=null)l.km=r.km;l.shop=r.shop||'';l.memo=r.memo||''}saveCars();render()})();return}
   if(t.dataset.medit){const it=v.items.find(x=>x.id===t.dataset.medit);if(!it)return;(async()=>{
     const fl=[{key:'name',label:'항목 이름',value:it.name,req:1},{key:'km',label:'몇 km마다',hint:'안 쓰면 0',type:'number',value:it.km},{key:'months',label:'몇 개월마다',hint:'안 쓰면 0',type:'number',value:it.months}];fl.del=1;
     const r=await formSheet(`🔧 정비 항목 고치기`,fl);if(!r)return;
