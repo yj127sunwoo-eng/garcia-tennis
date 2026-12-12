@@ -71,3 +71,28 @@
    - PowerShell: `$at = [DateTimeOffset]::Now.ToUnixTimeMilliseconds()`
 6. 취미노트는 열릴 때 이 칸을 읽어 홈과 테니스 화면 맨 위에 "🟢 빈 코트"로 보여 주고, 새로 생긴 빈칸이 있으면 알림 글을 띄운다.
 7. 빈칸이 새로 생겼으면 가르시아에게도 "🟢 12/20(일) 08:00 남부도로B 비었어요"처럼 말해 준다.
+
+## ⏰ 예약 오픈 시간표 정리 (가르시아가 "오픈 시간표 정리해 줘"라고 할 때)
+1. 가르시아가 자주 가는 테니스장마다 **예약이 열리는 날짜와 시각**을 예약 사이트의 공지·이용안내에서 **읽기만** 해서 확인한다. 모르면 추측하지 말고 가르시아에게 묻는다.
+2. 아래 모양의 목록을 만들어 가르시아에게 먼저 보여 주고, "맞다"고 하면 올린다.
+   - `n`: 이름(짧게, 예 `보라매`, `남부도로`, `대림운동장`)
+   - `site`: 예약 사이트 주소(https)
+   - `rule`: 사람이 읽는 설명(예 `매월 10일·25일 0시`)
+   - `kind`: `daily`(매일) · `month`(매월 며칠) · `week`(매주 무슨 요일) · `biweek`(2주마다)
+   - `days`: month일 때 날짜들 `[10,25]` / `dow`: week일 때 요일 `[1]`(0=일,1=월…6=토) / `anchor`: biweek일 때 기준 날짜 `"2026-12-05"`
+   - `h`: 시(0~23), `m`: 분(없으면 0)
+   - `warn`: 확실하지 않으면 짧은 메모(예 `기준일 확인 중`)
+3. **목록 전체를 덮어쓴다.** 빠진 곳은 앱에서 사라지니 전부 넣는다.
+```powershell
+$key = Get-Content cloud-key.txt
+$list = @(
+  @{n='보라매'; site='https://yeyak.seoul.go.kr/web/main.do'; rule='매일 오전 9시'; kind='daily'; h=9},
+  @{n='남부도로'; site='https://yeyak.seoul.go.kr/web/main.do'; rule='매월 10일·25일 0시'; kind='month'; days=@(10,25); h=0}
+) | ConvertTo-Json -Compress -Depth 4
+$at = [DateTimeOffset]::Now.ToUnixTimeMilliseconds()
+$body = @{ fields = @{ json = @{ stringValue = $list }; at = @{ integerValue = "$at" } } } | ConvertTo-Json -Depth 6
+Invoke-RestMethod -Method Patch -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) `
+  -Uri "https://firestore.googleapis.com/v1/projects/samhwan-tennis/databases/(default)/documents/garcia/$key/data/opens?key=AIzaSyD7PvURX0UsnvUD6sLomP568HShphiFSFE"
+```
+4. 휴대폰에서 취미노트를 열면 **테니스 → ⏰ 예약 오픈** 화면과 달력, 홈의 할 일에 바로 반영되고, 달력의 ⏰ 알림 버튼으로 휴대폰 알림을 넣을 수 있다.
+5. 앞으로 오픈 규칙이 바뀐 걸 알게 되면 같은 방법으로 다시 올린다. `data/all`은 절대 건드리지 않는다.

@@ -239,6 +239,9 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
 .gswap{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff8ec;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:16px}
 .gswap button{border:1.5px solid #c27400;background:#fff;color:#a35f00;border-radius:10px;padding:9px 10px;font-size:15px;font-weight:800;white-space:nowrap}
 .freec{border:2px solid #1f9d55;background:#f3fbf6}
+.otab{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.otab summary{font-weight:800;font-size:15px;cursor:pointer;padding:4px 0}
+.orow{display:grid;grid-template-columns:84px 1fr;gap:2px 8px;padding:8px 2px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.orow b{font-size:15px}.orow span{font-size:14px}.orow em{color:#c0571f;font-style:normal;font-size:12px}.orow small{grid-column:2;color:#2f6fc4;font-size:12.5px}
 .frow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #d6eadc;color:inherit;text-decoration:none;font-size:16px}.frow:first-of-type{border-top:0}
 .frow .d{min-width:84px;font-weight:800}.frow small{display:block;color:var(--sub);font-size:14px}.frow .go{margin-left:auto;color:#1f7a4d;font-weight:800;white-space:nowrap}
 .gtag{white-space:nowrap;font-size:11px;font-weight:800;color:#c27400;background:#fff3e0;border-radius:5px;padding:0 4px;margin-left:2px}
@@ -302,14 +305,26 @@ const COURTS=[
   {n:'대림운동장', site:YDP, rule:'매월 15일 오전 10시',    kind:'month',  days:[15],    h:10},
   {n:'양평누리', site:YDP,   rule:'매월 25일 오전 11시',    kind:'month',  days:[25],    h:11},
 ];
+const COURTS_DEF=COURTS.slice();
+let OPENS_AT=0;
+function opensValid(L){return (Array.isArray(L)?L:[]).filter(x=>x&&x.n&&['daily','month','biweek','week'].includes(x.kind)&&x.h>=0&&x.h<24).map(x=>({
+  n:String(x.n).slice(0,14),site:/^https:\/\//.test(x.site||'')?String(x.site):SEOUL,rule:String(x.rule||'').slice(0,40),kind:x.kind,
+  days:Array.isArray(x.days)?x.days.map(Number).filter(d=>d>=1&&d<=31):[],dow:Array.isArray(x.dow)?x.dow.map(Number).filter(d=>d>=0&&d<=6):[],
+  anchor:/^\d{4}-\d{2}-\d{2}$/.test(x.anchor||'')?x.anchor:'',h:+x.h,m:x.m>=0&&x.m<60?+x.m:0,warn:x.warn?String(x.warn).slice(0,40):''}))
+  .filter(x=>x.kind==='daily'||(x.kind==='month'&&x.days.length)||(x.kind==='week'&&x.dow.length)||(x.kind==='biweek'&&x.anchor))}
+function opensApply(o){const L=opensValid(o&&o.list);if(!L.length)return false;COURTS.splice(0,COURTS.length,...L);OPENS_AT=+o.at||0;return true}
+try{opensApply(JSON.parse(localStorage.getItem('my_opens')||'null'))}catch(_){}
 function nextOpen(c,now){
-  const at=(y,m,d)=>new Date(y,m,d,c.h,0,0);
+  const at=(y,m,d)=>new Date(y,m,d,c.h,c.m||0,0);
   if(c.kind==='daily'){let t=at(now.getFullYear(),now.getMonth(),now.getDate());if(t<=now)t=at(now.getFullYear(),now.getMonth(),now.getDate()+1);return t}
   if(c.kind==='month'){for(let k=0;k<3;k++){const y=now.getFullYear(),m=now.getMonth()+k;for(const d of c.days){const t=at(y,m,d);if(t>now)return t}}}
-  if(c.kind==='biweek'){let t=new Date(c.anchor+'T00:00:00');t.setHours(c.h);while(t<=now)t.setDate(t.getDate()+14);return t}
+  if(c.kind==='biweek'){let t=new Date(c.anchor+'T00:00:00');t.setHours(c.h,c.m||0);while(t<=now)t.setDate(t.getDate()+14);return t}
+  if(c.kind==='week'){for(let k=0;k<8;k++){const t=at(now.getFullYear(),now.getMonth(),now.getDate()+k);if(c.dow.includes(t.getDay())&&t>now)return t}}
+  return new Date(now.getTime()+400*864e5);
 }
 function opensOn(c,date){
   if(c.kind==='month')return c.days.includes(date.getDate());
+  if(c.kind==='week')return c.dow.includes(date.getDay());
   if(c.kind==='biweek'){const diff=Math.round((date-new Date(c.anchor+'T00:00:00'))/864e5);return diff>=0&&diff%14===0}
   return false; // 매일 여는 곳은 달력에 표시하지 않음
 }
@@ -489,7 +504,7 @@ function calHTML(){
     g+=`<button class="day ${k===ymd(today)?'today':''} ${k===sel?'sel':''} ${w===0?'sun':w===6?'sat':''}" data-day="${k}">${d}<div class="dots">${dots}</div></button>`;
   }
   const sd=new Date(sel+'T00:00:00');
-  const opens=(sel<ymd(today)?[]:COURTS.filter(c=>opensOn(c,sd))).map(c=>`<div class="ev"><div class="tx"><span class="tag t-open">예약 오픈</span><b>${esc(c.n)}</b><small>${hm(new Date(2000,0,1,c.h))}에 예약이 열려요</small></div><div><button class="icsb" data-icso="${COURTS.indexOf(c)}|${sel}">⏰ 알림</button></div></div>`).join('');
+  const opens=(sel<ymd(today)?[]:COURTS.filter(c=>opensOn(c,sd))).map(c=>`<div class="ev"><div class="tx"><span class="tag t-open">예약 오픈</span><b>${esc(c.n)}</b><small>${hm(new Date(2000,0,1,c.h,c.m||0))}에 예약이 열려요</small></div><div><button class="icsb" data-icso="${COURTS.indexOf(c)}|${sel}">⏰ 알림</button></div></div>`).join('');
   const day=items.filter(e=>e.date===sel&&shown(e)).sort((a,b)=>(a.t1||'').localeCompare(b.t1||''));
   return `<div class="card">
     <div class="mhead"><button data-mv="-1">‹</button><span class="t">${y}년 ${m+1}월</span><button data-mv="1">›</button></div>
@@ -527,7 +542,10 @@ function clockHTML(){
    <a class="tnext ck-${lv(ms0)}" href="${first.cs[0].site}" target="_blank" rel="noopener"><span class="d">${dd(first.t)}</span><b>${esc(nm(first))}<small>${kor(first.t)} ${hm(first.t)}</small></b><span class="t">${short(ms0)}</span><span class="go">예약 ›</span></a>
    <div class="tline">${marks}<div class="tax"></div>
     ${[[0,'오늘'],[1,'1일'],[3,'3일'],[7,'1주'],[14,'2주'],[28,'4주']].map(([d,l])=>`<span class="ttk" style="left:${P(d)}%">${l}</span>`).join('')}</div>
-   <div class="note">점을 누르면 그 코트 예약 사이트로 가요. 🔴1시간 안 · 🟠하루 안 · 🟡3일 안 · 🟢여유</div></div>`;
+   <div class="note">점을 누르면 그 코트 예약 사이트로 가요. 🔴1시간 안 · 🟠하루 안 · 🟡3일 안 · 🟢여유</div>
+   <details class="otab"${window.__otab?' open':''}><summary>📋 예약 오픈 시간표 (${COURTS.length}곳)</summary>
+    ${COURTS.map(c=>`<a class="orow" href="${esc(c.site)}" target="_blank" rel="noopener"><b>${esc(c.n)}</b><span>${esc(c.rule||'')}${c.warn?` <em>${esc(c.warn)}</em>`:''}</span><small>${kor(nextOpen(c,now))} ${hm(nextOpen(c,now))}</small></a>`).join('')}
+    <div class="note">${OPENS_AT?`🖥️ 컴퓨터 Claude가 ${new Date(OPENS_AT).getMonth()+1}/${new Date(OPENS_AT).getDate()}에 정리한 시간표예요.`:'처음에 넣어 둔 시간표예요. 컴퓨터 Claude가 정리하면 저절로 바뀌어요.'}</div></details></div>`;
 }
 
 let frQ='',frTab=localStorage.getItem('my_frtab')||'f';
@@ -645,8 +663,8 @@ f.onsubmit=ev=>{ev.preventDefault();
 document.addEventListener('click',ev=>{
   if(sheet.contains(ev.target))return;
   const ic=ev.target.closest('[data-ics]');if(ic){icsDown(items.find(x=>x.id===ic.dataset.ics));return}
-  const io=ev.target.closest('[data-icso]');if(io){const [i,d]=io.dataset.icso.split('|'),c=COURTS[+i],h=String(c.h).padStart(2,'0');
-    icsDown({id:`open${i}-${d}`,kind:'open',date:d,t1:`${h}:00`,t2:`${h}:10`,place:c.n,url:c.site||''});return}
+  const io=ev.target.closest('[data-icso]');if(io){const [i,d]=io.dataset.icso.split('|'),c=COURTS[+i],h=String(c.h).padStart(2,'0'),mi=c.m||0,e=new Date(2000,0,1,c.h,mi+10);
+    icsDown({id:`open${i}-${d}`,kind:'open',date:d,t1:`${h}:${pad(mi)}`,t2:`${pad(e.getHours())}:${pad(e.getMinutes())}`,place:c.n,url:c.site||''});return}
   const ed=ev.target.closest('[data-edit]');if(ed){openSheet(items.find(x=>x.id===ed.dataset.edit));return}
   const t=ev.target.closest('button');if(!t)return;
   if(t.dataset.hob){hob=t.dataset.hob;render();scrollTo(0,0)}
@@ -1365,6 +1383,10 @@ async function courtImport(){const m=location.hash.match(/ct=([^&]+)/);if(!m)ret
 // inbox 문서: {json: '[{"n":"예약번호","date":"YYYY-MM-DD","t1":"HH:MM","t2":"HH:MM","place":"남부도로A","memo":"","cancel":false}]'}
 // 🟢 주말 빈 코트: 컴퓨터의 Claude가 garcia/{열쇠}/data/free 에 {json:'[{"date","t1","t2","place","url"}]', at:시각} 을 적어 두면 보여 준다.
 let FREE;try{FREE=JSON.parse(localStorage.getItem('my_free'))||null}catch(e){FREE=null}
+async function opensPull(){if(!cloudKey)return;try{const r=await fetch(`${FB}/garcia/${cloudKey}/data/opens?key=${FBKEY}`);if(!r.ok)return;
+  const f=(await r.json()).fields||{};let L=[];try{L=JSON.parse(f.json&&f.json.stringValue||'[]')}catch(_){}
+  const at=+(f.at&&f.at.integerValue||0);if(!at||at===OPENS_AT)return;
+  const o={at,list:L};if(opensApply(o)){localStorage.setItem('my_opens',JSON.stringify(o));render();toast(`⏰ 예약 오픈 시간표를 새로 받았어요 (${COURTS.length}곳)`)}}catch(_){}}
 async function freePull(){if(!cloudKey)return;try{const r=await fetch(`${FB}/garcia/${cloudKey}/data/free?key=${FBKEY}`);if(!r.ok)return;
   const f=(await r.json()).fields||{};let L=[];try{L=JSON.parse(f.json&&f.json.stringValue||'[]')}catch(_){}
   L=Array.isArray(L)?L.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')).map(x=>({date:x.date,t1:String(x.t1||''),t2:String(x.t2||''),place:String(x.place||'').slice(0,20),url:/^https:\/\//.test(x.url||'')?x.url:''})):[];
@@ -1391,8 +1413,9 @@ async function inboxPull(){if(inboxBusy||!cloudKey)return;inboxBusy=true;
     await fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{json:{stringValue:'[]'},done:{integerValue:String(Date.now())}}})});
     if(add||fix||del){save();render();toast(['📮 예약',add?`${add}개 넣음`:'',fix?`${fix}개 고침`:'',del?`취소 ${del}개 뺌`:''].filter(Boolean).join(' · '))}
   }catch(_){}finally{inboxBusy=false}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){setTimeout(inboxPull,1500);setTimeout(freePull,1800)}});
-render();cloudPull().finally(()=>{setTimeout(inboxPull,800);setTimeout(freePull,1100)});setTimeout(linkImport,300);setTimeout(courtImport,400);
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('otab'))window.__otab=e.target.open},true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){setTimeout(inboxPull,1500);setTimeout(freePull,1800);setTimeout(opensPull,2100)}});
+render();cloudPull().finally(()=>{setTimeout(inboxPull,800);setTimeout(freePull,1100);setTimeout(opensPull,1400)});setTimeout(linkImport,300);setTimeout(courtImport,400);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
