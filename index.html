@@ -1440,9 +1440,15 @@ async function inboxPull(){if(inboxBusy||!cloudKey)return;inboxBusy=true;
     // 컴퓨터 Claude가 같은 받은편지함에 시간표·빈 코트도 함께 보낼 수 있다 (type:'opens' / type:'free')
     let extra=0;L.filter(x=>x&&x.type==='opens').forEach(x=>{const o={at:+x.at||Date.now(),list:x.list};if(opensApply(o)){localStorage.setItem('my_opens',JSON.stringify(o));extra++;toast(`⏰ 예약 오픈 시간표를 새로 받았어요 (${COURTS.length}곳)`)}});
     L.filter(x=>x&&x.type==='free').forEach(x=>{freeApply(x.list,+x.at||Date.now());extra++});
+    // type:'sync' = 그 사이트의 지금 예약 전체 목록. 앱에 있는데 목록에 없는 앞으로의 예약은 취소된 것으로 보고 뺀다
+    let del=0;const td=ymd(today);
+    L.filter(x=>x&&x.type==='sync'&&(x.site==='seoul'||x.site==='ydp')&&Array.isArray(x.ns)).forEach(x=>{
+      const keep=new Set(x.ns.map(n=>'yk'+String(n).replace(/[^A-Za-z0-9]/g,'')));
+      const mine=i=>i.kind==='court'&&/^yk/.test(i.id)&&i.date>=td&&(x.site==='ydp')===/^ykYDP/.test(i.id);
+      const before=items.length;items=items.filter(i=>!mine(i)||keep.has(i.id));del+=before-items.length;extra++});
     L=L.filter(x=>x&&!x.type&&x.n&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||''));
     if(!L.length&&!extra)return;
-    let add=0,fix=0,del=0;
+    let add=0,fix=0;
     L.forEach(x=>{const id='yk'+String(x.n).replace(/[^A-Za-z0-9]/g,''),o=items.find(i=>i.id===id);
       if(x.cancel){if(o){items=items.filter(i=>i!==o);del++}return}
       const v={date:x.date,t1:x.t1||'',t2:x.t2||'',place:String(x.place||'').slice(0,20),memo:String(x.memo||'').slice(0,60)};
