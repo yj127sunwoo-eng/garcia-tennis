@@ -522,11 +522,13 @@ function calHTML(){
   const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
   let g=DOW.map(d=>`<div class="dow">${d}</div>`).join('');
   for(let i=0;i<first;i++)g+='<div class="tday out"></div>';
+  const busy=new Set();
   for(let d=1;d<=n;d++){
     const dt=new Date(y,m,d),k=ymd(dt),w=dt.getDay();
     const past=k<ymd(today);
     const L=items.filter(e=>e.date===k&&shown(e)).sort((a,b)=>(a.t1||'').localeCompare(b.t1||'')).map(e=>({c:e.kind==='court'?'tc':'tg',t:e.place||(e.kind==='court'?'코트':'경기'),h:e.t1?e.t1.slice(0,2)+'시':''}));
     if(!past)COURTS.filter(c=>opensOn(c,dt)).forEach(c=>L.push({c:'to',t:c.n,h:'오픈'}));
+    if(L.length)busy.add(w);
     g+=`<button class="tday ${k===ymd(today)?'today':''} ${k===sel?'sel':''} ${w===0?'sun':w===6?'sat':''} ${past?'past':''}" data-day="${k}"><span class="dn">${d}</span>${L.slice(0,3).map(x=>`<i class="tl ${x.c}"><span>${esc(x.t)}</span>${x.h?`<br>${x.h}`:''}</i>`).join('')}${L.length>3?`<i class="tm2">+${L.length-3}</i>`:''}</button>`;
   }
   const sd=new Date(sel+'T00:00:00');
@@ -534,7 +536,7 @@ function calHTML(){
   const day=items.filter(e=>e.date===sel&&shown(e)).sort((a,b)=>(a.t1||'').localeCompare(b.t1||''));
   return `<div class="card tcal">
     <div class="mhead"><button data-mv="-1">‹</button><span class="t">${y}년 ${m+1}월</span><button data-mv="1">›</button></div>
-    <div class="grid">${g}</div>
+    <div class="grid" style="grid-template-columns:${[0,1,2,3,4,5,6].map(w=>w===0||w===6||busy.has(w)?'1fr':'.55fr').join(' ')}">${g}</div>
     <div class="legend"><span><i class="dot d-court"></i>코트 예약</span><span><i class="dot d-game"></i>경기</span><span><i class="dot d-open"></i>예약 오픈일</span></div>
   </div>
   <div class="card"><h2>${kor(sd)}</h2>${opens}${day.map(itemRow).join('')}${!opens&&!day.length?'<div class="empty">일정이 없어요</div>':''}
