@@ -1388,11 +1388,13 @@ async function opensPull(){if(!cloudKey)return;try{const r=await fetch(`${FB}/ga
   const o={at,list:L};if(opensApply(o)){localStorage.setItem('my_opens',JSON.stringify(o));render();toast(`⏰ 예약 오픈 시간표를 새로 받았어요 (${COURTS.length}곳)`)}}catch(_){}}
 async function freePull(){if(!cloudKey)return;try{const r=await fetch(`${FB}/garcia/${cloudKey}/data/free?key=${FBKEY}`);if(!r.ok)return;
   const f=(await r.json()).fields||{};let L=[];try{L=JSON.parse(f.json&&f.json.stringValue||'[]')}catch(_){}
+  freeApply(L,+(f.at&&f.at.integerValue||0))}catch(_){}}
+function freeApply(L,at){
   L=Array.isArray(L)?L.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')).map(x=>({date:x.date,t1:String(x.t1||''),t2:String(x.t2||''),place:String(x.place||'').slice(0,20),url:/^https:\/\//.test(x.url||'')?x.url:''})):[];
-  const at=+(f.at&&f.at.integerValue||0),old=new Set((FREE&&FREE.list||[]).map(x=>x.date+x.t1+x.place));
+  if(!at||(FREE&&FREE.at===at))return;const old=new Set((FREE&&FREE.list||[]).map(x=>x.date+x.t1+x.place));
   const nw=L.filter(x=>x.date>=ymd(today)&&!old.has(x.date+x.t1+x.place));
   FREE={at,list:L};localStorage.setItem('my_free',JSON.stringify(FREE));render();
-  if(nw.length)toast(`🟢 빈 코트 ${nw.length}곳이 새로 나왔어요`)}catch(_){}}
+  if(nw.length)toast(`🟢 빈 코트 ${nw.length}곳이 새로 나왔어요`)}
 function freeCard(home){if(!FREE||!FREE.at)return '';const td=ymd(today),L=FREE.list.filter(x=>x.date>=td).sort((a,b)=>(a.date+a.t1).localeCompare(b.date+b.t1));
   if(home&&!L.length)return '';const t=new Date(FREE.at),ago=Date.now()-FREE.at>36e5*30;
   const site=x=>x.url||(/대림|양평/.test(x.place)?YDP:SEOUL);
@@ -1403,13 +1405,19 @@ let inboxBusy=false;
 async function inboxPull(){if(inboxBusy||!cloudKey)return;inboxBusy=true;
   try{const url=`${FB}/garcia/${cloudKey}/data/inbox?key=${FBKEY}`;const r=await fetch(url);if(!r.ok)return;
     const f=(await r.json()).fields||{};let L=[];try{L=JSON.parse(f.json&&f.json.stringValue||'[]')}catch(_){}
-    L=Array.isArray(L)?L.filter(x=>x&&x.n&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')):[];if(!L.length)return;
+    L=Array.isArray(L)?L:[];
+    // 컴퓨터 Claude가 같은 받은편지함에 시간표·빈 코트도 함께 보낼 수 있다 (type:'opens' / type:'free')
+    let extra=0;L.filter(x=>x&&x.type==='opens').forEach(x=>{const o={at:+x.at||Date.now(),list:x.list};if(opensApply(o)){localStorage.setItem('my_opens',JSON.stringify(o));extra++;toast(`⏰ 예약 오픈 시간표를 새로 받았어요 (${COURTS.length}곳)`)}});
+    L.filter(x=>x&&x.type==='free').forEach(x=>{freeApply(x.list,+x.at||Date.now());extra++});
+    L=L.filter(x=>x&&!x.type&&x.n&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||''));
+    if(!L.length&&!extra)return;
     let add=0,fix=0,del=0;
     L.forEach(x=>{const id='yk'+String(x.n).replace(/[^A-Za-z0-9]/g,''),o=items.find(i=>i.id===id);
       if(x.cancel){if(o){items=items.filter(i=>i!==o);del++}return}
       const v={date:x.date,t1:x.t1||'',t2:x.t2||'',place:String(x.place||'').slice(0,20),memo:String(x.memo||'').slice(0,60)};
       if(o){if(['date','t1','t2','place','memo'].some(k=>o[k]!==v[k])){Object.assign(o,v);fix++}}else{items.push({id,kind:'court',...v,from:'yeyak'});add++}});
     await fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{json:{stringValue:'[]'},done:{integerValue:String(Date.now())}}})});
+    if(extra&&!(add||fix||del))render();
     if(add||fix||del){save();render();toast(['📮 예약',add?`${add}개 넣음`:'',fix?`${fix}개 고침`:'',del?`취소 ${del}개 뺌`:''].filter(Boolean).join(' · '))}
   }catch(_){}finally{inboxBusy=false}}
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('otab'))window.__otab=e.target.open},true);

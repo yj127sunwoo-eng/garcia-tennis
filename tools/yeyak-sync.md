@@ -66,8 +66,8 @@
 4. 찾은 빈칸을 아래 모양으로 정리한다(없으면 빈 배열 `[]`).
    - `{"date":"2026-12-20","t1":"08:00","t2":"10:00","place":"남부도로B","url":"그 코트 예약 페이지 주소(https)"}`
    - `place`는 위 예약 넣기와 같은 짧은 이름 + 코트 번호.
-5. 보관함 `free` 문서를 **통째로 덮어쓴다**(PATCH). 열쇠·주소는 위와 같고 끝만 `data/free`.
-   - 본문: `{"fields":{"json":{"stringValue":"<배열 JSON 문자열>"},"at":{"integerValue":"<지금 시각 밀리초>"}}}`
+5. `data/free` 칸에 쓰다가 403(권한 없음)이 나오면, 아래 "예약 오픈 시간표" 3번과 똑같이 **`data/inbox`에 덧붙여** 보낸다. 이때 한 줄은 `{"type":"free","at":<밀리초>,"list":[찾은 빈칸 배열]}`이고, 덧붙이기 전에 예전 `type:'free'` 줄은 뺀다.
+   - `data/free`가 써지면 그대로 써도 된다: `{"fields":{"json":{"stringValue":"<배열 JSON 문자열>"},"at":{"integerValue":"<지금 시각 밀리초>"}}}`
    - PowerShell: `$at = [DateTimeOffset]::Now.ToUnixTimeMilliseconds()`
 6. 취미노트는 열릴 때 이 칸을 읽어 홈과 테니스 화면 맨 위에 "🟢 빈 코트"로 보여 주고, 새로 생긴 빈칸이 있으면 알림 글을 띄운다.
 7. 빈칸이 새로 생겼으면 가르시아에게도 "🟢 12/20(일) 08:00 남부도로B 비었어요"처럼 말해 준다.
@@ -83,17 +83,22 @@
    - `days`: month일 때 날짜들 `[10,25]` / `dow`: week일 때 요일 `[1]`(0=일,1=월…6=토) / `anchor`: biweek일 때 기준 날짜 `"2026-12-05"`
    - `h`: 시(0~23), `m`: 분(없으면 0)
    - `warn`: 확실하지 않으면 짧은 메모(예 `기준일 확인 중`)
-3. **목록 전체를 덮어쓴다.** 빠진 곳은 앱에서 사라지니 전부 넣는다.
+3. **목록 전체를 보낸다.** 빠진 곳은 앱에서 사라지니 전부 넣는다.
+   - `data/opens` 칸은 쓰기가 막혀 있다(403). **예약 넣기에 쓰는 `data/inbox` 칸**에 `{"type":"opens","at":<밀리초>,"list":[...]}` 한 줄을 **덧붙여** 보낸다.
+   - inbox에 아직 앱이 안 가져간 예약이 있을 수 있으니, **먼저 읽고 그 배열 끝에 덧붙인 뒤** 다시 쓴다.
 ```powershell
 $key = Get-Content cloud-key.txt
+$url = "https://firestore.googleapis.com/v1/projects/samhwan-tennis/databases/(default)/documents/garcia/$key/data/inbox?key=AIzaSyD7PvURX0UsnvUD6sLomP568HShphiFSFE"
+$old = @(); try { $d = Invoke-RestMethod -Uri $url; if ($d.fields.json.stringValue) { $old = @($d.fields.json.stringValue | ConvertFrom-Json) } } catch {}
 $list = @(
   @{n='동작'; site='https://yeyak.seoul.go.kr/web/main.do'; rule='매일 오전 9시'; kind='daily'; h=9},
   @{n='남부도로'; site='https://yeyak.seoul.go.kr/web/main.do'; rule='매월 10일·25일 0시'; kind='month'; days=@(10,25); h=0}
-) | ConvertTo-Json -Compress -Depth 4
+)
 $at = [DateTimeOffset]::Now.ToUnixTimeMilliseconds()
-$body = @{ fields = @{ json = @{ stringValue = $list }; at = @{ integerValue = "$at" } } } | ConvertTo-Json -Depth 6
-Invoke-RestMethod -Method Patch -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) `
-  -Uri "https://firestore.googleapis.com/v1/projects/samhwan-tennis/databases/(default)/documents/garcia/$key/data/opens?key=AIzaSyD7PvURX0UsnvUD6sLomP568HShphiFSFE"
+$all = @($old | Where-Object { $_.type -ne 'opens' }) + @(@{type='opens'; at=$at; list=$list})
+$json = ConvertTo-Json -InputObject $all -Compress -Depth 6
+$body = @{ fields = @{ json = @{ stringValue = $json } } } | ConvertTo-Json -Depth 6
+Invoke-RestMethod -Method Patch -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -Uri $url
 ```
 4. 휴대폰에서 취미노트를 열면 **테니스 → ⏰ 예약 오픈** 화면과 달력, 홈의 할 일에 바로 반영되고, 달력의 ⏰ 알림 버튼으로 휴대폰 알림을 넣을 수 있다.
 5. 앞으로 오픈 규칙이 바뀐 걸 알게 되면 같은 방법으로 다시 올린다. `data/all`은 절대 건드리지 않는다.
