@@ -1371,12 +1371,12 @@ async function freePull(){if(!cloudKey)return;try{const r=await fetch(`${FB}/gar
   const at=+(f.at&&f.at.integerValue||0),old=new Set((FREE&&FREE.list||[]).map(x=>x.date+x.t1+x.place));
   const nw=L.filter(x=>x.date>=ymd(today)&&!old.has(x.date+x.t1+x.place));
   FREE={at,list:L};localStorage.setItem('my_free',JSON.stringify(FREE));render();
-  if(nw.length)toast(`🟢 주말 빈 코트 ${nw.length}곳이 새로 나왔어요`)}catch(_){}}
+  if(nw.length)toast(`🟢 빈 코트 ${nw.length}곳이 새로 나왔어요`)}catch(_){}}
 function freeCard(home){if(!FREE||!FREE.at)return '';const td=ymd(today),L=FREE.list.filter(x=>x.date>=td).sort((a,b)=>(a.date+a.t1).localeCompare(b.date+b.t1));
   if(home&&!L.length)return '';const t=new Date(FREE.at),ago=Date.now()-FREE.at>36e5*30;
   const site=x=>x.url||(/대림|양평/.test(x.place)?YDP:SEOUL);
-  return `<div class="card freec"><h2>🟢 주말 빈 코트 ${L.length?`<small class="pn">${L.length}곳</small>`:''}</h2>
-   ${L.length?L.slice(0,8).map(x=>`<a class="frow" href="${esc(site(x))}" target="_blank" rel="noopener"><span class="d">${mdw(x.date)}</span><span><b>${esc(x.place)}</b><small>${esc(x.t1)}${x.t2?'~'+esc(x.t2):''}</small></span><span class="go">예약하러 ›</span></a>`).join(''):'<div class="empty">지금은 주말 빈 코트가 없어요</div>'}
+  return `<div class="card freec"><h2>🟢 빈 코트 <small class="pn">주말·평일 저녁${L.length?` · ${L.length}곳`:''}</small></h2>
+   ${L.length?L.slice(0,8).map(x=>`<a class="frow" href="${esc(site(x))}" target="_blank" rel="noopener"><span class="d">${mdw(x.date)}</span><span><b>${esc(x.place)}</b><small>${esc(x.t1)}${x.t2?'~'+esc(x.t2):''}</small></span><span class="go">예약하러 ›</span></a>`).join(''):'<div class="empty">지금은 빈 코트가 없어요</div>'}
    <div class="note">🖥️ 컴퓨터 Claude가 ${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}에 확인했어요.${ago?' <b style="color:var(--lose)">한참 전 확인이라 지금은 다를 수 있어요.</b>':''} 예약은 가르시아가 직접 하세요.</div></div>`}
 let inboxBusy=false;
 async function inboxPull(){if(inboxBusy||!cloudKey)return;inboxBusy=true;
