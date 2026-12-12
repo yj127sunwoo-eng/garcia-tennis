@@ -238,6 +238,9 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
 .frtabs button b{display:block;font-size:20px}.frtabs button.on{background:#1f4a32;color:#fff;border-color:#1f4a32}
 .gswap{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff8ec;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:16px}
 .gswap button{border:1.5px solid #c27400;background:#fff;color:#a35f00;border-radius:10px;padding:9px 10px;font-size:15px;font-weight:800;white-space:nowrap}
+.freec{border:2px solid #1f9d55;background:#f3fbf6}
+.frow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #d6eadc;color:inherit;text-decoration:none;font-size:16px}.frow:first-of-type{border-top:0}
+.frow .d{min-width:84px;font-weight:800}.frow small{display:block;color:var(--sub);font-size:14px}.frow .go{margin-left:auto;color:#1f7a4d;font-weight:800;white-space:nowrap}
 .gtag{white-space:nowrap;font-size:11px;font-weight:800;color:#c27400;background:#fff3e0;border-radius:5px;padding:0 4px;margin-left:2px}
 .score{display:flex;align-items:center;gap:10px;justify-content:center}
 .score input{width:84px;text-align:center;font-size:28px;font-weight:900}
@@ -420,7 +423,7 @@ function tennisTop(){const td=ymd(today),yr=td.slice(0,4),mo=td.slice(0,7);
   items.filter(e=>e.date<=td&&e.date.startsWith(yr)&&e.place&&shown(e)).forEach(e=>{const pl=courtBase(e.place),k=e.date+'|'+pl;if(seen.has(k))return;seen.add(k);C[pl]=(C[pl]||0)+1});
   const top=o=>Object.entries(o).map(([n,c])=>({n,c})).sort((a,b)=>b.c-a.c).slice(0,3);
   const fr=top(F),ct=top(C);
-  return todoCard(tennisTodos(14),'2주 안에 잡힌 테니스 일정이 없어요')+
+  return freeCard()+todoCard(tennisTodos(14),'2주 안에 잡힌 테니스 일정이 없어요')+
   `<div class="card"><h2>📊 내 테니스 한눈에</h2>
    <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>${g.filter(e=>e.date.startsWith(mo)).length}번</b><span>이번 달</span></div><div><b>${g.filter(e=>e.date.startsWith(yr)).length}번</b><span>올해</span></div><div><b>${g.length}번</b><span>전체</span></div></div>
    <div class="note" style="margin:16px 0 6px">📅 월별 친 횟수</div>${bars6(ms,'#1f7a4d',v=>v+'번')}
@@ -1319,7 +1322,7 @@ function homeHTML(){
   const tg=items.filter(e=>e.kind==='game'&&e.date<=td);
   const nextT=items.filter(e=>e.date>=td&&shown(e)).sort((a,b)=>a.date.localeCompare(b.date))[0];
   const mt=motoTodos();
-  return `<div class="card"><h2>📌 이번 주 할 일</h2>${todos.length?todos.map(x=>`<div class="todo"><i class="sig s-${x.c}"></i><span>${x.ic} ${esc(x.t)}</span><span class="w">${esc(x.w)}</span></div>`).join(''):'<div class="empty">이번 주 할 일이 없어요</div>'}</div>
+  return `${freeCard(1)}<div class="card"><h2>📌 이번 주 할 일</h2>${todos.length?todos.map(x=>`<div class="todo"><i class="sig s-${x.c}"></i><span>${x.ic} ${esc(x.t)}</span><span class="w">${esc(x.w)}</span></div>`).join(''):'<div class="empty">이번 주 할 일이 없어요</div>'}</div>
    <button class="hcard" data-hob="tennis"><span class="ic">🎾</span><span class="tx"><b>테니스</b><small>이번 달 ${tg.filter(e=>e.date.startsWith(mo)).length}번 · 전체 ${tg.length}번${nextT?` · 다음 ${+nextT.date.slice(5,7)}/${+nextT.date.slice(8)}`:''}</small></span>›</button>
    <button class="hcard" data-hob="moto"><span class="ic">🚗</span><span class="tx"><b>차량 관리</b><small>${carsCard()}</small></span>›</button>
    <button class="hcard" data-hob="guitar"><span class="ic">${GICON}</span><span class="tx"><b>클래식기타</b><small>레슨 올해 ${(guitar&&guitar.lessons||[]).filter(l=>l.date.startsWith(today.getFullYear()+'-')).length}번 · 이번 주 연습 ${hm2(gWeekMin())}</small></span>›</button>
@@ -1360,6 +1363,21 @@ async function courtImport(){const m=location.hash.match(/ct=([^&]+)/);if(!m)ret
   items.push(...add);save();const f=add.map(x=>x.date).sort()[0];sel=f;const d=new Date(f+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);tab='cal';hob='tennis';render();scrollTo(0,0);toast(`코트 예약 ${add.length}개를 넣었어요`)}
 // 📮 예약 받은편지함: 컴퓨터의 Claude(에고 라이트)가 서울시 예약 내역을 garcia/{열쇠}/data/inbox 에 적어 두면 여기서 테니스 달력에 넣는다.
 // inbox 문서: {json: '[{"n":"예약번호","date":"YYYY-MM-DD","t1":"HH:MM","t2":"HH:MM","place":"남부도로A","memo":"","cancel":false}]'}
+// 🟢 주말 빈 코트: 컴퓨터의 Claude가 garcia/{열쇠}/data/free 에 {json:'[{"date","t1","t2","place","url"}]', at:시각} 을 적어 두면 보여 준다.
+let FREE;try{FREE=JSON.parse(localStorage.getItem('my_free'))||null}catch(e){FREE=null}
+async function freePull(){if(!cloudKey)return;try{const r=await fetch(`${FB}/garcia/${cloudKey}/data/free?key=${FBKEY}`);if(!r.ok)return;
+  const f=(await r.json()).fields||{};let L=[];try{L=JSON.parse(f.json&&f.json.stringValue||'[]')}catch(_){}
+  L=Array.isArray(L)?L.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')).map(x=>({date:x.date,t1:String(x.t1||''),t2:String(x.t2||''),place:String(x.place||'').slice(0,20),url:/^https:\/\//.test(x.url||'')?x.url:''})):[];
+  const at=+(f.at&&f.at.integerValue||0),old=new Set((FREE&&FREE.list||[]).map(x=>x.date+x.t1+x.place));
+  const nw=L.filter(x=>x.date>=ymd(today)&&!old.has(x.date+x.t1+x.place));
+  FREE={at,list:L};localStorage.setItem('my_free',JSON.stringify(FREE));render();
+  if(nw.length)toast(`🟢 주말 빈 코트 ${nw.length}곳이 새로 나왔어요`)}catch(_){}}
+function freeCard(home){if(!FREE||!FREE.at)return '';const td=ymd(today),L=FREE.list.filter(x=>x.date>=td).sort((a,b)=>(a.date+a.t1).localeCompare(b.date+b.t1));
+  if(home&&!L.length)return '';const t=new Date(FREE.at),ago=Date.now()-FREE.at>36e5*30;
+  const site=x=>x.url||(/대림|양평/.test(x.place)?YDP:SEOUL);
+  return `<div class="card freec"><h2>🟢 주말 빈 코트 ${L.length?`<small class="pn">${L.length}곳</small>`:''}</h2>
+   ${L.length?L.slice(0,8).map(x=>`<a class="frow" href="${esc(site(x))}" target="_blank" rel="noopener"><span class="d">${mdw(x.date)}</span><span><b>${esc(x.place)}</b><small>${esc(x.t1)}${x.t2?'~'+esc(x.t2):''}</small></span><span class="go">예약하러 ›</span></a>`).join(''):'<div class="empty">지금은 주말 빈 코트가 없어요</div>'}
+   <div class="note">🖥️ 컴퓨터 Claude가 ${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}에 확인했어요.${ago?' <b style="color:var(--lose)">한참 전 확인이라 지금은 다를 수 있어요.</b>':''} 예약은 가르시아가 직접 하세요.</div></div>`}
 let inboxBusy=false;
 async function inboxPull(){if(inboxBusy||!cloudKey)return;inboxBusy=true;
   try{const url=`${FB}/garcia/${cloudKey}/data/inbox?key=${FBKEY}`;const r=await fetch(url);if(!r.ok)return;
@@ -1373,8 +1391,8 @@ async function inboxPull(){if(inboxBusy||!cloudKey)return;inboxBusy=true;
     await fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{json:{stringValue:'[]'},done:{integerValue:String(Date.now())}}})});
     if(add||fix||del){save();render();toast(['📮 예약',add?`${add}개 넣음`:'',fix?`${fix}개 고침`:'',del?`취소 ${del}개 뺌`:''].filter(Boolean).join(' · '))}
   }catch(_){}finally{inboxBusy=false}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(inboxPull,1500)});
-render();cloudPull().finally(()=>setTimeout(inboxPull,800));setTimeout(linkImport,300);setTimeout(courtImport,400);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){setTimeout(inboxPull,1500);setTimeout(freePull,1800)}});
+render();cloudPull().finally(()=>{setTimeout(inboxPull,800);setTimeout(freePull,1100)});setTimeout(linkImport,300);setTimeout(courtImport,400);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
