@@ -439,15 +439,15 @@ function tennisTodos(days){const td=ymd(today),wk=ymd(new Date(today.getFullYear
     out.push({ic:'🎾',c:'grn',t:`${e.place||'테니스'}${e.kind==='court'?'':' 경기'}${friendsOf(e).length?' · '+friendsOf(e).join('·'):''}`,w:`${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${e.t1?' '+e.t1:''}`})});
   const now=new Date();COURTS.map(c=>({c,t:nextOpen(c,now)})).filter(x=>x.t-now<3*864e5&&x.c.kind!=='daily').forEach(({c,t})=>out.push({ic:'⏰',c:'yel',t:`${c.n} 예약 오픈`,w:`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시`}));
   return out}
-function tennisTop(){const td=ymd(today),yr=td.slice(0,4),mo=td.slice(0,7);
+function tennisTop(part){const td=ymd(today),yr=td.slice(0,4),mo=td.slice(0,7);
   const g=items.filter(e=>e.kind==='game'&&e.date<=td);
   const ms=last6();ms.forEach(o=>o.v=g.filter(e=>e.date.startsWith(o.k)).length);
   const F={},C={},seen=new Set();g.filter(e=>e.date.startsWith(yr)).forEach(e=>{[...friendsOf(e),...peopleOf(e)].forEach(n=>F[n]=(F[n]||0)+1)});
   items.filter(e=>e.date<=td&&e.date.startsWith(yr)&&e.place&&shown(e)).forEach(e=>{const pl=courtBase(e.place),k=e.date+'|'+pl;if(seen.has(k))return;seen.add(k);C[pl]=(C[pl]||0)+1});
   const top=o=>Object.entries(o).map(([n,c])=>({n,c})).sort((a,b)=>b.c-a.c).slice(0,3);
   const fr=top(F),ct=top(C);
-  return freeCard()+todoCard(tennisTodos(14),'2주 안에 잡힌 테니스 일정이 없어요')+
-  `<div class="card"><h2>📊 내 테니스 한눈에</h2>
+  if(part!=='dash')return freeCard()+todoCard(tennisTodos(14),'2주 안에 잡힌 테니스 일정이 없어요');
+  return `<div class="card"><h2>📊 내 테니스 한눈에</h2>
    <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>${g.filter(e=>e.date.startsWith(mo)).length}번</b><span>이번 달</span></div><div><b>${g.filter(e=>e.date.startsWith(yr)).length}번</b><span>올해</span></div><div><b>${g.length}번</b><span>전체</span></div></div>
    <div class="note" style="margin:16px 0 6px">📅 월별 친 횟수</div>${bars6(ms,'#1f7a4d',v=>v+'번')}
    ${fr.length?`<div class="note" style="margin:16px 0 2px">🤝 올해 자주 친 친구</div>${topList(fr,'번')}`:''}
@@ -469,7 +469,7 @@ function render(){
   if(hob==='ai'){app.innerHTML=aiHTML();return}
   if(hob==='guitar'){app.innerHTML=guitarHTML();return}
   if(!['cal','clock','rec'].includes(tab))tab='cal';
-  if(tab==='cal')app.innerHTML=subTabs()+tennisTop()+calHTML();
+  if(tab==='cal')app.innerHTML=subTabs()+tennisTop()+calHTML()+'<div style="height:14px"></div>'+tennisTop('dash');
   if(tab==='clock'){app.innerHTML=subTabs()+clockHTML();timer=setInterval(()=>{app.innerHTML=subTabs()+clockHTML()},1000)}
   if(tab==='rec')app.innerHTML=subTabs()+recHTML();
 }
