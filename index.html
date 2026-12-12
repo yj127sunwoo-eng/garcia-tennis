@@ -57,7 +57,7 @@ nav button.on{color:var(--acc)}
 .tday.out{visibility:hidden}.tday .dn{align-self:center;min-width:24px;padding:1px 3px;border-radius:7px}
 .tday.today .dn{background:#111;color:#fff}.tday.sel{outline:2px solid #c3c8d2;outline-offset:-2px;border-radius:8px}
 .tday.sun{color:var(--lose)}.tday.sat{color:var(--win)}.tday.past .tl{opacity:.45}
-.tl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-style:normal;font-size:11px;font-weight:600;line-height:1.25;letter-spacing:-.6px;text-align:left;color:#222;border-left:2px solid;padding:1px 0 1px 2px;word-break:break-all}
+.tl{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-style:normal;font-size:10.5px;font-weight:600;line-height:1.2;letter-spacing:-.8px;text-align:left;color:#222;border-left:2px solid;padding:1px 0 1px 2px;word-break:break-all}
 .tl.tc{border-color:var(--acc);background:#1f7a4d1c}.tl.tg{border-color:var(--win);background:#2f6fc41c}.tl.to{border-color:var(--open);background:#e0a0001f}
 .tm2{font-style:normal;font-size:10px;color:var(--sub);text-align:left;padding-left:3px}
 .dots{display:flex;justify-content:center;gap:3px;margin-top:2px;flex-wrap:wrap}
@@ -525,9 +525,9 @@ function calHTML(){
   for(let d=1;d<=n;d++){
     const dt=new Date(y,m,d),k=ymd(dt),w=dt.getDay();
     const past=k<ymd(today);
-    const L=items.filter(e=>e.date===k&&shown(e)).sort((a,b)=>(a.t1||'').localeCompare(b.t1||'')).map(e=>({c:e.kind==='court'?'tc':'tg',t:`${e.t1?e.t1.slice(0,2)+' ':''}${e.place||(e.kind==='court'?'코트':'경기')}`}));
-    if(!past)COURTS.filter(c=>opensOn(c,dt)).forEach(c=>L.push({c:'to',t:`오픈 ${c.n}`}));
-    g+=`<button class="tday ${k===ymd(today)?'today':''} ${k===sel?'sel':''} ${w===0?'sun':w===6?'sat':''} ${past?'past':''}" data-day="${k}"><span class="dn">${d}</span>${L.slice(0,3).map(x=>`<i class="tl ${x.c}">${esc(x.t)}</i>`).join('')}${L.length>3?`<i class="tm2">+${L.length-3}</i>`:''}</button>`;
+    const L=items.filter(e=>e.date===k&&shown(e)).sort((a,b)=>(a.t1||'').localeCompare(b.t1||'')).map(e=>({c:e.kind==='court'?'tc':'tg',t:e.place||(e.kind==='court'?'코트':'경기'),h:e.t1?e.t1.slice(0,2)+'시':''}));
+    if(!past)COURTS.filter(c=>opensOn(c,dt)).forEach(c=>L.push({c:'to',t:c.n,h:'오픈'}));
+    g+=`<button class="tday ${k===ymd(today)?'today':''} ${k===sel?'sel':''} ${w===0?'sun':w===6?'sat':''} ${past?'past':''}" data-day="${k}"><span class="dn">${d}</span>${L.slice(0,3).map(x=>`<i class="tl ${x.c}"><span>${esc(x.t)}</span>${x.h?`<br>${x.h}`:''}</i>`).join('')}${L.length>3?`<i class="tm2">+${L.length-3}</i>`:''}</button>`;
   }
   const sd=new Date(sel+'T00:00:00');
   const opens=(sel<ymd(today)?[]:COURTS.filter(c=>opensOn(c,sd))).map(c=>`<div class="ev"><div class="tx"><span class="tag t-open">예약 오픈</span><b>${esc(c.n)}</b><small>${hm(new Date(2000,0,1,c.h,c.m||0))}에 예약이 열려요</small></div><div><button class="icsb" data-icso="${COURTS.indexOf(c)}|${sel}">⏰ 알림</button></div></div>`).join('');
