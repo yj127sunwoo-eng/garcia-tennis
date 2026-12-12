@@ -297,7 +297,6 @@ const SEOUL='https://yeyak.seoul.go.kr/web/main.do';
 const YDP='https://srent.y-sisul.or.kr/page/rent/s04.od.list.asp';
 // 예약 오픈 규칙 (가르시아가 알려 준 내용, 2026-12-01)
 const COURTS=[
-  {n:'보라매',   site:SEOUL, rule:'매일 오전 9시',          kind:'daily',  h:9},
   {n:'동작',     site:SEOUL, rule:'매일 오전 9시',          kind:'daily',  h:9},
   {n:'한강공원', site:SEOUL, rule:'매월 1일 0시',           kind:'month',  days:[1],     h:0},
   {n:'남부도로', site:SEOUL, rule:'매월 10일·25일 0시',     kind:'month',  days:[10,25], h:0},
@@ -312,7 +311,7 @@ function opensValid(L){return (Array.isArray(L)?L:[]).filter(x=>x&&x.n&&['daily'
   days:Array.isArray(x.days)?x.days.map(Number).filter(d=>d>=1&&d<=31):[],dow:Array.isArray(x.dow)?x.dow.map(Number).filter(d=>d>=0&&d<=6):[],
   anchor:/^\d{4}-\d{2}-\d{2}$/.test(x.anchor||'')?x.anchor:'',h:+x.h,m:x.m>=0&&x.m<60?+x.m:0,warn:x.warn?String(x.warn).slice(0,40):''}))
   .filter(x=>x.kind==='daily'||(x.kind==='month'&&x.days.length)||(x.kind==='week'&&x.dow.length)||(x.kind==='biweek'&&x.anchor))}
-function opensApply(o){const L=opensValid(o&&o.list);if(!L.length)return false;COURTS.splice(0,COURTS.length,...L);OPENS_AT=+o.at||0;return true}
+function opensApply(o){const L=opensValid(o&&o.list).filter(x=>!/보라매/.test(x.n));if(!L.length)return false;COURTS.splice(0,COURTS.length,...L);OPENS_AT=+o.at||0;return true}
 try{opensApply(JSON.parse(localStorage.getItem('my_opens')||'null'))}catch(_){}
 function nextOpen(c,now){
   const at=(y,m,d)=>new Date(y,m,d,c.h,c.m||0,0);
