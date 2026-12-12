@@ -1358,7 +1358,23 @@ async function courtImport(){const m=location.hash.match(/ct=([^&]+)/);if(!m)ret
   if(!add.length){if(fix)render();toast(fix?`코트 예약 ${fix}개의 메모를 고쳤어요`:'이미 모두 들어 있어요');return}
   const r=await formSheet('🎾 코트 예약 넣기',[{key:'ok',label:`코트 예약 ${add.length}개를 테니스 달력에 넣을까요?<br>${add.map(x=>`<span style="font-size:16px;white-space:nowrap">· ${mdw(x.date)} ${x.t1}~${x.t2} ${esc(x.place)} ${esc(x.memo)}</span>`).join('<br>')}`,type:'info'}],'넣기');if(!r)return;
   items.push(...add);save();const f=add.map(x=>x.date).sort()[0];sel=f;const d=new Date(f+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);tab='cal';hob='tennis';render();scrollTo(0,0);toast(`코트 예약 ${add.length}개를 넣었어요`)}
-render();cloudPull();setTimeout(linkImport,300);setTimeout(courtImport,400);
+// 📮 예약 받은편지함: 컴퓨터의 Claude(에고 라이트)가 서울시 예약 내역을 garcia/{열쇠}/data/inbox 에 적어 두면 여기서 테니스 달력에 넣는다.
+// inbox 문서: {json: '[{"n":"예약번호","date":"YYYY-MM-DD","t1":"HH:MM","t2":"HH:MM","place":"남부도로A","memo":"","cancel":false}]'}
+let inboxBusy=false;
+async function inboxPull(){if(inboxBusy||!cloudKey)return;inboxBusy=true;
+  try{const url=`${FB}/garcia/${cloudKey}/data/inbox?key=${FBKEY}`;const r=await fetch(url);if(!r.ok)return;
+    const f=(await r.json()).fields||{};let L=[];try{L=JSON.parse(f.json&&f.json.stringValue||'[]')}catch(_){}
+    L=Array.isArray(L)?L.filter(x=>x&&x.n&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')):[];if(!L.length)return;
+    let add=0,fix=0,del=0;
+    L.forEach(x=>{const id='yk'+String(x.n).replace(/[^A-Za-z0-9]/g,''),o=items.find(i=>i.id===id);
+      if(x.cancel){if(o){items=items.filter(i=>i!==o);del++}return}
+      const v={date:x.date,t1:x.t1||'',t2:x.t2||'',place:String(x.place||'').slice(0,20),memo:String(x.memo||'').slice(0,60)};
+      if(o){if(['date','t1','t2','place','memo'].some(k=>o[k]!==v[k])){Object.assign(o,v);fix++}}else{items.push({id,kind:'court',...v,from:'yeyak'});add++}});
+    await fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{json:{stringValue:'[]'},done:{integerValue:String(Date.now())}}})});
+    if(add||fix||del){save();render();toast(['📮 예약',add?`${add}개 넣음`:'',fix?`${fix}개 고침`:'',del?`취소 ${del}개 뺌`:''].filter(Boolean).join(' · '))}
+  }catch(_){}finally{inboxBusy=false}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(inboxPull,1500)});
+render();cloudPull().finally(()=>setTimeout(inboxPull,800));setTimeout(linkImport,300);setTimeout(courtImport,400);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
