@@ -239,6 +239,7 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
 .gswap{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff8ec;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:16px}
 .gswap button{border:1.5px solid #c27400;background:#fff;color:#a35f00;border-radius:10px;padding:9px 10px;font-size:15px;font-weight:800;white-space:nowrap}
 .freec{border:2px solid #1f9d55;background:#f3fbf6}
+.allo{display:block;width:100%;margin-top:12px;padding:12px;font-size:16px}
 .otab{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.otab summary{font-weight:800;font-size:15px;cursor:pointer;padding:4px 0}
 .orow{display:grid;grid-template-columns:84px 1fr;gap:2px 8px;padding:8px 2px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
 .orow b{font-size:15px}.orow span{font-size:14px}.orow em{color:#c0571f;font-style:normal;font-size:12px}.orow small{grid-column:2;color:#2f6fc4;font-size:12.5px}
@@ -466,21 +467,38 @@ function render(){
 
 // 휴대폰 달력(삼성 캘린더 등)에 넣을 .ics 파일: 전날 저녁 8시 + 2시간 전 알림
 async function icsDown(e){if(!e)return;
-  const op=e.kind==='open',K=op?'open':e.kind==='court'?'court':'pre';
-  let A={pre:'60',court:'60',open:'10'};try{Object.assign(A,JSON.parse(localStorage.getItem('my_alarm')||'{}'))}catch(_){}
+  const op=e.kind==='open',K=op?'open1h':e.kind==='court'?'court':'pre';
+  let A={pre:'60',court:'60',open1h:'60'};try{Object.assign(A,JSON.parse(localStorage.getItem('my_alarm')||'{}'))}catch(_){}
   const r=await formSheet('⏰ 언제 알려 드릴까요?',[
     {key:K,label:op?`${esc(e.place)} 예약이 열리기 몇 분 전에 울릴까요?`:e.kind==='court'?'코트 예약 시간 몇 시간 전에 울릴까요?':'경기 몇 시간 전에 울릴까요?',type:'choice',value:A[K],
-     options:op?[['30','30분 전'],['10','10분 전'],['5','5분 전'],['1','1분 전']]:[['30','30분 전'],['60','1시간 전'],['120','2시간 전'],['180','3시간 전']]}],'알림 넣기');
+     options:op?[['60','1시간 전'],['30','30분 전'],['10','10분 전'],['5','5분 전']]:[['30','30분 전'],['60','1시간 전'],['120','2시간 전'],['180','3시간 전']]}],'알림 넣기');
   if(!r)return;A[K]=r[K];localStorage.setItem('my_alarm',JSON.stringify(A));r.pre=r[K];
   const st=new Date(`${e.date}T${e.t1||'08:00'}:00`),en=e.t2?new Date(`${e.date}T${e.t2}:00`):new Date(st.getTime()+2*36e5);
   const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
-  const pre=+r.pre||(op?10:60);
+  const pre=+r.pre||60;
   const who=[e.partner,e.op1,e.op2].filter(Boolean).join(', ');
   const title=op?`⏰ ${e.place} 테니스장 예약 오픈`:`🎾 ${e.kind==='court'?'코트 예약':'테니스'} ${courtBase(e.place)||e.place||''}`.trim();
   const tx=x=>String(x||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
   const al=(m,d)=>`BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${tx(d)}\r\nTRIGGER:-PT${m}M\r\nEND:VALARM\r\n`;
   const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//garcia-hobby//KO\r\nBEGIN:VEVENT\r\nUID:${e.id}@garcia-hobby\r\nDTSTAMP:${z(new Date())}\r\nDTSTART:${z(st)}\r\nDTEND:${z(en)}\r\nSUMMARY:${tx(title)}\r\nLOCATION:${tx(e.place)}\r\n${who?`DESCRIPTION:${tx('함께: '+who)}\r\n`:''}${op&&e.url?`URL:${e.url}\r\n`:''}${al(pre,`${pre<60?pre+'분':pre/60+'시간'} 뒤 `+title)}END:VEVENT\r\nEND:VCALENDAR\r\n`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=`tennis_${e.date.replace(/-/g,'')}_${Date.now().toString(36)}.ics`;document.body.appendChild(a);a.click();a.remove();
+  toast('내려받은 파일을 누르고 저장할 곳은 "내 캘린더"를 고르세요')}
+async function icsOpensAll(){
+  const L=COURTS.filter(c=>c.kind!=='daily');if(!L.length)return;
+  let A={open1h:'60'};try{Object.assign(A,JSON.parse(localStorage.getItem('my_alarm')||'{}'))}catch(_){}
+  const r=await formSheet('⏰ 예약 오픈 알림 한 번에 넣기',[
+    {key:'open1h',label:`${L.map(c=>esc(c.n)).join(', ')}<br>예약이 열리기 몇 분 전에 울릴까요? 앞으로 열릴 때마다 계속 울려요.`,type:'choice',value:A.open1h,
+     options:[['60','1시간 전'],['30','30분 전'],['10','10분 전'],['5','5분 전']]}],'알림 넣기');
+  if(!r)return;A.open1h=r.open1h;localStorage.setItem('my_alarm',JSON.stringify(A));const pre=+r.open1h||60;
+  const now=new Date(),f=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+  const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const tx=x=>String(x||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+  const BD=['SU','MO','TU','WE','TH','FR','SA'];
+  const rr=c=>c.kind==='month'?`FREQ=MONTHLY;BYMONTHDAY=${c.days.join(',')}`:c.kind==='week'?`FREQ=WEEKLY;BYDAY=${c.dow.map(d=>BD[d]).join(',')}`:`FREQ=WEEKLY;INTERVAL=2`;
+  const ev=L.map(c=>{const st=nextOpen(c,now),en=new Date(st.getTime()+10*6e4),t=`⏰ ${c.n} 테니스장 예약 오픈`;
+    return `BEGIN:VEVENT\r\nUID:open-${encodeURIComponent(c.n)}@garcia-hobby\r\nDTSTAMP:${z(now)}\r\nDTSTART:${f(st)}\r\nDTEND:${f(en)}\r\nRRULE:${rr(c)}\r\nSUMMARY:${tx(t)}\r\nDESCRIPTION:${tx(c.rule+(c.site?' '+c.site:''))}\r\n${c.site?`URL:${c.site}\r\n`:''}BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${tx(`${pre<60?pre+'분':'1시간'} 뒤 `+t)}\r\nTRIGGER:-PT${pre}M\r\nEND:VALARM\r\nEND:VEVENT\r\n`}).join('');
+  const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//garcia-hobby//KO\r\n${ev}END:VCALENDAR\r\n`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=`tennis_open_${Date.now().toString(36)}.ics`;document.body.appendChild(a);a.click();a.remove();
   toast('내려받은 파일을 누르고 저장할 곳은 "내 캘린더"를 고르세요')}
 function itemRow(e){
   const time=e.t1?esc(e.t1)+(e.t2?'~'+esc(e.t2):''):'';
@@ -541,6 +559,7 @@ function clockHTML(){
    <div class="tline">${marks}<div class="tax"></div>
     ${[[0,'오늘'],[1,'1일'],[3,'3일'],[7,'1주'],[14,'2주'],[28,'4주']].map(([d,l])=>`<span class="ttk" style="left:${P(d)}%">${l}</span>`).join('')}</div>
    <div class="note">점을 누르면 그 코트 예약 사이트로 가요. 🔴1시간 안 · 🟠하루 안 · 🟡3일 안 · 🟢여유</div>
+   <button class="icsb allo" data-icsall>⏰ 예약 오픈 알림 한 번에 넣기 (1시간 전)</button>
    <details class="otab"${window.__otab?' open':''}><summary>📋 예약 오픈 시간표 (${COURTS.length}곳)</summary>
     ${COURTS.map(c=>`<a class="orow" href="${esc(c.site)}" target="_blank" rel="noopener"><b>${esc(c.n)}</b><span>${esc(c.rule||'')}${c.warn?` <em>${esc(c.warn)}</em>`:''}</span><small>${kor(nextOpen(c,now))} ${hm(nextOpen(c,now))}</small></a>`).join('')}
     <div class="note">${OPENS_AT?`🖥️ 컴퓨터 Claude가 ${new Date(OPENS_AT).getMonth()+1}/${new Date(OPENS_AT).getDate()}에 정리한 시간표예요.`:'처음에 넣어 둔 시간표예요. 컴퓨터 Claude가 정리하면 저절로 바뀌어요.'}</div></details></div>`;
@@ -661,6 +680,7 @@ f.onsubmit=ev=>{ev.preventDefault();
 document.addEventListener('click',ev=>{
   if(sheet.contains(ev.target))return;
   const ic=ev.target.closest('[data-ics]');if(ic){icsDown(items.find(x=>x.id===ic.dataset.ics));return}
+  if(ev.target.closest('[data-icsall]')){icsOpensAll();return}
   const io=ev.target.closest('[data-icso]');if(io){const [i,d]=io.dataset.icso.split('|'),c=COURTS[+i],h=String(c.h).padStart(2,'0'),mi=c.m||0,e=new Date(2000,0,1,c.h,mi+10);
     icsDown({id:`open${i}-${d}`,kind:'open',date:d,t1:`${h}:${pad(mi)}`,t2:`${pad(e.getHours())}:${pad(e.getMinutes())}`,place:c.n,url:c.site||''});return}
   const ed=ev.target.closest('[data-edit]');if(ed){openSheet(items.find(x=>x.id===ed.dataset.edit));return}
