@@ -356,7 +356,7 @@ function touch(){localStorage.setItem('my_updated',String(Date.now()));clearTime
 function setCloud(t){cloudSt=t;const el=document.getElementById('cloudSt');if(el)el.textContent=t}
 async function cloudPush(){
   try{const up=localStorage.getItem('my_updated')||String(Date.now());
-    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE],ppl:PPL,nmap:NMAP,cars,guitar,custom,aidev,work})},updated:{integerValue:up}}};
+    const body={fields:{json:{stringValue:JSON.stringify({items,hide:[...HIDE],delyk:[...DELYK],ppl:PPL,nmap:NMAP,cars,guitar,custom,aidev,work})},updated:{integerValue:up}}};
     const r=await fetch(cloudUrl(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok)throw 0;const d=new Date();setCloud(`☁️ 저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -366,7 +366,7 @@ async function cloudPull(){
     if(r.status===404){cloudPush();return}
     if(!r.ok)throw 0;const f=(await r.json()).fields||{};
     const cu=+(f.updated&&f.updated.integerValue||0),lu=+(localStorage.getItem('my_updated')||0);
-    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(d.ppl&&typeof d.ppl==='object'){PPL=d.ppl;localStorage.setItem('my_ppl',JSON.stringify(PPL))}if(d.nmap&&typeof d.nmap==='object'){NMAP=d.nmap;localStorage.setItem('my_nmap',JSON.stringify(NMAP))}if(d.cars&&Array.isArray(d.cars.list)){cars=d.cars;localStorage.setItem('my_cars',JSON.stringify(cars))}else if(d.moto&&d.moto.bike&&!cars.list.length){cars={sel:'',list:[{id:mid(),type:'moto',name:d.moto.bike.name,year:d.moto.bike.year,km:d.moto.bike.km,kmDate:d.moto.bike.kmDate,items:d.moto.items||[],logs:d.moto.logs||[]}]};localStorage.setItem('my_cars',JSON.stringify(cars))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}if(d.aidev&&typeof d.aidev==='object'){aidev=d.aidev;localStorage.setItem('my_ai',JSON.stringify(aidev))}if(d.work&&typeof d.work==='object'){work=d.work;localStorage.setItem('my_work',JSON.stringify(work))}if(Array.isArray(d.custom)){custom=d.custom;localStorage.setItem('my_custom',JSON.stringify(custom))}
+    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(Array.isArray(d.delyk)){DELYK=new Set(d.delyk);localStorage.setItem('my_delyk',JSON.stringify(d.delyk))}if(d.ppl&&typeof d.ppl==='object'){PPL=d.ppl;localStorage.setItem('my_ppl',JSON.stringify(PPL))}if(d.nmap&&typeof d.nmap==='object'){NMAP=d.nmap;localStorage.setItem('my_nmap',JSON.stringify(NMAP))}if(d.cars&&Array.isArray(d.cars.list)){cars=d.cars;localStorage.setItem('my_cars',JSON.stringify(cars))}else if(d.moto&&d.moto.bike&&!cars.list.length){cars={sel:'',list:[{id:mid(),type:'moto',name:d.moto.bike.name,year:d.moto.bike.year,km:d.moto.bike.km,kmDate:d.moto.bike.kmDate,items:d.moto.items||[],logs:d.moto.logs||[]}]};localStorage.setItem('my_cars',JSON.stringify(cars))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}if(d.aidev&&typeof d.aidev==='object'){aidev=d.aidev;localStorage.setItem('my_ai',JSON.stringify(aidev))}if(d.work&&typeof d.work==='object'){work=d.work;localStorage.setItem('my_work',JSON.stringify(work))}if(Array.isArray(d.custom)){custom=d.custom;localStorage.setItem('my_custom',JSON.stringify(custom))}
       localStorage.setItem('my_items',JSON.stringify(items));localStorage.setItem('my_notname',JSON.stringify([...HIDE]));localStorage.setItem('my_updated',String(cu));render();setCloud('☁️ 보관함에서 불러옴')}
     else if(cu<lu)cloudPush();else setCloud('☁️ 보관함과 같아요');
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
@@ -384,6 +384,9 @@ function timeIn(t){let m=String(t).match(/(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?
   m=String(t).match(/\b(\d{1,2}):(\d{2})\b/);return m&&+m[1]<24?pad(+m[1])+':'+m[2]:''}
 // 가져온 일정 제목에서 같이 친 사람 이름 찾기
 const NOT_NAME=new Set(['페어','레슨','게임','예약','취소','단식','복식','연습','랠리','시합','대회','코트','테니스','우천','경기','팀','및','외','등','명','나','오전','오후','저녁','아침','야간','주간','개인','클럽','정모','번개']);
+let DELYK;try{DELYK=new Set(JSON.parse(localStorage.getItem('my_delyk'))||[])}catch(e){DELYK=new Set()}
+// 같은 날·같은 시각·같은 코트에 경기 기록이 있으면 코트 예약은 할 일·달력에서 한 번만 보이게
+const dupCourt=e=>e.kind==='court'&&items.some(g=>g.kind!=='court'&&g.date===e.date&&(g.t1||'')===(e.t1||'')&&courtBase(g.place||'')===courtBase(e.place||''));
 let HIDE;try{HIDE=new Set(JSON.parse(localStorage.getItem('my_notname'))||[])}catch(e){HIDE=new Set()}
 const saveHide=()=>{localStorage.setItem('my_notname',JSON.stringify([...HIDE]));touch()};
 let NMAP;try{NMAP=JSON.parse(localStorage.getItem('my_nmap'))||{}}catch(e){NMAP={}}
@@ -435,7 +438,7 @@ function bars6(ms,col,fmt){const mx=Math.max(1,...ms.map(o=>o.v));fmt=fmt||(v=>v
    <span style="font-size:15px;margin-top:5px;color:#5b6370">${o.m}월</span></div>`).join('')}</div>`}
 function topList(arr,unit){return arr.map((x,i)=>`<div style="display:flex;justify-content:space-between;font-size:17px;padding:6px 0;border-bottom:1px solid #f0f2f0"><span>${['🥇','🥈','🥉'][i]} ${esc(x.n)}</span><b>${x.c}${unit}</b></div>`).join('')}
 function tennisTodos(days){const td=ymd(today),wk=ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+days)),out=[];
-  items.filter(e=>e.date>=td&&e.date<=wk&&shown(e)).sort((a,b)=>(a.date+(a.t1||'')).localeCompare(b.date+(b.t1||''))).forEach(e=>{const d=new Date(e.date+'T00:00:00');
+  items.filter(e=>e.date>=td&&e.date<=wk&&shown(e)&&!dupCourt(e)).sort((a,b)=>(a.date+(a.t1||'')).localeCompare(b.date+(b.t1||''))).forEach(e=>{const d=new Date(e.date+'T00:00:00');
     out.push({ic:'🎾',c:'grn',t:`${e.place||'테니스'}${e.kind==='court'?'':' 경기'}${friendsOf(e).length?' · '+friendsOf(e).join('·'):''}`,w:`${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${e.t1?' '+e.t1:''}`})});
   const now=new Date();COURTS.map(c=>({c,t:nextOpen(c,now)})).filter(x=>x.t-now<3*864e5&&x.c.kind!=='daily').forEach(({c,t})=>out.push({ic:'⏰',c:'yel',t:`${c.n} 예약 오픈`,w:`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시`}));
   return out}
@@ -526,7 +529,7 @@ function calHTML(){
   for(let d=1;d<=n;d++){
     const dt=new Date(y,m,d),k=ymd(dt),w=dt.getDay();
     const past=k<ymd(today);
-    const L=items.filter(e=>e.date===k&&shown(e)).sort((a,b)=>(a.t1||'').localeCompare(b.t1||'')).map(e=>({c:e.kind==='court'?'tc':'tg',t:e.place||(e.kind==='court'?'코트':'경기'),h:e.t1?e.t1.slice(0,2)+'시':''}));
+    const L=items.filter(e=>e.date===k&&shown(e)&&!dupCourt(e)).sort((a,b)=>(a.t1||'').localeCompare(b.t1||'')).map(e=>({c:e.kind==='court'?'tc':'tg',t:e.place||(e.kind==='court'?'코트':'경기'),h:e.t1?e.t1.slice(0,2)+'시':''}));
     if(!past)COURTS.filter(c=>opensOn(c,dt)).forEach(c=>L.push({c:'to',t:c.n,h:'오픈'}));
     if(L.length)busy.add(w);
     g+=`<button class="tday ${k===ymd(today)?'today':''} ${k===sel?'sel':''} ${w===0?'sun':w===6?'sat':''} ${past?'past':''}" data-day="${k}"><span class="dn">${d}</span>${L.slice(0,3).map(x=>`<i class="tl ${x.c}"><span>${esc(x.t)}</span>${x.h?`<br>${x.h}`:''}</i>`).join('')}${L.length>3?`<i class="tm2">+${L.length-3}</i>`:''}</button>`;
@@ -678,7 +681,7 @@ f.onclick=ev=>{
     else{f[slot].value=n;const nx=['partner','op1','op2'].find(k=>!f[k].value);if(nx)setSlot(nx)}
     chips()}
   else if(b.hasAttribute('data-close'))sheet.classList.remove('on');
-  else if(b.id==='delBtn'){if(confirm('이 일정을 지울까요?')){items=items.filter(x=>x.id!==editId);save();sheet.classList.remove('on');render()}}
+  else if(b.id==='delBtn'){if(confirm('이 일정을 지울까요?')){if(/^yk/.test(editId||'')){DELYK.add(editId);localStorage.setItem('my_delyk',JSON.stringify([...DELYK]))}items=items.filter(x=>x.id!==editId);save();sheet.classList.remove('on');render()}}
 };
 f.onsubmit=ev=>{ev.preventDefault();
   const v=k=>f[k].value.trim();
@@ -1452,7 +1455,7 @@ async function inboxPull(){if(inboxBusy||!cloudKey)return;inboxBusy=true;
     L.forEach(x=>{const id='yk'+String(x.n).replace(/[^A-Za-z0-9]/g,''),o=items.find(i=>i.id===id);
       if(x.cancel){if(o){items=items.filter(i=>i!==o);del++}return}
       const v={date:x.date,t1:x.t1||'',t2:x.t2||'',place:String(x.place||'').slice(0,20),memo:String(x.memo||'').slice(0,60)};
-      if(o){if(['date','t1','t2','place','memo'].some(k=>o[k]!==v[k])){Object.assign(o,v);fix++}}else{items.push({id,kind:'court',...v,from:'yeyak'});add++}});
+      if(o){if(['date','t1','t2','place','memo'].some(k=>o[k]!==v[k])){Object.assign(o,v);fix++}}else if(DELYK.has(id)){}else{items.push({id,kind:'court',...v,from:'yeyak'});add++}});
     await fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{json:{stringValue:'[]'},done:{integerValue:String(Date.now())}}})});
     if(extra&&!(add||fix||del))render();
     if(add||fix||del){save();render();toast(['📮 예약',add?`${add}개 넣음`:'',fix?`${fix}개 고침`:'',del?`취소 ${del}개 뺌`:''].filter(Boolean).join(' · '))}
