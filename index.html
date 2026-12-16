@@ -1128,8 +1128,47 @@ const ICONS=['⛳','🚴','🏔️','🎣','📷','🏊','🧘','🎹','🚗','�
 const cGet=id=>custom.find(h=>h.id===id);
 function careStatus(it){if(!it.last)return {c:'gry',t:'마지막으로 한 날을 넣어 주세요'};const next=addMonths(it.last,+it.months||1),left=Math.round((new Date(next+'T00:00:00')-new Date(ymd(today)+'T00:00:00'))/864e5);
   return {c:left<=0?'red':left<=14?'yel':'grn',t:`다음: ${next.replace(/-/g,'.')} · ${left>0?left+'일 남음':(-left)+'일 지남'}`,left}}
+const isFamily=h=>h.type==='log' && h.name.replace(/\s/g,'')==='가족일정';
+function familyHTML(h){
+  const now=ymd(new Date());
+  const list=[...h.entries].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''));
+  function section(title,rows){
+    return `<div class="card"><h2>${title}</h2>${rows.map(e=>{
+      const d=new Date(e.date+'T00:00:00');
+      const date=(e.date.slice(0,4)===now.slice(0,4)?'':d.getFullYear()+'년 ')+(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+'일월화수목금토'[d.getDay()]+')';
+      return `<div class="mlog" style="align-items:center">
+        <div style="flex:1;overflow-wrap:anywhere;line-height:1.6">
+          <strong style="color:var(--acc)">${e.date===now?'오늘 · ':''}${date} ${esc(e.time||'')}</strong>
+          <div style="font-size:19px;font-weight:800">${esc(e.title||e.place||e.memo||'가족일정')}</div>
+          ${e.title&&e.place?'📍 '+esc(e.place)+'<br>':''}
+          ${e.memo&&(e.title||e.place)?esc(e.memo):''}
+        </div><button class="ddel" style="color:var(--ink);background:white;font-size:15px" data-family="${h.id}:${e.id}">수정</button></div>`
+    }).join('')||'<div class="empty">등록된 일정이 없어요</div>'}</div>`
+  }
+  const past=list.filter(e=>e.date<now).reverse();
+  return `<button class="big" data-family="${h.id}" style="margin-bottom:12px">＋ 가족일정 등록</button>`+
+    section('📅 오늘과 다가오는 일정',list.filter(e=>e.date>=now))+(past.length?section('📝 지난 일정',past):'');
+}
+async function familyForm(h,id){
+  const entry=h.entries.find(e=>e.id===id);
+  const fields=[
+    {key:'title',label:'일정 이름',ph:'예) 가족 저녁 식사',value:entry?.title,req:!entry},
+    {key:'date',label:'날짜',type:'date',value:entry?.date||ymd(new Date()),req:1},
+    {key:'time',label:'시간',type:'time',hint:'선택',value:entry?.time},
+    {key:'place',label:'장소',hint:'선택',value:entry?.place},
+    {key:'memo',label:'메모 · 함께할 사람',hint:'선택',value:entry?.memo}
+  ];
+  fields.del=!!entry;
+  const r=await formSheet(entry?'가족일정 수정':'가족일정 등록',fields,entry?'저장':'등록');
+  if(!r)return;
+  if(r==='__del__')h.entries=h.entries.filter(e=>e!==entry);
+  else if(entry)Object.assign(entry,r);
+  else h.entries.push({id:mid(),...r});
+  saveCustom();render();
+}
 function customHTML(h){
   const del=`<button class="more" data-cdelh="${h.id}" style="color:var(--lose)">이 취미 지우기</button>`;
+  if(isFamily(h))return familyHTML(h)+del;
   if(h.type==='log'){const yr=ymd(today).slice(0,4),mo=ymd(today).slice(0,7),E=[...h.entries].sort((a,b)=>b.date.localeCompare(a.date));
     const P={};E.forEach(e=>{if(e.place)P[e.place]=(P[e.place]||0)+1});const top=Object.entries(P).sort((a,b)=>b[1]-a[1]).slice(0,5);
     return `<button class="big" data-clog="${h.id}">＋ 오늘 ${esc(h.name)} 기록</button><div style="height:12px"></div>
@@ -1150,7 +1189,8 @@ function customHTML(h){
 }
 function customTodos(){const out=[];custom.forEach(h=>{if(h.type==='care')h.items.forEach(it=>{const s=careStatus(it);if(s.c==='red'||s.c==='yel')out.push({ic:h.icon,c:s.c,t:`${h.name} · ${it.name}`,w:s.left>0?`${s.left}일 남음`:'지남'})})});return out}
 function customCards(){return custom.map(h=>{let sub='';const yr=ymd(today).slice(0,4);
-  if(h.type==='log')sub=`올해 ${h.entries.filter(e=>e.date.startsWith(yr)).length}번 · 전체 ${h.entries.length}번`;
+  if(isFamily(h))sub=`오늘부터 ${h.entries.filter(e=>e.date>=ymd(new Date())).length}건`;
+  else if(h.type==='log')sub=`올해 ${h.entries.filter(e=>e.date.startsWith(yr)).length}번 · 전체 ${h.entries.length}번`;
   else if(h.type==='care'){const n=h.items.filter(it=>['red','yel'].includes(careStatus(it).c)).length;sub=n?`🔴🟡 점검 ${n}개`:'점검 여유'}
   else sub=h.pass?`레슨 ${h.lessons.filter(l=>l.date>=h.pass.start).length}/${h.pass.total}회`:'레슨권을 등록해 주세요';
   return `<button class="hcard" data-hob="c:${h.id}"><span class="ic">${h.icon}</span><span class="tx"><b>${esc(h.name)}</b><small>${TYPES[h.type][0]} · ${sub}</small></span>›</button>`}).join('')}
@@ -1161,9 +1201,10 @@ async function addHobby(){
   const h={id:mid(),name:r.name,icon:r.icon,type:r.type,entries:[],items:[],logs:[],pass:null,lessons:[],practice:[]};custom.push(h);saveCustom();hob='c:'+h.id;render();
   toast(`"${r.name}" 취미를 만들었어요! 홈에도 카드가 생겼어요.`)}
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('[data-addhobby],[data-clog],[data-cdele],[data-cdelh],[data-cadd],[data-cedit],[data-cdone],[data-clesson],[data-cpass],[data-cprac]');if(!t)return;
+  const t=ev.target.closest('[data-addhobby],[data-family],[data-clog],[data-cdele],[data-cdelh],[data-cadd],[data-cedit],[data-cdone],[data-clesson],[data-cpass],[data-cprac]');if(!t)return;
   if(t.hasAttribute('data-addhobby')){addHobby();return}
   const [hid,sub]=String(Object.values(t.dataset)[0]||'').split(':');const h=cGet(hid);if(!h)return;
+  if(t.dataset.family){familyForm(h,sub);return}
   if(t.dataset.clog){(async()=>{const r=await formSheet(`${h.icon} ${esc(h.name)} 기록`,[{key:'date',label:'다녀온 날',type:'date',value:ymd(today),req:1},{key:'place',label:'장소',hint:'비워 둬도 돼요'},{key:'memo',label:'메모·같이 간 사람',hint:'비워 둬도 돼요'}]);if(!r)return;
     h.entries.push({id:mid(),...r});saveCustom();render()})();return}
   if(t.dataset.cdele){if(!confirm('이 기록을 지울까요?'))return;h.entries=h.entries.filter(e=>e.id!==sub);saveCustom();render();return}
