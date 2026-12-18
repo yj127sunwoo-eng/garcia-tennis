@@ -125,12 +125,19 @@ async function cloudPull(){if(!cloudKey){setCloud('');return}
   try{const r=await fetch(cloudUrl(),{cache:'no-store'});if(r.status===404){pulled=true;return}if(!r.ok)throw 0;
     const f=(await r.json()).fields||{},cu=+(f.updated&&f.updated.integerValue||0),lu=+(localStorage.getItem('my_updated')||0);pulled=true;
     if(cu>lu){const d=JSON.parse(f.json.stringValue);
+      // 🛡️ 보호: 보관함 쪽이 비어 있으면 휴대폰에 있는 기록을 지키고, 보관함을 다시 채운다(취미노트와 같은 규칙)
+      const N=x=>Array.isArray(x)?x.length:0,g=o=>o&&typeof o==='object'?o:{};let fix=false;
+      const keep=(has,cl,k)=>{if(has&&!cl){delete d[k];fix=true}};
+      keep(N(LS('my_items',[])),N(d.items),'items');keep(N(g(LS('my_cars',null)).list),N(g(d.cars).list),'cars');
+      {const a=g(LS('my_guitar',null)),b=g(d.guitar);keep(N(a.lessons)+N(a.practice)+N(a.songs)+(a.plan?1:0),N(b.lessons)+N(b.practice)+N(b.songs)+(b.plan?1:0),'guitar')}
+      {const a=g(LS('my_ai',null)),b=g(d.aidev);keep(N(a.lec)+N(a.dev),N(b.lec)+N(b.dev),'aidev')}
+      keep(N(LS('my_custom',[])),N(d.custom),'custom');keep(N(work.ev),N(g(d.work).ev),'work');
       // 취미노트가 받는 것과 같은 방식으로 모두 받아 둔다 (한쪽만 받으면 다른 기록이 옛것으로 남음)
       if(Array.isArray(d.items))localStorage.setItem('my_items',JSON.stringify(d.items));if(Array.isArray(d.hide))localStorage.setItem('my_notname',JSON.stringify(d.hide));if(Array.isArray(d.delyk))localStorage.setItem('my_delyk',JSON.stringify(d.delyk));if(d.ppl&&typeof d.ppl==='object')localStorage.setItem('my_ppl',JSON.stringify(d.ppl));if(d.nmap&&typeof d.nmap==='object')localStorage.setItem('my_nmap',JSON.stringify(d.nmap));
       if(d.cars&&Array.isArray(d.cars.list))localStorage.setItem('my_cars',JSON.stringify(d.cars));if(d.guitar&&typeof d.guitar==='object')localStorage.setItem('my_guitar',JSON.stringify(d.guitar));
       if(d.aidev&&typeof d.aidev==='object')localStorage.setItem('my_ai',JSON.stringify(d.aidev));if(Array.isArray(d.custom))localStorage.setItem('my_custom',JSON.stringify(d.custom));
       if(d.work&&typeof d.work==='object'){work=d.work;work.ev=work.ev||[];localStorage.setItem('my_work',JSON.stringify(work))}
-      localStorage.setItem('my_updated',String(cu));render();setCloud('☁️ 보관함에서 불러옴')}
+      localStorage.setItem('my_updated',String(fix?Date.now():cu));render();if(fix)cloudPush();else setCloud('☁️ 보관함에서 불러옴')}
     else if(cu<lu)cloudPush();else setCloud('☁️ 보관함과 같아요')}catch(_){setCloud('☁️ 이 휴대폰에만 저장됨')}}
 
 // ===== 화면 =====

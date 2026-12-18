@@ -222,6 +222,7 @@ nav button{font-size:14px}
 .fsrch{position:relative;margin:2px 0 10px}.fsrch input{padding-right:44px;font-size:17px}
 .fsrch button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:#e7ece6;border-radius:50%;width:32px;height:32px;font-weight:900;color:var(--sub)}
 #toastx{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#14402c;color:#fff;font-weight:700;font-size:16px;padding:12px 18px;border-radius:14px;max-width:88%;text-align:center;opacity:0;pointer-events:none;transition:.25s;z-index:30}
+details.bkup{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}details.bkup summary{font-weight:800;font-size:16px;cursor:pointer;padding:6px 0}.bkb{font-size:14px!important;text-align:left}
 #toastx.on{opacity:1;transform:translate(-50%,0)}
 /* 입력 창 */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
@@ -362,13 +363,42 @@ async function cloudPush(){
     if(!r.ok)throw 0;const d=new Date();setCloud(`☁️ 저장됨 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`);
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
 }
+// 🛡️ 보호 (2026-12-18): 보관함이 빈 기록으로 휴대폰 기록을 덮어쓰지 못하게 하고, 바꾸기 전 기록을 휴대폰에 따로 보관한다(최근 5개).
+const snapNow=()=>({items,hide:[...HIDE],delyk:[...DELYK],ppl:PPL,nmap:NMAP,cars,guitar,custom,aidev,work});
+const arrN=x=>Array.isArray(x)?x.length:0;
+function snapCount(d){d=d||{};const g=d.guitar||{},a=d.aidev||{};return {t:arrN(d.items),c:arrN((d.cars||{}).list),g:arrN(g.lessons)+arrN(g.practice)+arrN(g.songs)+(g.plan?1:0)+(g.pass?1:0),a:arrN(a.lec)+arrN(a.dev),w:arrN((d.work||{}).ev),h:arrN(d.custom)}}
+function backupSave(why){try{const L=JSON.parse(localStorage.getItem('my_backups')||'[]');const json=JSON.stringify(snapNow()),n=snapCount(JSON.parse(json));
+  if(!n.t&&!n.c&&!n.g&&!n.a&&!n.w&&!n.h)return;if(L[0]&&L[0].json===json)return;
+  L.unshift({at:Date.now(),why,json});while(L.length>5)L.pop();localStorage.setItem('my_backups',JSON.stringify(L))}catch(_){}}
+function guardMerge(d){const kept=[],me=snapCount(snapNow()),cl=snapCount(d);
+  if(me.t&&!cl.t){d.items=items;kept.push('테니스')}
+  if(me.c&&!cl.c){d.cars=cars;kept.push('차량')}
+  if(me.g&&!cl.g){d.guitar=guitar;kept.push('기타')}
+  if(me.a&&!cl.a){d.aidev=aidev;kept.push('AI')}
+  if(me.w&&!cl.w){d.work=work;kept.push('업무')}
+  if(me.h&&!cl.h){d.custom=custom;kept.push('내 취미')}
+  return kept}
+function backupRestore(i){const L=JSON.parse(localStorage.getItem('my_backups')||'[]'),b=L[i];if(!b)return;const d=JSON.parse(b.json);
+  backupSave('되돌리기 전');
+  items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);DELYK=new Set(d.delyk||[]);PPL=d.ppl||{};NMAP=d.nmap||{};
+  cars=d.cars&&Array.isArray(d.cars.list)?d.cars:{sel:'',list:[]};guitar=d.guitar||{};aidev=d.aidev||{};work=d.work||{};custom=Array.isArray(d.custom)?d.custom:[];
+  gInit();aiInit();wInit();
+  const S=(k,v)=>localStorage.setItem(k,JSON.stringify(v));S('my_items',items);S('my_notname',[...HIDE]);S('my_delyk',[...DELYK]);S('my_ppl',PPL);S('my_nmap',NMAP);S('my_cars',cars);S('my_guitar',guitar);S('my_ai',aidev);S('my_work',work);S('my_custom',custom);
+  touch();render();toast('↩️ 예전 기록으로 되돌렸어요')}
+const bkLine=b=>{const d=new Date(b.at),n=snapCount(JSON.parse(b.json));return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} · 테니스 ${n.t} · 차량 ${n.c}대 · 기타 ${n.g} · AI ${n.a}`};
+function backupHTML(){let L=[];try{L=JSON.parse(localStorage.getItem('my_backups')||'[]')}catch(_){}
+  return `<details class="bkup"><summary>↩️ 예전 기록으로 되돌리기 (${L.length}개)</summary>
+    <div class="note">보관함에서 기록을 받아 오기 전에, 이 휴대폰에 있던 기록을 최근 5개까지 따로 보관해요. 누르면 그때 기록으로 돌아가요.</div>
+    ${L.length?L.map((b,i)=>`<button class="more bkb" data-restore="${i}">${bkLine(b)}</button>`).join(''):'<div class="empty">아직 따로 보관한 기록이 없어요</div>'}</details>`}
 async function cloudPull(){
   try{const r=await fetch(cloudUrl(),{cache:'no-store'});
     if(r.status===404){cloudPush();return}
     if(!r.ok)throw 0;const f=(await r.json()).fields||{};
     const cu=+(f.updated&&f.updated.integerValue||0),lu=+(localStorage.getItem('my_updated')||0);
-    if(cu>lu){const d=JSON.parse(f.json.stringValue);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(Array.isArray(d.delyk)){DELYK=new Set(d.delyk);localStorage.setItem('my_delyk',JSON.stringify(d.delyk))}if(d.ppl&&typeof d.ppl==='object'){PPL=d.ppl;localStorage.setItem('my_ppl',JSON.stringify(PPL))}if(d.nmap&&typeof d.nmap==='object'){NMAP=d.nmap;localStorage.setItem('my_nmap',JSON.stringify(NMAP))}if(d.cars&&Array.isArray(d.cars.list)){cars=d.cars;localStorage.setItem('my_cars',JSON.stringify(cars))}else if(d.moto&&d.moto.bike&&!cars.list.length){cars={sel:'',list:[{id:mid(),type:'moto',name:d.moto.bike.name,year:d.moto.bike.year,km:d.moto.bike.km,kmDate:d.moto.bike.kmDate,items:d.moto.items||[],logs:d.moto.logs||[]}]};localStorage.setItem('my_cars',JSON.stringify(cars))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}if(d.aidev&&typeof d.aidev==='object'){aidev=d.aidev;localStorage.setItem('my_ai',JSON.stringify(aidev))}if(d.work&&typeof d.work==='object'){work=d.work;localStorage.setItem('my_work',JSON.stringify(work))}if(Array.isArray(d.custom)){custom=d.custom;localStorage.setItem('my_custom',JSON.stringify(custom))}
-      localStorage.setItem('my_items',JSON.stringify(items));localStorage.setItem('my_notname',JSON.stringify([...HIDE]));localStorage.setItem('my_updated',String(cu));render();setCloud('☁️ 보관함에서 불러옴')}
+    if(cu>lu){const d=JSON.parse(f.json.stringValue);backupSave('보관함에서 받기 전');const kept=guardMerge(d);items=Array.isArray(d.items)?d.items:[];HIDE=new Set(d.hide||[]);if(Array.isArray(d.delyk)){DELYK=new Set(d.delyk);localStorage.setItem('my_delyk',JSON.stringify(d.delyk))}if(d.ppl&&typeof d.ppl==='object'){PPL=d.ppl;localStorage.setItem('my_ppl',JSON.stringify(PPL))}if(d.nmap&&typeof d.nmap==='object'){NMAP=d.nmap;localStorage.setItem('my_nmap',JSON.stringify(NMAP))}if(d.cars&&Array.isArray(d.cars.list)){cars=d.cars;localStorage.setItem('my_cars',JSON.stringify(cars))}else if(d.moto&&d.moto.bike&&!cars.list.length){cars={sel:'',list:[{id:mid(),type:'moto',name:d.moto.bike.name,year:d.moto.bike.year,km:d.moto.bike.km,kmDate:d.moto.bike.kmDate,items:d.moto.items||[],logs:d.moto.logs||[]}]};localStorage.setItem('my_cars',JSON.stringify(cars))}if(d.guitar&&typeof d.guitar==='object'){guitar=d.guitar;localStorage.setItem('my_guitar',JSON.stringify(guitar))}if(d.aidev&&typeof d.aidev==='object'){aidev=d.aidev;localStorage.setItem('my_ai',JSON.stringify(aidev))}if(d.work&&typeof d.work==='object'){work=d.work;localStorage.setItem('my_work',JSON.stringify(work))}if(Array.isArray(d.custom)){custom=d.custom;localStorage.setItem('my_custom',JSON.stringify(custom))}
+      localStorage.setItem('my_items',JSON.stringify(items));localStorage.setItem('my_notname',JSON.stringify([...HIDE]));localStorage.setItem('my_updated',String(cu));
+      if(kept.length){localStorage.setItem('my_updated',String(Date.now()));cloudPush();toast(`🛡️ 보관함의 ${kept.join('·')} 기록이 비어 있어서 휴대폰 기록을 지켰어요`)}
+      render();if(!kept.length)setCloud('☁️ 보관함에서 불러옴')}
     else if(cu<lu)cloudPush();else setCloud('☁️ 보관함과 같아요');
   }catch(e){setCloud('☁️ 보관함 연결 안 됨 (이 휴대폰에는 저장됨)')}
 }
@@ -644,7 +674,8 @@ function recHTML(){
   <div class="card"><h2>☁️ 기록 보관함</h2><div id="cloudSt" style="font-weight:800">${esc(cloudSt||'확인 중…')}</div>
     <div class="note">기록이 인터넷 보관함에도 저장돼요. 휴대폰을 바꾸거나 다른 기기에서 볼 때는 아래 링크로 여세요.</div>
     <button class="more" data-cloudlink>🔑 다른 기기에서 보기 링크 보내기</button>
-    <div class="note" style="color:var(--lose)">이 링크를 아는 사람은 기록을 볼 수 있어요. 가르시아만 간직하세요.</div></div>`;
+    <div class="note" style="color:var(--lose)">이 링크를 아는 사람은 기록을 볼 수 있어요. 가르시아만 간직하세요.</div>
+    ${backupHTML()}</div>`;
 }
 
 // 입력 창
@@ -856,6 +887,8 @@ document.addEventListener('click',async ev=>{
 });
 
 document.addEventListener('click',async ev=>{
+  const rb=ev.target.closest('[data-restore]');if(rb){const L=JSON.parse(localStorage.getItem('my_backups')||'[]'),b=L[+rb.dataset.restore];
+    if(b&&confirm(`이 기록으로 되돌릴까요?\n\n${bkLine(b)}\n\n지금 기록도 따로 보관해 두니, 다시 되돌릴 수 있어요.`))backupRestore(+rb.dataset.restore);return}
   if(!ev.target.closest('[data-cloudlink]'))return;
   const url=location.origin+location.pathname+'#k='+cloudKey,text='가르시아 테니스 내 기록 열기 (나만 보기)\n'+url;
   try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -1052,7 +1085,7 @@ document.addEventListener('click',ev=>{
 
 // ===== 🎸 클래식기타 레슨 수첩 =====
 // guitar = {pass:{total,start,cost}, lessons:[{id,date,memo}], plan:{dow,time}, practice:[{date,min}], songs:[{id,name,st}], strings:{last,months}}
-function gInit(){if(!guitar||typeof guitar!=='object')guitar={};guitar.pass=guitar.pass||null;guitar.lessons=guitar.lessons||[];guitar.plan=guitar.plan||null;
+function gInit(){if(!guitar||typeof guitar!=='object')guitar={};guitar.pass=guitar.pass||null;guitar.lessons=Array.isArray(guitar.lessons)?guitar.lessons:[];if(!Array.isArray(guitar.practice))guitar.practice=[];if(!Array.isArray(guitar.songs))guitar.songs=[];guitar.plan=guitar.plan||null;
   guitar.practice=guitar.practice||[];guitar.songs=guitar.songs||[];guitar.strings=guitar.strings||{last:'',months:3}}
 const saveGuitar=()=>{localStorage.setItem('my_guitar',JSON.stringify(guitar));touch()};
 function gLast(){return [...guitar.lessons].sort((a,b)=>b.date.localeCompare(a.date))[0]||null}
@@ -1252,7 +1285,7 @@ function formSheet(title,fields,okText){return new Promise(res=>{
 
 // ===== 💼 업무 일정 =====
 // work = {ev:[{id,date,time,end,title,place,memo}]}
-function wInit(){if(!work||typeof work!=='object')work={};work.ev=work.ev||[]}
+function wInit(){if(!work||typeof work!=='object')work={};if(!Array.isArray(work.ev))work.ev=[]}
 const saveWork=()=>{localStorage.setItem('my_work',JSON.stringify(work));touch()};
 const wSort=(a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''));
 function workTodos(days){wInit();const td=ymd(today),to=ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+days));
@@ -1326,7 +1359,7 @@ document.addEventListener('click',ev=>{
     const w={'10':'10분','30':'30분','60':'1시간','1440':'하루'}[r.m];
     icsFile({uid:`work-${e.id}`,st,en,title:`💼 ${e.title}`,loc:e.place,desc:e.memo,alarm:`${w} 뒤 ${e.title}`,min:+r.m,file:`work_${e.date.replace(/-/g,'')}.ics`})})();return}
 });
-function aiInit(){if(!aidev||typeof aidev!=='object')aidev={};aidev.lec=aidev.lec||[];aidev.dev=aidev.dev||[]}
+function aiInit(){if(!aidev||typeof aidev!=='object')aidev={};if(!Array.isArray(aidev.lec))aidev.lec=[];if(!Array.isArray(aidev.dev))aidev.dev=[]}
 const saveAi=()=>{localStorage.setItem('my_ai',JSON.stringify(aidev));touch()};
 const DST={plan:['계획','#8a96ad'],doing:['진행 중','#2f6fc4'],done:['완료','#1f8a4c']};
 const dleft=ds=>Math.round((new Date(ds+'T00:00:00')-new Date(ymd(today)+'T00:00:00'))/864e5);
