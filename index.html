@@ -137,6 +137,7 @@ h2 .pn{font-size:14px;font-weight:700;color:var(--sub);background:var(--bg);bord
 .hcard .tx{flex:1;color:var(--ink)}.hcard b{font-size:19px}.hcard small{display:block;color:var(--sub);font-size:15px}
 .hcard.off{opacity:.55}
 .todo{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:16px}
+.todo.go{cursor:pointer}.todo.go:active{background:#eef5ef}.gochev{color:#9aa59e;font-size:22px;line-height:1;margin-left:-2px}
 .todo:first-of-type{border-top:0}.todo .w{margin-left:auto;font-weight:800;white-space:nowrap}
 .sig{width:14px;height:14px;border-radius:50%;flex:none;display:inline-block}
 .s-red{background:var(--lose)}.s-yel{background:#e0a400}.s-grn{background:#1f8a4c}.s-gry{background:#b8c2bb}
@@ -461,7 +462,15 @@ let hob=localStorage.getItem('my_hob')||'home';
 const GICON=`<svg class="cg-ic" viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(32 33) scale(1.32) rotate(-35) translate(-32 -32)"><rect x="29.2" y="3" width="5.6" height="9" rx="1.5" fill="#6b3f1e"/><circle cx="28.4" cy="5.5" r="1" fill="#d9c08a"/><circle cx="28.4" cy="9.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="5.5" r="1" fill="#d9c08a"/><circle cx="35.6" cy="9.5" r="1" fill="#d9c08a"/><rect x="30" y="11" width="4" height="22" fill="#4a2a12"/><path d="M32 30c-7 0-10 4-9 8 1 3-3 5-3 10 0 7 6 12 12 12s12-5 12-12c0-5-4-7-3-10 1-4-2-8-9-8z" fill="#e3a95c" stroke="#9a5f25" stroke-width="1.6"/><circle cx="32" cy="41" r="4.2" fill="#3b230f"/><circle cx="32" cy="41" r="5.4" fill="none" stroke="#9a5f25" stroke-width="1"/><rect x="27.5" y="51" width="9" height="2.6" rx="1" fill="#4a2a12"/><g stroke="#f4ead8" stroke-width=".5"><line x1="31" y1="11" x2="31" y2="52"/><line x1="33" y1="11" x2="33" y2="52"/></g></g></svg>`;
 const HOBNAME={home:'🗂️ 가르시아 취미노트',tennis:'🎾 테니스',moto:'🚗 차량 관리',ai:'🤖 AI 개발',work:'💼 업무 일정',guitar:'클래식기타 레슨 수첩'};
 // ===== 취미 화면 공통: 맨 위 해야 할 일정 · 그다음 기록 대시보드 =====
-function todoCard(list,empty,extra){return `<div class="card"><h2>📌 해야 할 일정</h2>${list.length?list.map(x=>`<div class="todo"><i class="sig s-${x.c}"></i><span>${x.ic} ${esc(x.t)}</span><span class="w">${esc(x.w)}</span></div>`).join(''):`<div class="empty">${empty}</div>`}${extra||''}</div>`}
+function todoCard(list,empty,extra){return `<div class="card"><h2>📌 해야 할 일정</h2>${list.length?list.map(x=>`<div class="todo${x.go?' go':''}"${x.go?` data-go="${esc(x.go)}"`:''}><i class="sig s-${x.c}"></i><span>${x.ic} ${esc(x.t)}</span><span class="w">${esc(x.w)}</span>${x.go?'<b class="gochev">›</b>':''}</div>`).join(''):`<div class="empty">${empty}</div>`}${extra||''}</div>`}
+// 해야 할 일정 한 줄을 누르면 그 일정이 있는 화면으로 간다 (2026-12-18)
+function todoGo(g){const [k,v]=[g.split(':')[0],g.slice(g.indexOf(':')+1)];let to=null;
+  if(k==='day'){hob='tennis';tab='cal';localStorage.setItem('my_tab',tab);sel=v;const d=new Date(v+'T00:00:00');view=new Date(d.getFullYear(),d.getMonth(),1);to='#daycard'}
+  else if(k==='clock'){hob='tennis';tab='clock';localStorage.setItem('my_tab',tab)}
+  else if(k==='veh'){hob='moto';if(cars.list.some(x=>x.id===v)){cars.sel=v;localStorage.setItem('my_cars',JSON.stringify(cars))}}
+  else if(k==='c'){hob=g}
+  else hob=k;
+  render();scrollTo(0,0);if(to){const el=document.querySelector(to);if(el){el.scrollIntoView({block:'start'});scrollBy(0,-70)}}}
 function last6(){const a=[];for(let i=5;i>=0;i--){const d=new Date(today.getFullYear(),today.getMonth()-i,1);a.push({k:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,m:d.getMonth()+1})}return a}
 function bars6(ms,col,fmt){const mx=Math.max(1,...ms.map(o=>o.v));fmt=fmt||(v=>v);
   return `<div style="display:flex;align-items:flex-end;gap:8px;height:125px;padding:0 2px">${ms.map(o=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
@@ -470,8 +479,8 @@ function bars6(ms,col,fmt){const mx=Math.max(1,...ms.map(o=>o.v));fmt=fmt||(v=>v
 function topList(arr,unit){return arr.map((x,i)=>`<div style="display:flex;justify-content:space-between;font-size:17px;padding:6px 0;border-bottom:1px solid #f0f2f0"><span>${['🥇','🥈','🥉'][i]} ${esc(x.n)}</span><b>${x.c}${unit}</b></div>`).join('')}
 function tennisTodos(days){const td=ymd(today),wk=ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+days)),out=[];
   items.filter(e=>e.date>=td&&e.date<=wk&&shown(e)&&!dupCourt(e)).sort((a,b)=>(a.date+(a.t1||'')).localeCompare(b.date+(b.t1||''))).forEach(e=>{const d=new Date(e.date+'T00:00:00');
-    out.push({when:e.date+(e.t1||''),ic:'🎾',c:'grn',t:`${e.place||'테니스'}${e.kind==='court'?'':' 경기'}${friendsOf(e).length?' · '+friendsOf(e).join('·'):''}`,w:`${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${e.t1?' '+e.t1:''}`})});
-  const now=new Date();COURTS.map(c=>({c,t:nextOpen(c,now)})).filter(x=>x.t-now<3*864e5&&x.c.kind!=='daily').forEach(({c,t})=>out.push({when:ymd(t)+pad(t.getHours())+':'+pad(t.getMinutes()),ic:'⏰',c:'yel',t:`${c.n} 예약 오픈`,w:`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시`}));
+    out.push({go:'day:'+e.date,when:e.date+(e.t1||''),ic:'🎾',c:'grn',t:`${e.place||'테니스'}${e.kind==='court'?'':' 경기'}${friendsOf(e).length?' · '+friendsOf(e).join('·'):''}`,w:`${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${e.t1?' '+e.t1:''}`})});
+  const now=new Date();COURTS.map(c=>({c,t:nextOpen(c,now)})).filter(x=>x.t-now<3*864e5&&x.c.kind!=='daily').forEach(({c,t})=>out.push({go:'clock',when:ymd(t)+pad(t.getHours())+':'+pad(t.getMinutes()),ic:'⏰',c:'yel',t:`${c.n} 예약 오픈`,w:`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시`}));
   return out}
 function tennisTop(part){const td=ymd(today),yr=td.slice(0,4),mo=td.slice(0,7);
   const g=items.filter(e=>e.kind==='game'&&e.date<=td);
@@ -576,7 +585,7 @@ function calHTML(){
     <div class="grid" style="grid-template-columns:${[0,1,2,3,4,5,6].map(w=>w===0||w===6||busy.has(w)?'1fr':'.55fr').join(' ')}">${g}</div>
     <div class="legend"><span><i class="dot d-court"></i>코트 예약</span><span><i class="dot d-game"></i>경기</span><span><i class="dot d-open"></i>예약 오픈일</span></div>
   </div>
-  <div class="card"><h2>${kor(sd)}</h2>${opens}${day.map(itemRow).join('')}${!opens&&!day.length?'<div class="empty">일정이 없어요</div>':''}
+  <div class="card" id="daycard"><h2>${kor(sd)}</h2>${opens}${day.map(itemRow).join('')}${!opens&&!day.length?'<div class="empty">일정이 없어요</div>':''}
     </div>
   <button class="big" data-add>＋ 이 날에 일정 넣기</button><div style="height:10px"></div><button class="big ghost" data-import>📥 카카오·구글 달력 가져오기</button>`;
 }
@@ -734,6 +743,7 @@ document.addEventListener('click',ev=>{
   const io=ev.target.closest('[data-icso]');if(io){const [i,d]=io.dataset.icso.split('|'),c=COURTS[+i],h=String(c.h).padStart(2,'0'),mi=c.m||0,e=new Date(2000,0,1,c.h,mi+10);
     icsDown({id:`open${i}-${d}`,kind:'open',date:d,t1:`${h}:${pad(mi)}`,t2:`${pad(e.getHours())}:${pad(e.getMinutes())}`,place:c.n,url:c.site||''});return}
   const ed=ev.target.closest('[data-edit]');if(ed){openSheet(items.find(x=>x.id===ed.dataset.edit));return}
+  const gt=ev.target.closest('[data-go]');if(gt){todoGo(gt.dataset.go);return}
   const t=ev.target.closest('button');if(!t)return;
   if(t.dataset.hob){hob=t.dataset.hob;render();scrollTo(0,0)}
   else if(t.dataset.tab){tab=t.dataset.tab;hob='tennis';localStorage.setItem('my_tab',tab);render();scrollTo(0,0)}
@@ -1022,7 +1032,7 @@ function motoHTML(){
     ${v.logs.length?[...v.logs].sort((a,c)=>c.date.localeCompare(a.date)).slice(0,30).map(l=>`<div class="mlog" data-mlog="${l.id}"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.item)}<br><small style="color:var(--sub)">${fmtKm(l.km)}km${l.shop?' · '+esc(l.shop):''}${l.memo?' · '+esc(l.memo):''}</small></span><span class="c">${l.cost?fmtKm(l.cost)+'원':'<small style="color:var(--sub);font-weight:600">금액 넣기 ›</small>'}</span></div>`).join('')+'<div class="note">기록을 누르면 금액·정비소·메모를 고칠 수 있어요.</div>':'<div class="empty">"✔ 했어요"를 누르면 여기에 쌓여요.</div>'}
     <button class="more" data-mbike style="color:var(--sub)">차량 정보 고치기</button><button class="more" data-mdelveh style="color:var(--lose)">이 차량 지우기</button></div>`;
 }
-function motoTodos(){const out=[];cars.list.forEach(v=>v.items.forEach(it=>{const s=motoStatus(it,v);if(s.over||s.soon)out.push({ic:VT[v.type][0],c:s.c,t:`${v.name} · ${it.name}`,w:s.short})}));return out}
+function motoTodos(){const out=[];cars.list.forEach(v=>v.items.forEach(it=>{const s=motoStatus(it,v);if(s.over||s.soon)out.push({go:'veh:'+v.id,ic:VT[v.type][0],c:s.c,t:`${v.name} · ${it.name}`,w:s.short})}));return out}
 function carsCard(){const n=motoTodos().length;
   return cars.list.length?`${cars.list.map(v=>`${VT[v.type][0]} ${esc(v.name)}`).join(' · ')}${n?` · 🔴🟡 정비 ${n}개`:' · 정비 여유'}`:'차량을 등록해 주세요'}
 document.addEventListener('click',ev=>{
@@ -1131,7 +1141,7 @@ function guitarHTML(){
 }
 function guitarTodos(){
   gInit();const out=[];const nl=gNextLesson();
-  if(nl){out.push({ic:`<span class="cg-s">${GICON}</span>`,c:'grn',t:'기타 레슨',w:`${nl.getMonth()+1}/${nl.getDate()}(${DOW[nl.getDay()]})${guitar.plan.time?' '+guitar.plan.time:''}`})}
+  if(nl){out.push({go:'guitar',ic:`<span class="cg-s">${GICON}</span>`,c:'grn',t:'기타 레슨',w:`${nl.getMonth()+1}/${nl.getDate()}(${DOW[nl.getDay()]})${guitar.plan.time?' '+guitar.plan.time:''}`})}
   return out;
 }
 document.addEventListener('click',ev=>{
@@ -1224,7 +1234,7 @@ function customHTML(h){
     <div class="gmin">${[15,30,60].map(m=>`<button data-cprac="${h.id}:${m}">＋${m}분</button>`).join('')}<button data-cprac="${h.id}:0">직접</button></div></div>
    <div class="card"><h2>📝 레슨 기록 <small class="pn">전체 ${h.lessons.length}회</small></h2>${h.lessons.length?[...h.lessons].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(l=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.memo||'레슨')}</span></div>`).join(''):'<div class="empty">아직 레슨 기록이 없어요</div>'}</div>${del}`;
 }
-function customTodos(){const out=[];custom.forEach(h=>{if(h.type==='care')h.items.forEach(it=>{const s=careStatus(it);if(s.c==='red'||s.c==='yel')out.push({ic:h.icon,c:s.c,t:`${h.name} · ${it.name}`,w:s.left>0?`${s.left}일 남음`:'지남'})})});return out}
+function customTodos(){const out=[];custom.forEach(h=>{if(h.type==='care')h.items.forEach(it=>{const s=careStatus(it);if(s.c==='red'||s.c==='yel')out.push({go:'c:'+h.id,ic:h.icon,c:s.c,t:`${h.name} · ${it.name}`,w:s.left>0?`${s.left}일 남음`:'지남'})})});return out}
 function customCards(){return custom.map(h=>{let sub='';const yr=ymd(today).slice(0,4);
   if(isFamily(h))sub=`오늘부터 ${h.entries.filter(e=>e.date>=ymd(new Date())).length}건`;
   else if(h.type==='log')sub=`올해 ${h.entries.filter(e=>e.date.startsWith(yr)).length}번 · 전체 ${h.entries.length}번`;
@@ -1410,8 +1420,8 @@ function aiHTML(){
    ${past.length?`<div class="card"><h2>📝 지난 강의 <small class="pn">${past.length}개</small></h2>${past.slice(0,20).map(lecRow).join('')}</div>`:''}`;
 }
 function aiTodos(){aiInit();const td=ymd(today),out=[];
-  aidev.lec.filter(l=>{const d=dleft(l.date);return d>=0&&d<=7}).forEach(l=>out.push({ic:'🤖',c:dleft(l.date)<=1?'yel':'grn',t:`강의 · ${l.title}`,w:`${mdw(l.date)}${l.time?' '+l.time:''}`}));
-  aidev.dev.filter(x=>x.st!=='done'&&x.due&&dleft(x.due)<=7).forEach(x=>{const d=dleft(x.due);out.push({ic:'💻',c:d<0?'red':d<=2?'yel':'grn',t:`개발 · ${x.name}`,w:ddTxt(d)})});
+  aidev.lec.filter(l=>{const d=dleft(l.date);return d>=0&&d<=7}).forEach(l=>out.push({go:'ai',ic:'🤖',c:dleft(l.date)<=1?'yel':'grn',t:`강의 · ${l.title}`,w:`${mdw(l.date)}${l.time?' '+l.time:''}`}));
+  aidev.dev.filter(x=>x.st!=='done'&&x.due&&dleft(x.due)<=7).forEach(x=>{const d=dleft(x.due);out.push({go:'ai',ic:'💻',c:d<0?'red':d<=2?'yel':'grn',t:`개발 · ${x.name}`,w:ddTxt(d)})});
   return out}
 function aiCard(){aiInit();const td=ymd(today),n=aidev.lec.filter(l=>l.date>=td).sort((a,b)=>a.date.localeCompare(b.date))[0];
   return `${n?`다음 강의 ${mdw(n.date)}`:'강의 일정 없음'} · 진행 중 개발 ${aidev.dev.filter(x=>x.st==='doing').length}개`}
@@ -1447,7 +1457,7 @@ function homeHTML(){
     for(const e of h.entries){
       if(e.date<td||e.date>wk)continue;
       const d=new Date(e.date+'T00:00:00');
-      todos.push({when:e.date+(e.time||''),ic:'🏕️',c:'grn',t:e.title||e.place||e.memo||'가족일정',
+      todos.push({go:'c:'+h.id,when:e.date+(e.time||''),ic:'🏕️',c:'grn',t:e.title||e.place||e.memo||'가족일정',
         w:`${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${e.time?' '+e.time:''}`});
     }
   });
@@ -1459,7 +1469,7 @@ function homeHTML(){
   const tg=items.filter(e=>e.kind==='game'&&e.date<=td);
   const nextT=items.filter(e=>e.date>=td&&shown(e)).sort((a,b)=>a.date.localeCompare(b.date))[0];
   const mt=motoTodos();
-  return `${freeCard(1)}<div class="card"><h2>📌 이번 주 할 일</h2>${todos.length?todos.map(x=>`<div class="todo"><i class="sig s-${x.c}"></i><span>${x.ic} ${esc(x.t)}</span><span class="w">${esc(x.w)}</span></div>`).join(''):'<div class="empty">이번 주 할 일이 없어요</div>'}</div>
+  return `${freeCard(1)}<div class="card"><h2>📌 이번 주 할 일</h2>${todos.length?todos.map(x=>`<div class="todo${x.go?' go':''}"${x.go?` data-go="${esc(x.go)}"`:''}><i class="sig s-${x.c}"></i><span>${x.ic} ${esc(x.t)}</span><span class="w">${esc(x.w)}</span>${x.go?'<b class="gochev">›</b>':''}</div>`).join(''):'<div class="empty">이번 주 할 일이 없어요</div>'}</div>
    <button class="hcard" data-hob="tennis"><span class="ic">🎾</span><span class="tx"><b>테니스</b><small>이번 달 ${tg.filter(e=>e.date.startsWith(mo)).length}번 · 전체 ${tg.length}번${nextT?` · 다음 ${+nextT.date.slice(5,7)}/${+nextT.date.slice(8)}`:''}</small></span>›</button>
    <button class="hcard" data-hob="moto"><span class="ic">🚗</span><span class="tx"><b>차량 관리</b><small>${carsCard()}</small></span>›</button>
    <button class="hcard" data-hob="guitar"><span class="ic">${GICON}</span><span class="tx"><b>클래식기타</b><small>레슨 올해 ${(guitar&&guitar.lessons||[]).filter(l=>l.date.startsWith(today.getFullYear()+'-')).length}번 · 이번 주 연습 ${hm2(gWeekMin())}</small></span>›</button>
