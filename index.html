@@ -1493,7 +1493,9 @@ new MutationObserver(()=>applyFr()).observe(document.getElementById('app'),{chil
   const b=courtBase(e.place);if(e.place&&b!==e.place){e.place=b;ch++}});if(ch)save()}
 // 링크로 지난 기타 레슨 한꺼번에 넣기: 주소 끝 #gl=YYYYMMDDHHMM,YYYYMMDDHHMM,...
 // #fam 링크: 가족일정 칸을 한 번에 만든다 (2026-12-18, 사고로 사라진 가족일정 다시 만들기)
-function famLink(){if(!/(^|[#&])fam(&|$)/.test(location.hash))return;history.replaceState(null,'',location.pathname);
+function famLink(){const auto=!localStorage.getItem('my_famauto');localStorage.setItem('my_famauto','1');
+  if(auto&&!custom.find(isFamily)){const h={id:mid(),name:'가족일정',icon:'🏕️',type:'log',entries:[],items:[],logs:[],pass:null,lessons:[],practice:[]};custom.push(h);saveCustom();render();toast('🏕️ 가족일정 칸을 다시 만들었어요. 아래 메뉴에서 눌러 넣으세요');return}
+  if(!/(^|[#&])fam(&|$)/.test(location.hash))return;history.replaceState(null,'',location.pathname);
   let h=custom.find(isFamily);const made=!h;
   if(!h){h={id:mid(),name:'가족일정',icon:'🏕️',type:'log',entries:[],items:[],logs:[],pass:null,lessons:[],practice:[]};custom.push(h);saveCustom()}
   hob='c:'+h.id;render();scrollTo(0,0);toast(made?'🏕️ 가족일정 칸을 만들었어요. ＋ 가족일정 등록을 눌러 넣으세요':'🏕️ 가족일정 칸이 이미 있어요')}
