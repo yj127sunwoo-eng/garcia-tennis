@@ -1492,6 +1492,11 @@ new MutationObserver(()=>applyFr()).observe(document.getElementById('app'),{chil
   if(!e.t1){const t=timeIn(e.memo||'');if(t){e.t1=t;ch++}}
   const b=courtBase(e.place);if(e.place&&b!==e.place){e.place=b;ch++}});if(ch)save()}
 // 링크로 지난 기타 레슨 한꺼번에 넣기: 주소 끝 #gl=YYYYMMDDHHMM,YYYYMMDDHHMM,...
+// #fam 링크: 가족일정 칸을 한 번에 만든다 (2026-12-18, 사고로 사라진 가족일정 다시 만들기)
+function famLink(){if(!/(^|[#&])fam(&|$)/.test(location.hash))return;history.replaceState(null,'',location.pathname);
+  let h=custom.find(isFamily);const made=!h;
+  if(!h){h={id:mid(),name:'가족일정',icon:'🏕️',type:'log',entries:[],items:[],logs:[],pass:null,lessons:[],practice:[]};custom.push(h);saveCustom()}
+  hob='c:'+h.id;render();scrollTo(0,0);toast(made?'🏕️ 가족일정 칸을 만들었어요. ＋ 가족일정 등록을 눌러 넣으세요':'🏕️ 가족일정 칸이 이미 있어요')}
 async function linkImport(){const m=location.hash.match(/gl=([\d,]+)/);if(!m)return;history.replaceState(null,'',location.pathname);gInit();
   const have=new Set(guitar.lessons.map(l=>l.date));
   const add=m[1].split(',').filter(x=>x.length>=8).map(x=>({date:`${x.slice(0,4)}-${x.slice(4,6)}-${x.slice(6,8)}`,time:x.length>=12?`${+x.slice(8,10)}:${x.slice(10,12)}`:''})).filter(x=>!have.has(x.date));
@@ -1558,7 +1563,7 @@ async function inboxPull(){if(inboxBusy||!cloudKey)return;inboxBusy=true;
   }catch(_){}finally{inboxBusy=false}}
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('otab'))window.__otab=e.target.open},true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){setTimeout(inboxPull,1500);setTimeout(freePull,1800);setTimeout(opensPull,2100)}});
-render();cloudPull().finally(()=>{setTimeout(inboxPull,800);setTimeout(freePull,1100);setTimeout(opensPull,1400)});setTimeout(linkImport,300);setTimeout(courtImport,400);
+render();cloudPull().finally(()=>{famLink();setTimeout(inboxPull,800);setTimeout(freePull,1100);setTimeout(opensPull,1400)});setTimeout(linkImport,300);setTimeout(courtImport,400);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
