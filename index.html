@@ -1493,6 +1493,12 @@ new MutationObserver(()=>applyFr()).observe(document.getElementById('app'),{chil
   const b=courtBase(e.place);if(e.place&&b!==e.place){e.place=b;ch++}});if(ch)save()}
 // 링크로 지난 기타 레슨 한꺼번에 넣기: 주소 끝 #gl=YYYYMMDDHHMM,YYYYMMDDHHMM,...
 // #fam 링크: 가족일정 칸을 한 번에 만든다 (2026-12-18, 사고로 사라진 가족일정 다시 만들기)
+// 📌 한 번만 넣는 코트 예약(가르시아가 캡처로 보내 준 것). 같은 id가 있거나 지운 적(my_delyk)이 있으면 넣지 않는다.
+const SEED_CT={key:'my_seed2701',list:'D2701021000B~20270102~1000~1200~대림B,D2701031400A~20270103~1400~1600~대림A,D2701161200A~20270116~1200~1400~대림A,D2701301200A~20270130~1200~1400~대림A,D2701311000B~20270131~1000~1200~대림B,Y2701021600E~20270102~1600~1800~양평누리E,Y2701091400E~20270109~1400~1600~양평누리E,Y2701101000E~20270110~1000~1200~양평누리E,Y2701171400A~20270117~1400~1600~양평누리A,Y2701241400C~20270124~1400~1600~양평누리C,Y2701311600D~20270131~1600~1800~양평누리D'};
+function seedCourts(){if(localStorage.getItem(SEED_CT.key))return;localStorage.setItem(SEED_CT.key,'1');
+  const have=new Set(items.map(x=>x.id)),tm=x=>`${x.slice(0,2)}:${x.slice(2,4)}`;
+  const add=SEED_CT.list.split(',').map(x=>x.split('~')).map(([no,d,a,b,pl])=>({id:'yk'+no,kind:'court',date:`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`,t1:tm(a),t2:tm(b),place:pl,memo:''})).filter(x=>!have.has(x.id)&&!DELYK.has(x.id));
+  if(!add.length)return;items.push(...add);save();render();toast(`🎾 1월 코트 예약 ${add.length}개를 달력에 넣었어요`)}
 function famLink(){const auto=!localStorage.getItem('my_famauto');localStorage.setItem('my_famauto','1');
   if(auto&&!custom.find(isFamily)){const h={id:mid(),name:'가족일정',icon:'🏕️',type:'log',entries:[],items:[],logs:[],pass:null,lessons:[],practice:[]};custom.push(h);saveCustom();render();toast('🏕️ 가족일정 칸을 다시 만들었어요. 아래 메뉴에서 눌러 넣으세요');return}
   if(!/(^|[#&])fam(&|$)/.test(location.hash))return;history.replaceState(null,'',location.pathname);
@@ -1565,7 +1571,7 @@ async function inboxPull(){if(inboxBusy||!cloudKey)return;inboxBusy=true;
   }catch(_){}finally{inboxBusy=false}}
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('otab'))window.__otab=e.target.open},true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){setTimeout(inboxPull,1500);setTimeout(freePull,1800);setTimeout(opensPull,2100)}});
-render();cloudPull().finally(()=>{famLink();setTimeout(inboxPull,800);setTimeout(freePull,1100);setTimeout(opensPull,1400)});setTimeout(linkImport,300);setTimeout(courtImport,400);
+render();cloudPull().finally(()=>{famLink();seedCourts();setTimeout(inboxPull,800);setTimeout(freePull,1100);setTimeout(opensPull,1400)});setTimeout(linkImport,300);setTimeout(courtImport,400);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
