@@ -137,8 +137,8 @@ main{max-width:640px;padding:14px 14px 40px}
       <button id="recheck" hidden>AI 재검토</button>
     <button id="preview">전자악보 미리보기</button>
   </div>
+  <p id="edMsg" role="status" style="font-weight:700;color:var(--accent)"></p>
   <label for="abc">전자악보 내용 (ABC 표기, 틀린 음은 여기서 고칩니다)</label><textarea id="abc" rows="8" spellcheck="false"></textarea>
-  <p id="edMsg" role="status"></p>
   <div class="row" style="justify-content:space-between">
     <button id="delBtn">이 곡 삭제</button>
     <span class="row"><button id="cancelBtn">닫기</button><button class="primary" id="saveBtn">저장</button></span>
@@ -698,7 +698,7 @@ Draft:
 async function convert(reviewOnly) {
   if (reviewOnly && !$('abc').value.trim()) return $('edMsg').textContent = '검토할 전자악보 내용이 없습니다. 먼저 AI로 전자악보 변환을 눌러 주세요.';
   const blob = c => new Promise(ok => c.toBlob(ok, 'image/jpeg', .9));
-  setBusy(true); $('convert').disabled = $('recheck').disabled = true; $('edMsg').textContent = reviewOnly ? '사진을 정비해 원본과 대조하는 중입니다. 몇 분 걸릴 수 있습니다.' : '악보를 읽는 중입니다. 몇 분 걸릴 수 있습니다.';
+  setBusy(true); $('convert').disabled = $('recheck').disabled = true; $(reviewOnly ? 'recheck' : 'convert').textContent = '⏳ ' + (reviewOnly ? '재검토' : '변환') + ' 중… 기다려 주세요'; $('edMsg').textContent = reviewOnly ? '사진을 정비해 원본과 대조하는 중입니다. 몇 분 걸릴 수 있습니다.' : '악보를 읽는 중입니다. 몇 분 걸릴 수 있습니다.';
   $('edMsg').scrollIntoView({ block: 'nearest' });
   try {
     const pages = editing ? await Promise.all(editing.pages.map(async id => {
@@ -729,6 +729,7 @@ async function convert(reviewOnly) {
     $('edMsg').textContent = (reviewOnly ? '재검토하지 못했습니다. 내용은 그대로입니다. ' : '변환하지 못했습니다. ') + '잠시 후 다시 눌러 주세요. (' + (e.message || e.code) + ')';
   }
   setBusy(false); $('convert').disabled = $('recheck').disabled = false;
+  $('convert').textContent = 'AI로 전자악보 변환'; $('recheck').textContent = 'AI 재검토';
 }
 $('convert').onclick = () => convert(false);
 $('recheck').onclick = () => convert(true);
