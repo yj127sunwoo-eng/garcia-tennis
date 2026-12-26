@@ -275,6 +275,13 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
   <button data-hob="ai"><b>🤖</b>AI</button>
   <button id="familyNav" hidden><b>🏕️</b>가족일정</button>
 </nav>
+<!-- 🎼 악보집(guitar/): 한 번 열면 닫아도 그대로 두어, 쓰던 내용이 사라지지 않는다 -->
+<div id="gbook" hidden style="position:fixed;inset:0;z-index:40;background:#f1f5ef;flex-direction:column">
+  <div style="display:flex;align-items:center;gap:10px;background:var(--deep);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px">
+    <button id="gbookX" type="button" style="border:0;border-radius:10px;padding:8px 14px;font-weight:800;background:#fff;color:var(--deep)">← 취미노트</button>
+    <b style="font-size:20px">🎼 기타 악보집</b></div>
+  <iframe id="gbookF" title="기타 악보집" allow="screen-wake-lock; autoplay" style="flex:1;border:0;width:100%"></iframe>
+</div>
 
 <div class="sheet" id="fsheet"><form class="fbox" id="fform"></form></div>
 <div class="sheet" id="det"><div class="dbox"><div class="dhead"><h2 id="detT"></h2><button type="button" class="dx" data-dclose>닫기</button></div><div id="detL"></div></div></div>
@@ -1122,7 +1129,7 @@ function guitarHTML(){
   const nl=gNextLesson(),last=gLast();
   const SONG={learn:'🎼 배우는 중',done:'✅ 완성',wish:'⭐ 하고 싶은 곡'};
   const gt=guitarTodos();if(gt.length&&nl){const dd=Math.round((nl-new Date(ymd(today)+'T00:00:00'))/864e5);gt[0].w+=` · ${dd===0?'오늘':dd===1?'내일':'D-'+dd}`}
-  return `${todoCard(gt,'레슨 요일을 정하면 다음 레슨이 여기에 나와요',`<button class="more" data-gplan>${guitar.plan?`매주 ${DOW[guitar.plan.dow]}요일 ${esc(guitar.plan.time||'')} · 바꾸기`:'＋ 레슨 요일 정하기'}</button>`)}
+  return `<button class="big" data-gbook style="margin-bottom:14px">🎼 악보집 열기</button>${todoCard(gt,'레슨 요일을 정하면 다음 레슨이 여기에 나와요',`<button class="more" data-gplan>${guitar.plan?`매주 ${DOW[guitar.plan.dow]}요일 ${esc(guitar.plan.time||'')} · 바꾸기`:'＋ 레슨 요일 정하기'}</button>`)}
    ${gStatHTML()}
    <div class="gpass"><div class="lb"><span class="cg-s">${GICON}</span> 최근 레슨</div>
     ${last?`<div class="cnt" style="font-size:24px">${+last.date.slice(5,7)}월 ${+last.date.slice(8)}일 (${DOW[new Date(last.date+'T00:00:00').getDay()]})${last.n?` · ${last.n}회째`:''}</div>${last.song?`<small style="font-size:17px;display:block">🎼 ${esc(last.song)}</small>`:''}${last.n&&last.memo?`<small style="font-size:16px;display:block">📝 ${esc(last.memo)}</small>`:''}`
@@ -1139,6 +1146,12 @@ function guitarHTML(){
    <div class="card"><h2>📝 레슨 기록 <small class="pn">전체 ${guitar.lessons.length}회</small></h2>
     ${guitar.lessons.length?[...guitar.lessons].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(l=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${l.n?`<b>${l.n}회째</b> · `:''}${esc(l.song||(l.n?'':l.memo)||'레슨')}${l.n&&l.memo?`<br><small style="color:#5b6b60">📝 ${esc(l.memo)}</small>`:''}</span><button class="ddel" data-gdel="${l.id}" style="margin-left:auto">지우기</button></div>`).join(''):'<div class="empty">"✔ 오늘 레슨 했어요"를 누르면 여기에 쌓여요</div>'}</div>`;
 }
+// 🎼 악보집 열기·닫기. 휴대폰 뒤로가기 단추로도 닫힌다.
+{const box=document.getElementById('gbook'),fr=document.getElementById('gbookF');
+  const hide=()=>{box.hidden=true;box.style.display='none'};
+  document.addEventListener('click',ev=>{if(!ev.target.closest('[data-gbook]'))return;if(!fr.getAttribute('src'))fr.src='guitar/index.html';box.hidden=false;box.style.display='flex';history.pushState({gbook:1},'')});
+  document.getElementById('gbookX').addEventListener('click',()=>history.back());
+  addEventListener('popstate',()=>{if(!box.hidden)hide()})}
 function guitarTodos(){
   gInit();const out=[];const nl=gNextLesson();
   if(nl){out.push({go:'guitar',ic:`<span class="cg-s">${GICON}</span>`,c:'grn',t:'기타 레슨',w:`${nl.getMonth()+1}/${nl.getDate()}(${DOW[nl.getDay()]})${guitar.plan.time?' '+guitar.plan.time:''}`})}
