@@ -98,13 +98,14 @@ main{max-width:640px;padding:14px 14px 40px}
 .hero button,.hero button.primary{width:100%;border:0;border-radius:14px;padding:16px;font-size:19px;font-weight:800;background:var(--accent);color:#fff}
 .hero #login{background:#fff;color:var(--accent);border:2px solid var(--accent)}
 .tools{margin-top:12px}
+#scan{flex-basis:100%}
 </style>
 </head>
 <body>
 <main>
   <header class="hero">
     <div><h1>나의 기타 악보집</h1><p>제목을 누르면 악보가 열립니다.</p></div>
-    <span class="row"><button id="install" hidden>앱으로 설치</button><button class="primary" id="addBtn" disabled>악보 추가</button></span>
+    <span class="row"><button id="install" hidden>앱으로 설치</button><button class="primary" id="scan" disabled>📷 사진을 악보로 변환</button><button class="primary" id="addBtn" disabled>악보 추가</button></span>
   </header>
   <div class="row tools">
     <input id="search" type="search" placeholder="곡 제목, 작곡가 검색" aria-label="곡 검색">
@@ -763,13 +764,22 @@ function appIcon() {
 })();
 
 /* ---------- events ---------- */
-$('addBtn').onclick = () => openEditor();
+$('addBtn').onclick = () => { autoConvert = false; openEditor(); };
+/* one tap: pick the pictures, and the conversion starts by itself */
+let autoConvert = false;
+$('scan').onclick = () => {
+  if (!ai) return $('status').textContent = '악보 변환은 구글 로그인이 필요합니다. 위의 "구글 로그인"을 눌러 주세요.';
+  openEditor(); autoConvert = true; $('files').click();
+};
 $('backup').onclick = backup;
 $('cancelBtn').onclick = () => $('editor').close();
 $('editor').oncancel = e => { if (busy) e.preventDefault(); };
 $('saveBtn').onclick = save;
 $('delBtn').onclick = removeSong;
-$('files').onchange = e => addFiles([...e.target.files]);
+$('files').onchange = async e => {
+  await addFiles([...e.target.files]);
+  if (autoConvert && drafts.length) { autoConvert = false; convert(false); }
+};
 $('clean').onchange = $('trim').onchange = () => { drafts.forEach(d => d.out = null); renderDrafts(); };
 $('search').oninput = () => store && render();
 $('favOnly').onclick = () => { favOnly = !favOnly; $('favOnly').setAttribute('aria-pressed', favOnly); if (store) render(); };
@@ -807,7 +817,7 @@ function follow(next, note) {
   store = next; songs = [];
   next.watch(list => {
     if (store !== next) return;
-    songs = list; render(); $('addBtn').disabled = false; $('backup').disabled = !list.length;
+    songs = list; render(); $('addBtn').disabled = $('scan').disabled = false; $('backup').disabled = !list.length;
     $('status').textContent += note;
   }, () => $('status').textContent = '악보 목록을 불러오지 못했습니다. 허용된 구글 계정인지 확인해 주세요.');
 }
