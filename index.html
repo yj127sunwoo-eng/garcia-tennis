@@ -1395,6 +1395,50 @@ function aiDash(){const td=ymd(today),y=today.getFullYear(),L=aidev.lec,D=aidev.
    <div style="display:flex;height:26px;border-radius:13px;overflow:hidden;background:#eef0f5">${['done','doing','plan'].filter(k=>c[k]).map(k=>`<i style="flex:${c[k]};background:${DST[k][1]}"></i>`).join('')}</div>
    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:16px">${['done','doing','plan'].map(k=>`<span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${DST[k][1]};margin-right:5px"></i>${DST[k][0]} <b>${c[k]}</b></span>`).join('')}</div>`:''}
   </div>`}
+// 🗓️ AI 모임 달력 (테니스 달력과 같은 모양). 찾아 둔 모임은 가르시아가 단추를 눌러야만 들어간다(저절로 넣지 않는다).
+const AM_LIST=[
+  ['am1227a','2026-12-27','09:00','개발자가 알려주는 클로드 코드','여의도역'],
+  ['am1227b','2026-12-27','17:00','AI 영상제작 클래스','마곡센트럴타워2차'],
+  ['am1228a','2026-12-28','10:00','Ai기초공부 모임방','세종신중년센터'],
+  ['am1228b','2026-12-28','19:00','바이브 코딩@세종','707COFFEE 세종점'],
+  ['am1229a','2026-12-29','19:00','나만의 비서 AI 에이전트','창천동 탐정크루'],
+  ['am1229b','2026-12-29','19:00','AI 같이해봄 송년회','손박사강남면옥 청주 분평동본점'],
+  ['am1230a','2026-12-30','18:30','AI 영상제작 클래스','마곡센트럴타워2차'],
+  ['am1230b','2026-12-30','19:30','청주 AI 활용 정보 공유모임','청주 청소년방과후아카데미'],
+  ['am0105','2027-01-05','19:30','ORCA 초급','무브먼트 강남'],
+  ['am0106','2027-01-06','19:30','ORCA 고급','무브먼트 강남'],
+  ['am0107','2027-01-07','19:30','ORCA 중급','무브먼트 강남'],
+  ['am0111','2027-01-11','19:30','ORCA 특강','무브먼트 강남']
+].map(([id,date,time,title,place])=>({id,date,time,title,place}));
+const amSeen=()=>{try{return new Set(JSON.parse(localStorage.getItem('my_amseen'))||[])}catch(_){return new Set()}};
+const amLeft=()=>{const s=amSeen(),td=ymd(today);return AM_LIST.filter(x=>x.date>=td&&!s.has(x.id)&&!aidev.lec.some(l=>l.id===x.id))};
+function amMark(ids){const s=amSeen();ids.forEach(i=>s.add(i));localStorage.setItem('my_amseen',JSON.stringify([...s]))}
+function amCard(){const L=amLeft();if(!L.length)return '';
+  const clash=x=>AM_LIST.some(o=>o!==x&&o.date===x.date&&Math.abs((+o.time.slice(0,2)*60+ +o.time.slice(3))-(+x.time.slice(0,2)*60+ +x.time.slice(3)))<120);
+  return `<div class="card"><h2>📥 찾아 둔 AI 모임 <small class="pn">${L.length}개</small></h2>
+   <div class="note" style="margin:0 0 6px">갈 모임만 <b>넣기</b>를 누르면 달력에 들어가요.</div>
+   ${L.map(x=>`<div class="mi"><div class="tx"><b>${esc(x.title)}</b><small>${mdw(x.date)} ${x.time} · ${esc(x.place)}</small>${clash(x)?'<small style="color:var(--lose);font-weight:800">⚠️ 시간이 겹치는 모임이 있어요</small>':''}</div><button class="icsb" data-amput="${x.id}">＋ 넣기</button></div>`).join('')}
+   <button class="more" data-amput="all">모두 넣기</button><button class="more" data-amhide style="margin-top:8px;color:var(--sub)">이 목록 그만 보기</button></div>`}
+let aView=null,aSel=null;
+const lSort=(a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''));
+function aCal(row){const td=ymd(today);if(!aView)aView=new Date(today.getFullYear(),today.getMonth(),1);if(!aSel)aSel=td;
+  const y=aView.getFullYear(),m=aView.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),mk=`${y}-${pad(m+1)}`;
+  let g=DOW.map(d=>`<div class="dow">${d}</div>`).join('');for(let i=0;i<first;i++)g+='<div class="tday out"></div>';
+  for(let d=1;d<=n;d++){const k=`${mk}-${pad(d)}`,w=new Date(y,m,d).getDay(),L=aidev.lec.filter(l=>l.date===k).sort(lSort);
+    g+=`<button class="tday ${k===td?'today':''} ${k===aSel?'sel':''} ${k<td?'past':''} ${w===0?'sun':w===6?'sat':''}" data-aday="${k}"><span class="dn">${d}</span>${L.slice(0,2).map(l=>`<i class="tl tg">${l.time?esc(l.time)+' ':''}${esc(l.title)}</i>`).join('')}${L.length>2?`<i class="tm2">+${L.length-2}</i>`:''}</button>`}
+  const day=aidev.lec.filter(l=>l.date===aSel).sort(lSort),cnt=aidev.lec.filter(l=>l.date.startsWith(mk)).length;
+  return `<div class="card tcal" id="aical"><div class="mhead"><button data-amv="-1">‹</button><span class="t">${y}년 ${m+1}월</span><button data-amv="1">›</button></div>
+    <div class="grid">${g}</div><div class="legend"><span>🤖 이 달 강의·모임 ${cnt}건</span></div></div>
+   <div class="card"><h2>${kor(new Date(aSel+'T00:00:00'))}</h2>${day.length?day.map(row).join(''):'<div class="empty">이 날은 강의·모임이 없어요</div>'}
+    <button class="more" data-aladd="${aSel}">＋ 이 날에 넣기</button></div>`}
+document.addEventListener('click',ev=>{const t=ev.target.closest('[data-aday],[data-amv],[data-amput],[data-amhide]');if(!t)return;aiInit();
+  if(t.dataset.aday){aSel=t.dataset.aday;render();return}
+  if(t.dataset.amv){aView=new Date(aView.getFullYear(),aView.getMonth()+ +t.dataset.amv,1);const k=`${aView.getFullYear()}-${pad(aView.getMonth()+1)}`,td=ymd(today);
+    const f=aidev.lec.filter(l=>l.date.startsWith(k)).sort(lSort)[0];aSel=td.startsWith(k)?td:f?f.date:k+'-01';render();return}
+  if(t.hasAttribute('data-amhide')){if(!confirm('찾아 둔 모임 목록을 그만 볼까요?\n달력에 넣은 일정은 그대로 있어요.'))return;amMark(AM_LIST.map(x=>x.id));render();return}
+  const L=amLeft().filter(x=>t.dataset.amput==='all'||x.id===t.dataset.amput);if(!L.length)return;
+  aidev.lec.push(...L.map(x=>({...x,att:''})));amMark(L.map(x=>x.id));const d=new Date(L[0].date+'T00:00:00');aSel=L[0].date;aView=new Date(d.getFullYear(),d.getMonth(),1);
+  saveAi();render();toast(`🤖 달력에 ${L.length}개 넣었어요`)});
 function aiHTML(){
   aiInit();const td=ymd(today);
   const up=aidev.lec.filter(l=>l.date>=td).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
@@ -1406,10 +1450,12 @@ function aiHTML(){
     ${l.date<=td?`<span class="att">${l.att==='y'?'<i class="ok">✔ 참석</i>':l.att==='n'?'<i class="no">✕ 불참</i>':`<button data-aatt="${l.id}:y">참석</button><button data-aatt="${l.id}:n" class="n">불참</button>`}</span>`:''}</div>`};
   return `<div class="aihero"><div class="lb">🤖 AI 개발</div>
     <div class="aist"><div><b>${up.length}</b><span>다가올 강의</span></div><div><b>${done}</b><span>참석</span></div><div><b>${rate}%</b><span>참석률</span></div><div><b>${aidev.dev.filter(x=>x.st==='doing').length}</b><span>진행 중 개발</span></div></div></div>
-   ${aiDash()}
-   <div class="card"><h2>🎓 강의 일정</h2>
+   ${aCal(lecRow)}
+   ${amCard()}
+   <div class="card"><h2>🎓 다가올 강의·모임</h2>
     ${up.length?up.slice(0,8).map(lecRow).join(''):'<div class="empty">다가올 강의가 없어요</div>'}
-    <button class="more" data-aladd>＋ 강의 넣기</button></div>
+    <button class="more" data-aladd>＋ 강의·모임 넣기</button></div>
+   ${aiDash()}
    <div class="card"><h2>💻 개발 일정</h2>
     ${dev.length?dev.map(x=>{const d=x.due?dleft(x.due):null,late=x.st!=='done'&&d!=null&&d<0;return `<div class="dv" data-adedit="${x.id}">
       <div class="dv-t"><span class="dvs" style="background:${DST[x.st][1]}">${DST[x.st][0]}</span><b>${esc(x.name)}</b><span class="dvd ${late?'late':''}">${x.st==='done'?'':d!=null?ddTxt(d):''}</span></div>
@@ -1428,7 +1474,7 @@ function aiCard(){aiInit();const td=ymd(today),n=aidev.lec.filter(l=>l.date>=td)
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-aladd],[data-aledit],[data-aatt],[data-adadd],[data-adedit]');if(!t)return;aiInit();
   if(t.hasAttribute('data-aladd')){(async()=>{const r=await formSheet('🎓 강의 넣기',[
-      {key:'title',label:'강의 이름',ph:'예: 생성형 AI 실무',req:1},{key:'date',label:'날짜',type:'date',value:ymd(today),req:1},
+      {key:'title',label:'강의 이름',ph:'예: 생성형 AI 실무',req:1},{key:'date',label:'날짜',type:'date',value:t.dataset.aladd||ymd(today),req:1},
       {key:'time',label:'시간',type:'time',value:'19:00'},{key:'place',label:'장소',ph:'예: 온라인, 강남 교육장'},
       {key:'rep',label:'매주 반복',type:'choice',value:'0',options:[['0','한 번'],['3','4주'],['7','8주'],['11','12주']]}]);
     if(!r||r==='__del__')return;const n=+r.rep||0;
