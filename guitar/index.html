@@ -105,7 +105,7 @@ main{max-width:640px;padding:14px 14px 40px}
 <main>
   <header class="hero">
     <div><h1>나의 기타 악보집</h1><p>제목을 누르면 악보가 열립니다.</p></div>
-    <span class="row"><button id="install" hidden>앱으로 설치</button><button class="primary" id="scan" disabled>📷 악보 추가 (사진 → 전자악보)</button><button class="primary" id="moveBtn" hidden style="flex-basis:100%;background:#b8860b">📦 예전 곡을 취미노트로 옮기기</button><button class="primary" id="addBtn" disabled hidden>악보 추가</button></span>
+    <span class="row"><button id="install" hidden>앱으로 설치</button><button class="primary" id="scan" disabled>📷 악보 추가</button><button class="primary" id="moveBtn" hidden style="flex-basis:100%;background:#b8860b">📦 예전 곡을 취미노트로 옮기기</button><button class="primary" id="addBtn" disabled hidden>악보 추가</button></span>
   </header>
   <div class="row tools">
     <input id="search" type="search" placeholder="곡 제목, 작곡가 검색" aria-label="곡 검색">
@@ -783,8 +783,8 @@ $('addBtn').onclick = () => { autoConvert = false; openEditor(); };
 /* one tap: pick the pictures, and the conversion starts by itself */
 let autoConvert = false;
 $('scan').onclick = () => {
-  /* 하나로 합친 "악보 추가": 사진을 고르면 AI가 되면 바로 변환까지 한다 */
-  openEditor(); autoConvert = !!ai; $('files').click();
+  /* 하나로 합친 "악보 추가": 사진만 고른다. 변환은 가르시아가 "AI로 전자악보 변환"을 눌러야 한다(2026-12-26) */
+  openEditor(); autoConvert = false; $('files').click();
 };
 $('backup').onclick = backup;
 $('cancelBtn').onclick = () => $('editor').close();
