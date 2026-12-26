@@ -717,7 +717,7 @@ async function convert(reviewOnly) {
           return await ai(prompt, { images: sent, modelTier: 'complex', cache: false,
             onText: t => $('edMsg').textContent = step + ' (' + t.length + '자)' });
         } catch (e) {
-          if (n >= 3 || !/fetch|network|load failed/i.test(e.message || '')) throw e;
+          if (n >= 3 || !/Failed to fetch|NetworkError|Load failed/i.test(e.message || '') || /\b429\b|quota/i.test(e.message || '')) throw e;
           $('edMsg').textContent = '연결이 끊겨 다시 해 보는 중입니다 (' + (n + 1) + '/3). 화면을 켜 둔 채 기다려 주세요.';
           await new Promise(ok => setTimeout(ok, 3000));
         }
@@ -739,7 +739,7 @@ async function convert(reviewOnly) {
     }
     $('edMsg').textContent = (r.truncated ? '결과가 길어 뒷부분이 잘렸습니다. 장 수를 줄여 다시 해 보세요. ' : '') + note + (reviewOnly ? '' : '변환했습니다. ') + '미리보기로 원본과 비교한 뒤 저장해 주세요.';
   } catch (e) {
-    $('edMsg').textContent = (reviewOnly ? '재검토하지 못했습니다. 내용은 그대로입니다. ' : '변환하지 못했습니다. ') + (/fetch|network/i.test(e.message || '') ? '인터넷 연결이 끊겼습니다. 와이파이에서 화면을 켜 둔 채 다시 눌러 주세요. ' : '잠시 후 다시 눌러 주세요. ') + '(' + (e.message || e.code) + ')';
+    $('edMsg').textContent = (reviewOnly ? '재검토하지 못했습니다. 내용은 그대로입니다. ' : '변환하지 못했습니다. ') + (/\b429\b|quota/i.test(e.message || '') ? '오늘 쓸 수 있는 AI 무료 사용량(하루 20번)을 다 썼습니다. 내일 다시 눌러 주세요.' : (/Failed to fetch|NetworkError|Load failed/i.test(e.message || '') ? '인터넷 연결이 끊겼습니다. 와이파이에서 화면을 켜 둔 채 다시 눌러 주세요. ' : '잠시 후 다시 눌러 주세요. ') + '(' + (e.message || e.code) + ')');
   }
   try { await lock?.release(); } catch (_) {}
   setBusy(false); $('convert').disabled = $('recheck').disabled = false;
