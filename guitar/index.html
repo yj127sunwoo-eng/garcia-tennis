@@ -51,6 +51,7 @@ background:radial-gradient(circle,#120807 0 36%,#c89b6d 36.5% 38%,transparent 38
 .song:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
 .song:hover .name{color:var(--accent)}
 .song .act{border-color:transparent;background:none;color:var(--sub);padding:6px 10px}
+.song .act.ytm{color:#fff;background:#e62117;border-radius:50%;width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:15px;text-decoration:none;flex:none}
 .song .act.fav{color:var(--accent);font-size:20px}
 @media (max-width:480px){.song::before{flex-basis:36px}.hero h1{font-size:27px}}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:min(720px,calc(100% - 24px));max-height:92%;padding:16px}
@@ -245,6 +246,14 @@ async function localStore() {
 }
 
 /* ---------- shelf ---------- */
+/* ▶ 유튜브 뮤직에서 이 곡 찾기(2026-12-26 가르시아 요청). 곡 제목과 작곡가로 검색한다. */
+function ytm(s) {
+  const t = s.title.replace(/[-_ ]?score$/i, '').replace(/[-_]/g, ' ').trim();
+  const q = [t, s.composer && !/편곡/.test(s.composer) ? s.composer : '', '기타'].filter(Boolean).join(' ');
+  const a = el('a', { className: 'act ytm', textContent: '▶', href: 'https://music.youtube.com/search?q=' + encodeURIComponent(q), target: '_blank', rel: 'noopener' });
+  a.setAttribute('aria-label', s.title + ' 유튜브 뮤직에서 듣기');
+  return a;
+}
 function render() {
   const q = $('search').value.trim().toLowerCase();
   const books = [...new Set(songs.map(s => s.book).filter(Boolean))].sort();
@@ -270,7 +279,7 @@ function render() {
       el('button', { className: 'open', onclick: () => s.abc ? openScore(s.title, s.abc) : play(s) },
         el('span', { className: 'name', textContent: s.title }), el('span', { className: 'meta', textContent: meta })),
       ...(s.abc && photo ? [el('button', { className: 'act', textContent: '원본', onclick: () => play(s) })] : []),
-      fav, el('button', { className: 'act', textContent: '수정', onclick: () => openEditor(s) }));
+      ytm(s), fav, el('button', { className: 'act', textContent: '수정', onclick: () => openEditor(s) }));
   }));
   $('status').textContent = !songs.length ? '아직 악보가 없습니다. "악보 추가"를 눌러 첫 곡을 사진이나 PDF로 넣어 보세요.'
     : !shown.length ? '조건에 맞는 곡이 없습니다.' : songs.length + '곡';
