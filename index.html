@@ -267,6 +267,7 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
 .del{display:block;margin:14px auto 0;border:0;background:none;color:var(--lose);text-decoration:underline;font-size:16px}
 .hide{display:none}
 .lost{margin:10px 0;padding:10px 12px;border-radius:14px;background:#fff7e0;border:1.5px solid #f0c64a}.lost>b{font-size:15px}.lostb{flex:none;border:1.5px solid var(--green,#1f7a4d);background:#fff;color:var(--green,#1f7a4d);font-weight:800;border-radius:10px;padding:8px 10px;font-size:14px}
+.acx{border:1.5px solid var(--line,#e3e8e3);border-radius:14px;margin:8px 0;padding:0 12px;background:#fff}.acx summary{list-style:none;display:flex;align-items:center;gap:8px;padding:14px 0;font-size:17px;cursor:pointer}.acx summary::-webkit-details-marker{display:none}.acx summary span{flex:1;font-weight:700}.acx summary b{font-size:19px}.acx summary i{font-style:normal;color:var(--sub);transition:.2s}.acx[open] summary i{transform:rotate(90deg)}.acr{border-top:1px solid var(--line,#e3e8e3);padding:10px 0}.acn{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;margin-bottom:4px}.acn em{margin-left:auto;font-style:normal;color:#fff;font-size:13px;padding:3px 8px;border-radius:999px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1019,6 +1020,17 @@ function lostLogs(v){let L=[];try{L=JSON.parse(localStorage.getItem('my_backups'
   L.forEach(b=>{let d;try{d=JSON.parse(b.json)}catch(_){return}const c=((d.cars||{}).list||[]).find(x=>x.id===v.id)||((d.cars||{}).list||[]).find(x=>x.name===v.name);
     if(c)(c.logs||[]).forEach(l=>{if(l&&l.id&&l.date&&!have.has(l.id)&&!haveK.has(key(l))&&!del.has(l.id)&&!out.has(l.id))out.set(l.id,l)})});
   return [...out.values()].sort((a,c)=>c.date.localeCompare(a.date))}
+// 🚘 우리 차 한눈에(2026-12-31 가르시아 요청): 차량 전체의 보험료 합계와 올해 정비비. 누르면 차량별 보험사·금액·가입일·만기일이 펼쳐진다.
+function allCarsCard(){if(cars.list.length<2)return '';const yr=String(today.getFullYear()),f=d=>(d||'').replace(/-/g,'.'),w=n=>fmtKm(n)+'원';
+  const R=cars.list.map(v=>{const i=v.info||{},dd=i.insTo?Math.round((new Date(i.insTo)-new Date(ymd(today)))/864e5):null;return {v,i,fee:+i.insFee||0,dd,cost:v.logs.filter(l=>l.date.startsWith(yr)).reduce((a,l)=>a+(+l.cost||0),0)}});
+  const fee=R.reduce((a,o)=>a+o.fee,0),cost=R.reduce((a,o)=>a+o.cost,0),soon=R.filter(o=>o.dd!=null).sort((a,c)=>a.dd-c.dd)[0];
+  return `<div class="card"><h2>🚘 우리 차 ${cars.list.length}대 한눈에</h2>
+   <details class="acx"><summary><span>🛡️ 보험료 합계</span><b>${w(fee)}</b><i>›</i></summary>
+    ${R.map(o=>`<div class="acr"><div class="acn">${VT[o.v.type][0]} ${esc(o.v.name)}${o.dd!=null?`<em style="background:${o.dd<=30?'#d9473b':'#2b6fd6'}">만기 D-${o.dd}</em>`:''}</div>
+      ${o.i.insCo||o.i.insTo?`<div class="irow"><span>보험사</span><b>${esc(o.i.insCo||'-')}</b></div><div class="irow"><span>보험료</span><b>${o.fee?w(o.fee):'-'}</b></div><div class="irow"><span>가입일</span><b>${f(o.i.insFrom)||'-'}</b></div><div class="irow"><span>만기일</span><b>${f(o.i.insTo)||'-'}</b></div>`:'<div class="note">보험 정보가 아직 없어요. 차를 골라 ✏️ 차량 정보·보험 고치기에서 넣어 주세요.</div>'}</div>`).join('')}
+    ${soon?`<div class="note" style="margin-top:6px">가장 먼저 끝나는 보험: <b>${esc(soon.v.name)}</b> ${f(soon.i.insTo)}</div>`:''}</details>
+   <details class="acx"><summary><span>🔧 올해 정비비 합계</span><b>${w(cost)}</b><i>›</i></summary>
+    ${R.map(o=>`<div class="irow"><span>${VT[o.v.type][0]} ${esc(o.v.name)}</span><b>${w(o.cost)}</b></div>`).join('')}</details></div>`}
 function vehNeeds(v){return v.items.map(it=>motoStatus(it,v)).filter(s=>s.over||s.soon).length}
 function regForm(type){return `<div class="card"><h2>${VT[type][0]} ${VT[type][1]} 등록</h2>
     <div class="note" style="margin-bottom:6px">정비 주기는 흔히 쓰는 값으로 미리 넣어 두고, 나중에 바꿀 수 있어요.</div>
@@ -1067,7 +1079,7 @@ function motoHTML(){
   const ms=last6();ms.forEach(o=>o.v=v.logs.filter(l=>l.date.startsWith(o.k)).reduce((a,l)=>a+(+l.cost||0),0));
   const cnt={red:st.filter(x=>x.s.c==='red').length,yel:st.filter(x=>x.s.c==='yel').length,grn:st.filter(x=>x.s.c==='grn').length};
   const won=n=>n>=10000?Math.round(n/10000)+'만':fmtKm(n);
-  return `${tabs}${todoCard(mine,'지금 해야 할 정비가 없어요 👍')}
+  return `${tabs}${todoCard(mine,'지금 해야 할 정비가 없어요 👍')}${allCarsCard()}
    <div class="card"><h2>📊 내 정비 한눈에</h2>
     <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>${won(cost)}원</b><span>올해 정비비</span></div><div><b>${v.logs.filter(l=>l.date.startsWith(yr)).length}번</b><span>올해 정비</span></div><div><b>${fmtKm(v.km)}</b><span>주행 km</span></div></div>
     <div style="display:flex;gap:8px;margin-top:12px;text-align:center;font-size:17px">${[['red','🔴 지남'],['yel','🟡 곧'],['grn','🟢 여유']].map(([k,l])=>`<div style="flex:1;background:#f4f6f4;border-radius:12px;padding:10px 0">${l}<br><b style="font-size:22px">${cnt[k]}</b></div>`).join('')}</div>
