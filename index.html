@@ -266,6 +266,7 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
 .btns{display:flex;gap:8px;margin-top:18px}.btns>*{flex:1}
 .del{display:block;margin:14px auto 0;border:0;background:none;color:var(--lose);text-decoration:underline;font-size:16px}
 .hide{display:none}
+.lost{margin:10px 0;padding:10px 12px;border-radius:14px;background:#fff7e0;border:1.5px solid #f0c64a}.lost>b{font-size:15px}.lostb{flex:none;border:1.5px solid var(--green,#1f7a4d);background:#fff;color:var(--green,#1f7a4d);font-weight:800;border-radius:10px;padding:8px 10px;font-size:14px}
 </style>
 </head>
 <body>
@@ -1012,6 +1013,12 @@ function seedIns(){const old=!!localStorage.getItem('my_seed_ins2612');let n=0;
   for(const[re,info,yr,tag]of SEED_INS){const fk=tag?'my_seed_ins_'+tag:'';if(tag?localStorage.getItem(fk):old)continue;const v=cars.list.find(x=>re.test(x.name||''));if(!v)continue;if(fk)localStorage.setItem(fk,'1');v.info=v.info||{};for(const k in info)if(!v.info[k])v.info[k]=info[k];if(!v.year)v.year=yr;
     const it=v.items.find(x=>/보험/.test(x.name));if(it&&(!it.lastDate||it.lastDate<info.insFrom))it.lastDate=info.insFrom;n++}
   localStorage.setItem('my_seed_ins2612','1');if(n){saveCars();render();toast(`보험증권 내용을 차량 ${n}대에 넣었어요`)}}
+// 🔎 사라진 정비 기록 찾기(2026-12-31): 휴대폰에 따로 보관한 예전 기록(my_backups)에는 있는데 지금 없는 정비 기록을 보여 주고, 가르시아가 고르면 되살린다. 가르시아가 지운 기록(cars.dellog)은 빼고 보여 준다.
+function lostLogs(v){let L=[];try{L=JSON.parse(localStorage.getItem('my_backups')||'[]')}catch(_){}
+  const del=new Set(cars.dellog||[]),have=new Set(v.logs.map(l=>l.id)),key=l=>l.date+'|'+l.item,haveK=new Set(v.logs.map(key)),out=new Map();
+  L.forEach(b=>{let d;try{d=JSON.parse(b.json)}catch(_){return}const c=((d.cars||{}).list||[]).find(x=>x.id===v.id)||((d.cars||{}).list||[]).find(x=>x.name===v.name);
+    if(c)(c.logs||[]).forEach(l=>{if(l&&l.id&&l.date&&!have.has(l.id)&&!haveK.has(key(l))&&!del.has(l.id)&&!out.has(l.id))out.set(l.id,l)})});
+  return [...out.values()].sort((a,c)=>c.date.localeCompare(a.date))}
 function vehNeeds(v){return v.items.map(it=>motoStatus(it,v)).filter(s=>s.over||s.soon).length}
 function regForm(type){return `<div class="card"><h2>${VT[type][0]} ${VT[type][1]} 등록</h2>
     <div class="note" style="margin-bottom:6px">정비 주기는 흔히 쓰는 값으로 미리 넣어 두고, 나중에 바꿀 수 있어요.</div>
@@ -1081,13 +1088,14 @@ function motoHTML(){
     <button class="more" data-madd>＋ 정비 항목 추가</button></div>
    <div class="card"><h2>🧾 정비 기록 <small class="pn">올해 ${fmtKm(cost)}원</small></h2>
     ${v.logs.length?[...v.logs].sort((a,c)=>c.date.localeCompare(a.date)).slice(0,30).map(l=>`<div class="mlog" data-mlog="${l.id}"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.item)}<br><small style="color:var(--sub)">${fmtKm(l.km)}km${l.shop?' · '+esc(l.shop):''}${l.memo?' · '+esc(l.memo):''}</small></span><span class="c">${l.cost?fmtKm(l.cost)+'원':'<small style="color:var(--sub);font-weight:600">금액 넣기 ›</small>'}</span></div>`).join('')+'<div class="note">기록을 누르면 금액·정비소·메모를 고칠 수 있어요.</div>':'<div class="empty">"✔ 했어요"를 누르면 여기에 쌓여요.</div>'}
+    ${(()=>{const lo=lostLogs(v);return lo.length?`<div class="lost"><b>🔎 예전 기록에만 있는 정비 기록 ${lo.length}개</b><div class="note">휴대폰에 따로 보관해 둔 예전 기록에서 찾았어요. 맞으면 되살리기를 눌러 주세요.</div>${lo.map(l=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.item)}<br><small style="color:var(--sub)">${fmtKm(l.km)}km${l.cost?' · '+fmtKm(l.cost)+'원':''}${l.shop?' · '+esc(l.shop):''}</small></span><button class="lostb" data-mlost="${l.id}">되살리기</button></div>`).join('')}</div>`:''})()}
     <button class="more" data-mbike style="color:var(--sub)">차량 정보 고치기</button><button class="more" data-mdelveh style="color:var(--lose)">이 차량 지우기</button></div>`;
 }
 function motoTodos(){const out=[];cars.list.forEach(v=>v.items.forEach(it=>{const s=motoStatus(it,v);if(s.over||s.soon)out.push({go:'veh:'+v.id,ic:VT[v.type][0],c:s.c,t:`${v.name} · ${it.name}`,w:s.short})}));return out}
 function carsCard(){const n=motoTodos().length;
   return cars.list.length?`${cars.list.map(v=>`${VT[v.type][0]} ${esc(v.name)}`).join(' · ')}${n?` · 🔴🟡 정비 ${n}개`:' · 정비 여유'}`:'차량을 등록해 주세요'}
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('[data-minfo],[data-mdoc],[data-mdocadd],[data-mreg],[data-mkm],[data-mdone],[data-medit],[data-madd],[data-mbike],[data-mnew],[data-msel],[data-madd-veh],[data-mcancel],[data-mdelveh],[data-mics],[data-mpre],[data-mlog],[data-cst],[data-cback],[data-cyr],[data-cvf],[data-cpart]');if(!t)return;
+  const t=ev.target.closest('[data-minfo],[data-mdoc],[data-mdocadd],[data-mreg],[data-mkm],[data-mdone],[data-medit],[data-madd],[data-mbike],[data-mnew],[data-msel],[data-madd-veh],[data-mcancel],[data-mdelveh],[data-mics],[data-mpre],[data-mlog],[data-mlost],[data-cst],[data-cback],[data-cyr],[data-cvf],[data-cpart]');if(!t)return;
   const TYPEOPT=[['car','🚗 자동차'],['moto','🏍️ 오토바이'],['scooter','🛵 스쿠터']];
   if(t.hasAttribute('data-cst')){carStat=true;carYr=String(today.getFullYear());carVf='all';carPart='';render();scrollTo(0,0);return}
   if(t.hasAttribute('data-cback')){carStat=false;render();scrollTo(0,0);return}
@@ -1122,11 +1130,14 @@ document.addEventListener('click',ev=>{
       {key:'cost',label:'💰 금액 (원)',hint:lastCost(v,it)?`지난번 ${fmtKm(lastCost(v,it).cost)}원`:'모르면 비워 두세요',type:'number'},{key:'shop',label:'정비소',hint:'모르면 비워 두세요',value:lastCost(v,it)?.shop||''},{key:'memo',label:'메모',ph:'예: 오일 종류, 필터 같이 교체'}]);if(!r)return;
     const km=r.km==null?(+v.km||0):r.km;it.lastDate=r.date;it.lastKm=km;if(km>(+v.km||0)){v.km=km;v.kmDate=r.date}
     v.logs.push({id:mid(),date:r.date,km,item:it.name,cost:r.cost||0,shop:r.shop,memo:r.memo||''});saveCars();render()})();return}
+  if(t.dataset.mlost){const l=lostLogs(v).find(x=>x.id===t.dataset.mlost);if(!l)return;v.logs.push({...l});
+    const it=v.items.find(x=>x.name===l.item);if(it&&(!it.lastDate||it.lastDate<l.date)){it.lastDate=l.date;it.lastKm=l.km}
+    saveCars();render();toast(`↩️ ${l.item} 기록을 되살렸어요`);return}
   if(t.dataset.mlog){const l=v.logs.find(x=>x.id===t.dataset.mlog);if(!l)return;(async()=>{
     const fl=[{key:'date',label:'한 날짜',type:'date',value:l.date,req:1},{key:'cost',label:'💰 금액 (원)',type:'number',value:l.cost||''},{key:'km',label:'그때 주행거리 (km)',type:'number',value:l.km},
       {key:'shop',label:'정비소',value:l.shop||''},{key:'memo',label:'메모',value:l.memo||''}];fl.del=1;
     const r=await formSheet(`🧾 ${esc(l.item)} 기록`,fl);if(!r)return;
-    if(r==='__del__'){if(!confirm('이 기록을 지울까요?'))return;v.logs=v.logs.filter(x=>x!==l)}else{l.date=r.date;l.cost=r.cost||0;if(r.km!=null)l.km=r.km;l.shop=r.shop||'';l.memo=r.memo||''}saveCars();render()})();return}
+    if(r==='__del__'){if(!confirm('이 기록을 지울까요?'))return;v.logs=v.logs.filter(x=>x!==l);cars.dellog=[...(cars.dellog||[]),l.id]}else{l.date=r.date;l.cost=r.cost||0;if(r.km!=null)l.km=r.km;l.shop=r.shop||'';l.memo=r.memo||''}saveCars();render()})();return}
   if(t.dataset.medit){const it=v.items.find(x=>x.id===t.dataset.medit);if(!it)return;(async()=>{
     const fl=[{key:'name',label:'항목 이름',value:it.name,req:1},{key:'km',label:'몇 km마다',hint:'안 쓰면 0',type:'number',value:it.km},{key:'months',label:'몇 개월마다',hint:'안 쓰면 0',type:'number',value:it.months}];fl.del=1;
     const r=await formSheet(`🔧 정비 항목 고치기`,fl);if(!r)return;
