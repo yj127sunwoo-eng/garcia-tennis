@@ -979,9 +979,9 @@ const INFO_F=[['plate','차량번호'],['vin','차대번호'],['cc','배기량·
 function infoCard(v){const i=v.info||{},docs=v.docs||[];const ins=i.insTo?Math.round((new Date(i.insTo+'T00:00:00')-new Date(ymd(today)+'T00:00:00'))/864e5):null;
   const row=(l,x)=>x?`<div class="irow"><span>${l}</span><b>${esc(x)}</b></div>`:'';
   return `<div class="card"><h2>📋 차량 정보 <small class="pn">${esc(v.year||'')}${v.year?'년식':''}</small></h2>
-   ${row('차량번호',i.plate)}${row('차대번호',i.vin)}${row('차종',i.cc)}
+   ${row('연식',v.year?v.year+'년':'')}${row('차량번호',i.plate)}${row('차대번호',i.vin)}${row('차종',i.cc)}
    ${i.insCo||i.insTo?`<div class="ins"><div class="ih">🛡️ ${esc(i.insCo||'보험')}${ins!=null?`<i class="${ins<=30?'r':ins<=60?'y':''}">${ins>0?'만기 D-'+ins:'만기 지남'}</i>`:''}</div>
-     ${i.insFrom||i.insTo?`<div class="iv">${(i.insFrom||'').replace(/-/g,'.')} ~ ${(i.insTo||'').replace(/-/g,'.')}</div>`:''}
+     ${row('보험 가입일',(i.insFrom||'').replace(/-/g,'.'))}${i.insTo?`<div class="irow"><span>보험 만기일</span><b style="color:${ins<=30?'#d9473b':'inherit'}">${i.insTo.replace(/-/g,'.')}</b></div>`:''}
      ${row('보험료',i.insFee?fmtKm(i.insFee)+'원':'')}${row('증권번호',i.insNo)}${i.insCov?`<div class="icov">${esc(i.insCov)}</div>`:''}</div>`:''}
    <div class="note" style="margin:12px 0 6px">📄 서류 사진 <small>(보험증권·등록증 등)</small></div>
    <div class="dthumbs">${docs.map(d=>`<button data-mdoc="${d.id}"><span class="dimg" data-dimg="${d.id}">📄</span><small>${esc(d.nm||'서류')}</small></button>`).join('')}<button data-mdocadd class="dadd">＋<small>사진 넣기</small></button></div>
