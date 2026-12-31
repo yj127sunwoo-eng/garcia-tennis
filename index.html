@@ -1044,10 +1044,10 @@ function allCarsCard(){if(!cars.list.length)return '';const w=n=>fmtKm(n)+'원',
   const row=(k,nm)=>`<details class="acx" data-acx="${k}"><summary><span>${nm}</span><small>${lastOf(k)}</small><i>›</i></summary>${did(k)}</details>`;
   const cost=['ins','fix','chk'].map(k=>`<div class="irow"><span>${{ins:'🛡️ 보험',fix:'🔧 정비',chk:'🔍 검사'}[k]}</span><b>${w(sum(Y.filter(r=>r.cat===k)))}</b></div>`).join('');
   return `<div class="card"><h2>🚘 차량 한눈에</h2>
-   <div class="acs">⏭️ 다음에 할 일</div>${nxHTML}
-   <div class="acs">✅ 언제 했나</div>${row('fix','🔧 정비')}${row('chk','🔍 검사')}${row('ins','🛡️ 보험')}
    <div class="acs">💰 비용</div>${yrs.length>1?`<div class="acy">${yrs.map(y=>`<button data-acyr="${y}" class="${y===acYr?'on':''}">${y}년</button>`).join('')}</div>`:''}
-   <details class="acx"><summary><span>${acYr}년 합계</span><b>${w(sum(Y))}</b><i>›</i></summary>${cost}</details></div>`}
+   <div class="act"><span>${acYr}년 합계</span><b>${w(sum(Y))}</b></div>${cost}
+   <div class="acs">⏭️ 다음에 할 일</div>${nxHTML}
+   <div class="acs">✅ 언제 했나</div>${row('fix','🔧 정비')}${row('chk','🔍 검사')}${row('ins','🛡️ 보험')}</div>`}
 function vehNeeds(v){return v.items.map(it=>motoStatus(it,v)).filter(s=>s.over||s.soon).length}
 function regForm(type){return `<div class="card"><h2>${VT[type][0]} ${VT[type][1]} 등록</h2>
     <div class="note" style="margin-bottom:6px">정비 주기는 흔히 쓰는 값으로 미리 넣어 두고, 나중에 바꿀 수 있어요.</div>
