@@ -1029,9 +1029,22 @@ function acRows(){const R=[];cars.list.forEach(v=>{(v.logs||[]).forEach(l=>{if(+
 // 차량 한눈에(2026-12-31 가르시아: "비용, 언제 했는지, 다음에 뭘 해야 하는지, 정비는 중요한 순서로").
 const AC_IMP=[/엔진\s*오일/,/브레이크|패드/,/타이어/,/미션|기어\s*오일|구동계|파이널/,/냉각수|부동액/,/배터리/,/벨트|롤러|클러치/,/점화|플러그/,/에어\s*필터|필터/];
 const acRank=n=>{const i=AC_IMP.findIndex(re=>re.test(n));return i<0?99:i};
-function allCarsCard(){if(!cars.list.length)return '';const w=n=>fmtKm(n)+'원',f=d=>(d||'').replace(/-/g,'.').slice(2),A=acRows();
+const AC_KEY=[['엔진오일',/엔진\s*오일/],['브레이크',/브레이크|패드|디스크/],['타이어',/타이어/],['미션·기어오일',/미션|기어\s*오일|구동계\s*오일|파이널/],['배터리',/배터리/],['벨트·롤러',/벨트|롤러|클러치/]];
+function allCarsCard(){if(!cars.list.length)return '';
+const w=n=>fmtKm(n)+'원',f=d=>(d||'').replace(/-/g,'.'),A=acRows();
   const yrs=[...new Set([String(today.getFullYear()),...A.map(r=>r.date.slice(0,4))])].sort().reverse();if(!yrs.includes(acYr))acYr=yrs[0];
-  const Y=A.filter(r=>r.date.startsWith(acYr)),sum=L=>L.reduce((a,r)=>a+r.cost,0);
+  const Y=A.filter(r=>r.date.startsWith(acYr)),sum=L=>L.reduce((a,r)=>a+r.cost,0),tot=sum(Y),C={ins:Y.filter(r=>r.cat==='ins'),fix:Y.filter(r=>r.cat==='fix'),chk:Y.filter(r=>r.cat==='chk')};
+  const col={ins:'#2b6fd6',fix:'#e07a2e',chk:'#7a5bd0'};
+  const mon=[...Array(12)].map((_,m)=>{const k=`${acYr}-${String(m+1).padStart(2,'0')}`,o={};['ins','fix','chk'].forEach(c=>o[c]=sum(C[c].filter(r=>r.date.startsWith(k))));o.t=o.ins+o.fix+o.chk;return o}),mx=Math.max(1,...mon.map(o=>o.t));
+  const bars=`<div class="acm">${mon.map((o,m)=>`<div><div class="acb" title="${w(o.t)}">${['chk','fix','ins'].map(c=>o[c]?`<i style="height:${o[c]/mx*100}%;background:${col[c]}"></i>`:'').join('')}</div><small>${m+1}</small>${o.t?`<em>${o.t>=10000?Math.round(o.t/10000)+'만':fmtKm(o.t)}</em>`:''}</div>`).join('')}</div>`;
+  const byCar=L=>cars.list.map(v=>({v,c:sum(L.filter(r=>r.v===v))})).filter(o=>o.c).map(o=>`<div class="irow"><span>${VT[o.v.type][0]} ${esc(o.v.name)}</span><b>${w(o.c)}</b></div>`).join('');
+  const insBox=cars.list.map(v=>{const i=v.info||{},dd=i.insTo?Math.round((new Date(i.insTo)-new Date(ymd(today)))/864e5):null;return `<div class="acr"><div class="acn">${VT[v.type][0]} ${esc(v.name)}${dd!=null?`<em style="background:${dd<=30?'#d9473b':'#2b6fd6'}">만기 D-${dd}</em>`:''}</div>${i.insCo||i.insTo?`<div class="irow"><span>보험사</span><b>${esc(i.insCo||'-')}</b></div><div class="irow"><span>보험료</span><b>${+i.insFee?w(+i.insFee):'-'}</b></div><div class="irow"><span>가입일</span><b>${f(i.insFrom)||'-'}</b></div><div class="irow"><span>만기일</span><b>${f(i.insTo)||'-'}</b></div>`:'<div class="note">보험 정보가 아직 없어요.</div>'}</div>`}).join('');
+  const keys=AC_KEY.map(([n,re])=>{const L=C.fix.filter(r=>re.test(r.item));return {n,L}}),etc=C.fix.filter(r=>!AC_KEY.some(([,re])=>re.test(r.item)));
+  const last=L=>{const r=[...L].sort((a,c)=>c.date.localeCompare(a.date))[0];return r?`${f(r.date).slice(2)} ${esc(r.v.name)}`:''};
+  const fixBox=keys.map(({n,L})=>`<div class="irow"><span>${n}${L.length?`<br><small style="color:var(--sub)">${L.length}번 · 마지막 ${last(L)}</small>`:''}</span><b style="white-space:nowrap">${L.length?w(sum(L)):'-'}</b></div>`).join('')+(etc.length?`<div class="irow"><span>그 밖의 정비 <small style="color:var(--sub)">${etc.length}번</small></span><b>${w(sum(etc))}</b></div>`:'')+`<div class="note" style="margin-top:6px">차량별</div>${byCar(C.fix)||'<div class="note">-</div>'}`;
+  const chkBox=(C.chk.length?[...C.chk].sort((a,c)=>c.date.localeCompare(a.date)).map(r=>`<div class="irow"><span>${f(r.date).slice(2)} ${esc(r.v.name)}</span><b>${w(r.cost)}</b></div>`).join(''):'<div class="note">올해 검사 기록이 없어요. 정비 신호등의 정기검사 → ✔ 했어요에서 금액을 넣으면 여기에 모여요.</div>');
+  const crow=(k,ic,nm,body)=>`<details class="acx" data-acx="${k}"><summary><span><i class="dot" style="background:${col[k]}"></i>${ic} ${nm}</span><b>${w(sum(C[k]))}</b><i>›</i></summary>${body}</details>`;
+  {const f=d=>(d||'').replace(/-/g,'.').slice(2);
   const all=[];cars.list.forEach(v=>v.items.forEach(it=>all.push({v,it,s:motoStatus(it,v),cat:acCat(it.name),lc:lastCost(v,it)})));
   // ⏭️ 다음에 할 일: 지난 것 → 곧 → 날짜가 가까운 순
   const nx=all.filter(o=>!o.s.none).sort((a,c)=>(a.s.over?0:a.s.soon?1:2)-(c.s.over?0:c.s.soon?1:2)||((a.s.dayLeft??9e9)-(c.s.dayLeft??9e9))).slice(0,6);
@@ -1041,13 +1054,16 @@ function allCarsCard(){if(!cars.list.length)return '';const w=n=>fmtKm(n)+'원',
   const did=k=>{const L=all.filter(o=>o.cat===k).sort((a,c)=>acRank(a.it.name)-acRank(c.it.name)||a.it.name.localeCompare(c.it.name));
     return L.length?L.map(o=>`<div class="acq"><i class="dot" style="background:${dot[o.s.c]}"></i><span>${k==='fix'?`<b>${esc(o.it.name)}</b> · ${esc(o.v.name)}`:`<b>${esc(o.v.name)}</b>`}<br><small>${o.it.lastDate?'했음 '+f(o.it.lastDate):'한 날 없음'}${o.s.nextDate?' → 다음 '+f(o.s.nextDate):''}</small></span><em>${o.lc?w(+o.lc.cost):''}</em></div>`).join(''):'<div class="note">항목이 없어요.</div>'};
   const lastOf=k=>{const d=all.filter(o=>o.cat===k&&o.it.lastDate).map(o=>o.it.lastDate).sort().pop();return d?'마지막 '+f(d):''};
-  const row=(k,nm)=>`<details class="acx" data-acx="${k}"><summary><span>${nm}</span><small>${lastOf(k)}</small><i>›</i></summary>${did(k)}</details>`;
-  const cost=['ins','fix','chk'].map(k=>`<div class="irow"><span>${{ins:'🛡️ 보험',fix:'🔧 정비',chk:'🔍 검사'}[k]}</span><b>${w(sum(Y.filter(r=>r.cat===k)))}</b></div>`).join('');
+  const drow=(k,nm)=>`<details class="acx" data-acx="${k}"><summary><span>${nm}</span><small>${lastOf(k)}</small><i>›</i></summary>${did(k)}</details>`;
+  var NX=nxHTML,DR=drow('fix','🔧 정비')+drow('chk','🔍 검사')+drow('ins','🛡️ 보험');}
   return `<div class="card"><h2>🚘 차량 한눈에</h2>
-   <div class="acs">💰 비용</div>${yrs.length>1?`<div class="acy">${yrs.map(y=>`<button data-acyr="${y}" class="${y===acYr?'on':''}">${y}년</button>`).join('')}</div>`:''}
-   <div class="act"><span>${acYr}년 합계</span><b>${w(sum(Y))}</b></div>${cost}
-   <div class="acs">⏭️ 다음에 할 일</div>${nxHTML}
-   <div class="acs">✅ 언제 했나</div>${row('fix','🔧 정비')}${row('chk','🔍 검사')}${row('ins','🛡️ 보험')}</div>`}
+   ${yrs.length>1?`<div class="acy">${yrs.map(y=>`<button data-acyr="${y}" class="${y===acYr?'on':''}">${y}년</button>`).join('')}</div>`:''}
+   <div class="act"><span>${acYr}년 모두</span><b>${w(tot)}</b></div>
+   <div class="note" style="margin:2px 0 4px">월별 (만원)</div>${bars}
+   <div class="acl"><span><i class="dot" style="background:${col.ins}"></i>보험</span><span><i class="dot" style="background:${col.fix}"></i>정비</span><span><i class="dot" style="background:${col.chk}"></i>검사</span></div>
+   ${crow('ins','🛡️','보험',insBox)}${crow('fix','🔧','정비',fixBox)}${crow('chk','🔍','검사',chkBox)}
+   <div class="acs">⏭️ 다음에 할 일</div>${NX}
+   <div class="acs">✅ 언제 했나</div>${DR}</div>`}
 function vehNeeds(v){return v.items.map(it=>motoStatus(it,v)).filter(s=>s.over||s.soon).length}
 function regForm(type){return `<div class="card"><h2>${VT[type][0]} ${VT[type][1]} 등록</h2>
     <div class="note" style="margin-bottom:6px">정비 주기는 흔히 쓰는 값으로 미리 넣어 두고, 나중에 바꿀 수 있어요.</div>
