@@ -1619,6 +1619,15 @@ function seedCourts(){if(localStorage.getItem(SEED_CT.key))return;localStorage.s
   const have=new Set(items.map(x=>x.id)),tm=x=>`${x.slice(0,2)}:${x.slice(2,4)}`;
   const add=SEED_CT.list.split(',').map(x=>x.split('~')).map(([no,d,a,b,pl])=>({id:'yk'+no,kind:'court',date:`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`,t1:tm(a),t2:tm(b),place:pl,memo:''})).filter(x=>!have.has(x.id)&&!DELYK.has(x.id));
   if(!add.length)return;items.push(...add);save();render();toast(`🎾 1월 코트 예약 ${add.length}개를 달력에 넣었어요`)}
+// 📌 2027년 1월 코트 예약 전체(2026-12-31 가르시아가 보낸 캡처: 난지 8·양평누리 5·대림 3, 취소·환불 뺌). 한 번만.
+// 없는 것은 넣고(같은 날·시작 시각·장소가 이미 있으면 건너뜀), 캡처에 없는 1/2·1/3 예약(취소됨)은 달력에서 빼고 다시 넣지 않게 my_delyk에 기억한다.
+const SEED_CT2={key:'my_seed2701b',drop:['ykD2701021000B','ykD2701031400A','ykY2701021600E'],list:'N2701090800_2~20270109~0800~1000~난지2,N2701101800_2~20270110~1800~2000~난지2,N2701160800_3~20270116~0800~1000~난지3,N2701171000_3~20270117~1000~1200~난지3,N2701230800_3~20270123~0800~1000~난지3,N2701231400_3~20270123~1400~1600~난지3,N2701240800_3~20270124~0800~1000~난지3,N2701300800_3~20270130~0800~1000~난지3,D2701161200A~20270116~1200~1400~대림A,D2701301200A~20270130~1200~1400~대림A,D2701311000B~20270131~1000~1200~대림B,Y2701091400E~20270109~1400~1600~양평누리E,Y2701101000E~20270110~1000~1200~양평누리E,Y2701171400A~20270117~1400~1600~양평누리A,Y2701241400C~20270124~1400~1600~양평누리C,Y2701311600D~20270131~1600~1800~양평누리D'};
+function seedCourts2(){if(localStorage.getItem(SEED_CT2.key))return;localStorage.setItem(SEED_CT2.key,'1');
+  const tm=x=>`${x.slice(0,2)}:${x.slice(2,4)}`,same=(x,y)=>x.date===y.date&&x.t1===y.t1&&String(x.place||'').replace('양평누리','양평')===String(y.place||'').replace('양평누리','양평');
+  const gone=items.filter(x=>SEED_CT2.drop.includes(x.id));SEED_CT2.drop.forEach(id=>DELYK.add(id));localStorage.setItem('my_delyk',JSON.stringify([...DELYK]));items=items.filter(x=>!SEED_CT2.drop.includes(x.id));
+  const add=SEED_CT2.list.split(',').map(x=>x.split('~')).map(([no,d,a,b,pl])=>({id:'yk'+no,kind:'court',date:`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`,t1:tm(a),t2:tm(b),place:pl,memo:''}))
+    .filter(x=>!DELYK.has(x.id)&&!items.some(y=>y.id===x.id||same(x,y)));
+  if(!add.length&&!gone.length)return;items.push(...add);save();render();toast(`🎾 1월 코트 예약: ${add.length}개 넣고${gone.length?` 취소된 ${gone.length}개 뺐어요`:'었어요'}`)}
 function famLink(){const auto=!localStorage.getItem('my_famauto');localStorage.setItem('my_famauto','1');
   if(auto&&!custom.find(isFamily)){const h={id:mid(),name:'가족일정',icon:'🏕️',type:'log',entries:[],items:[],logs:[],pass:null,lessons:[],practice:[]};custom.push(h);saveCustom();render();toast('🏕️ 가족일정 칸을 다시 만들었어요. 아래 메뉴에서 눌러 넣으세요');return}
   if(!/(^|[#&])fam(&|$)/.test(location.hash))return;history.replaceState(null,'',location.pathname);
@@ -1691,7 +1700,7 @@ async function inboxPull(){if(inboxBusy||!cloudKey)return;inboxBusy=true;
   }catch(_){}finally{inboxBusy=false}}
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('otab'))window.__otab=e.target.open},true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){setTimeout(inboxPull,1500);setTimeout(freePull,1800);setTimeout(opensPull,2100)}});
-render();cloudPull().finally(()=>{famLink();seedCourts();seedIns();syncIns();setTimeout(inboxPull,800);setTimeout(freePull,1100);setTimeout(opensPull,1400)});setTimeout(linkImport,300);setTimeout(courtImport,400);
+render();cloudPull().finally(()=>{famLink();seedCourts();seedCourts2();seedIns();syncIns();setTimeout(inboxPull,800);setTimeout(freePull,1100);setTimeout(opensPull,1400)});setTimeout(linkImport,300);setTimeout(courtImport,400);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
