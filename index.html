@@ -1006,6 +1006,8 @@ function docView(v,d){(async()=>{const img=await docGet(d.id);const o=document.c
 const SEED_INS=[[/c\s*400|씨400/i,{cc:'이륜차 대형 (260cc 초과)',insCo:'DB손해보험 다이렉트이륜',insFrom:'2026-07-05',insTo:'2027-07-05',insFee:'383740',insCov:'대인배상Ⅰ(법정 한도) · 대물 1사고 2천만원 · 자손·자차·무보험 미가입 · 만 48세 이상 · 기명 1인 · 가정용/업무용'},'2022'],
  [/포르자|forza/i,{cc:'이륜차 대형 (260cc 초과)',insCo:'DB손해보험 다이렉트이륜',insFrom:'2026-10-31',insTo:'2027-10-31',insFee:'111600',insCov:'대인배상Ⅰ(법정 한도) · 대물 1사고 2천만원 · 프로미카SOS(긴급출동 6회·견인 10km) · 자손·자차·무보험 미가입 · 만 48세 이상 · 기명 1인'},'2022'],
  [/k\s*7|케이세븐/i,{cc:'승용 대형 세단 (2,000~2,500cc)',insCo:'DB손해보험 프로미카다이렉트(베이직)',insFrom:'2026-10-23',insTo:'2027-10-23',insFee:'676250',insCov:'대인배상Ⅰ·Ⅱ(무한) · 대물 1사고 2억 · 자기신체사고(사망·장해 3천/부상 1천5백) · 무보험차 2억 · 자기차량(단독 포함) 855만원, 자기부담 20%(20~50만원) · 프로미카SOS(긴급출동 6회·견인 10km) · 부부한정 · 만 48세 이상(2026.11.03 변경) · 주행거리 후할인 · 출퇴근·가정용'},'2017','k7']];
+// 정비 신호등의 '보험 만기' 항목들(이름에 '보험')은 차량 정보의 보험 가입일을 따라간다(2026-12-31 가르시아 요청). 비어 있거나 더 예전이면 채우기만 한다.
+function syncIns(){let ch=0;cars.list.forEach(v=>{const f=v.info&&v.info.insFrom;if(!f)return;v.items.forEach(it=>{if(/보험/.test(it.name)&&(!it.lastDate||it.lastDate<f)){it.lastDate=f;if(!(it.months>0))it.months=12;ch++}})});if(ch){saveCars();render()}return ch}
 function seedIns(){const old=!!localStorage.getItem('my_seed_ins2612');let n=0;
   for(const[re,info,yr,tag]of SEED_INS){const fk=tag?'my_seed_ins_'+tag:'';if(tag?localStorage.getItem(fk):old)continue;const v=cars.list.find(x=>re.test(x.name||''));if(!v)continue;if(fk)localStorage.setItem(fk,'1');v.info=v.info||{};for(const k in info)if(!v.info[k])v.info[k]=info[k];if(!v.year)v.year=yr;
     const it=v.items.find(x=>/보험/.test(x.name));if(it&&(!it.lastDate||it.lastDate<info.insFrom))it.lastDate=info.insFrom;n++}
@@ -1138,7 +1140,7 @@ document.addEventListener('click',ev=>{
   if(t.dataset.mdoc){const d=(v.docs||[]).find(x=>x.id===t.dataset.mdoc);if(d)docView(v,d);return}
   if(t.hasAttribute('data-minfo')){(async()=>{const i=v.info||{};const r=await formSheet('📋 차량 정보·보험 고치기',[{key:'year',label:'연식',value:v.year||''},...INFO_F.map(([k,l])=>({key:k,label:l,value:i[k]||'',type:/insFrom|insTo/.test(k)?'date':k==='insFee'?'number':'text'}))]);if(!r)return;
     v.year=r.year;v.info={};INFO_F.forEach(([k])=>{if(r[k]!=null&&r[k]!=='')v.info[k]=String(r[k])});
-    const it=v.items.find(x=>/보험/.test(x.name));if(it&&v.info.insFrom&&(!it.lastDate||it.lastDate<v.info.insFrom))it.lastDate=v.info.insFrom;saveCars();render()})();return}
+    saveCars();syncIns();render()})();return}
   if(t.hasAttribute('data-mbike')){(async()=>{const r=await formSheet('🚘 차량 정보 고치기',[{key:'name',label:'차량 이름',value:v.name,req:1},{key:'year',label:'연식',value:v.year||''},
       {key:'ty',label:'차량 종류',type:'choice',value:v.type,options:TYPEOPT}]);if(!r)return;
     v.name=r.name;v.year=r.year;const nt=r.ty;
@@ -1689,7 +1691,7 @@ async function inboxPull(){if(inboxBusy||!cloudKey)return;inboxBusy=true;
   }catch(_){}finally{inboxBusy=false}}
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('otab'))window.__otab=e.target.open},true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){setTimeout(inboxPull,1500);setTimeout(freePull,1800);setTimeout(opensPull,2100)}});
-render();cloudPull().finally(()=>{famLink();seedCourts();seedIns();setTimeout(inboxPull,800);setTimeout(freePull,1100);setTimeout(opensPull,1400)});setTimeout(linkImport,300);setTimeout(courtImport,400);
+render();cloudPull().finally(()=>{famLink();seedCourts();seedIns();syncIns();setTimeout(inboxPull,800);setTimeout(freePull,1100);setTimeout(opensPull,1400)});setTimeout(linkImport,300);setTimeout(courtImport,400);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
