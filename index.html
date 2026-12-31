@@ -1004,9 +1004,10 @@ function docView(v,d){(async()=>{const img=await docGet(d.id);const o=document.c
     if(b.hasAttribute('data-ddel')){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 지워져요';return}v.docs=(v.docs||[]).filter(x=>x!==d);saveCars();docDel(d.id);o.remove();render();toast('사진을 지웠어요')}}})()}
 // 보험증권 두 장(2026-12-31 가르시아가 보내 줌)을 보고 한 번만 채운다. 차량번호·차대번호·증권번호는 공개 코드에 넣지 않는다(서류 사진으로 확인).
 const SEED_INS=[[/c\s*400|씨400/i,{cc:'이륜차 대형 (260cc 초과)',insCo:'DB손해보험 다이렉트이륜',insFrom:'2026-07-05',insTo:'2027-07-05',insFee:'383740',insCov:'대인배상Ⅰ(법정 한도) · 대물 1사고 2천만원 · 자손·자차·무보험 미가입 · 만 48세 이상 · 기명 1인 · 가정용/업무용'},'2022'],
- [/포르자|forza/i,{cc:'이륜차 대형 (260cc 초과)',insCo:'DB손해보험 다이렉트이륜',insFrom:'2026-10-31',insTo:'2027-10-31',insFee:'111600',insCov:'대인배상Ⅰ(법정 한도) · 대물 1사고 2천만원 · 프로미카SOS(긴급출동 6회·견인 10km) · 자손·자차·무보험 미가입 · 만 48세 이상 · 기명 1인'},'2022']];
-function seedIns(){if(localStorage.getItem('my_seed_ins2612'))return;let n=0;
-  for(const[re,info,yr]of SEED_INS){const v=cars.list.find(x=>re.test(x.name||''));if(!v)continue;v.info=v.info||{};for(const k in info)if(!v.info[k])v.info[k]=info[k];if(!v.year)v.year=yr;
+ [/포르자|forza/i,{cc:'이륜차 대형 (260cc 초과)',insCo:'DB손해보험 다이렉트이륜',insFrom:'2026-10-31',insTo:'2027-10-31',insFee:'111600',insCov:'대인배상Ⅰ(법정 한도) · 대물 1사고 2천만원 · 프로미카SOS(긴급출동 6회·견인 10km) · 자손·자차·무보험 미가입 · 만 48세 이상 · 기명 1인'},'2022'],
+ [/k\s*7|케이세븐/i,{cc:'승용 대형 세단 (2,000~2,500cc)',insCo:'DB손해보험 프로미카다이렉트(베이직)',insFrom:'2026-10-23',insTo:'2027-10-23',insFee:'676250',insCov:'대인배상Ⅰ·Ⅱ(무한) · 대물 1사고 2억 · 자기신체사고(사망·장해 3천/부상 1천5백) · 무보험차 2억 · 자기차량(단독 포함) 855만원, 자기부담 20%(20~50만원) · 프로미카SOS(긴급출동 6회·견인 10km) · 부부한정 · 만 48세 이상(2026.11.03 변경) · 주행거리 후할인 · 출퇴근·가정용'},'2017','k7']];
+function seedIns(){const old=!!localStorage.getItem('my_seed_ins2612');let n=0;
+  for(const[re,info,yr,tag]of SEED_INS){const fk=tag?'my_seed_ins_'+tag:'';if(tag?localStorage.getItem(fk):old)continue;const v=cars.list.find(x=>re.test(x.name||''));if(!v)continue;if(fk)localStorage.setItem(fk,'1');v.info=v.info||{};for(const k in info)if(!v.info[k])v.info[k]=info[k];if(!v.year)v.year=yr;
     const it=v.items.find(x=>/보험/.test(x.name));if(it&&(!it.lastDate||it.lastDate<info.insFrom))it.lastDate=info.insFrom;n++}
   localStorage.setItem('my_seed_ins2612','1');if(n){saveCars();render();toast(`보험증권 내용을 차량 ${n}대에 넣었어요`)}}
 function vehNeeds(v){return v.items.map(it=>motoStatus(it,v)).filter(s=>s.over||s.soon).length}
