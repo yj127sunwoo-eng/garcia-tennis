@@ -1039,13 +1039,13 @@ function allCarsCard(){if(!cars.list.length)return '';const w=n=>fmtKm(n)+'원',
   const last=L=>{const r=[...L].sort((a,c)=>c.date.localeCompare(a.date))[0];return r?`${f(r.date).slice(2)} ${esc(r.v.name)}`:''};
   const fixBox=keys.map(({n,L})=>`<div class="irow"><span>${n}${L.length?`<br><small style="color:var(--sub)">${L.length}번 · 마지막 ${last(L)}</small>`:''}</span><b style="white-space:nowrap">${L.length?w(sum(L)):'-'}</b></div>`).join('')+(etc.length?`<div class="irow"><span>그 밖의 정비 <small style="color:var(--sub)">${etc.length}번</small></span><b>${w(sum(etc))}</b></div>`:'')+`<div class="note" style="margin-top:6px">차량별</div>${byCar(C.fix)||'<div class="note">-</div>'}`;
   const chkBox=(C.chk.length?[...C.chk].sort((a,c)=>c.date.localeCompare(a.date)).map(r=>`<div class="irow"><span>${f(r.date).slice(2)} ${esc(r.v.name)}</span><b>${w(r.cost)}</b></div>`).join(''):'<div class="note">올해 검사 기록이 없어요. 정비 신호등의 정기검사 → ✔ 했어요에서 금액을 넣으면 여기에 모여요.</div>');
-  const row=(k,ic,nm,body)=>`<details class="acx"${acOpen===k?' open':''} data-acx="${k}"><summary><span><i class="dot" style="background:${col[k]}"></i>${ic} ${nm}</span><b>${w(sum(C[k]))}</b><i>›</i></summary>${body}</details>`;
-  return `<div class="card"><h2>🚘 우리 차 ${cars.list.length}대 들어간 돈</h2>
-   <div class="acy">${yrs.map(y=>`<button data-acyr="${y}" class="${y===acYr?'on':''}">${y}년</button>`).join('')}</div>
-   <div class="act"><span>${acYr}년 모두</span><b>${w(tot)}</b></div>
-   <div class="note" style="margin:2px 0 4px">월별 (만원)</div>${bars}
-   <div class="acl"><span><i class="dot" style="background:${col.ins}"></i>보험</span><span><i class="dot" style="background:${col.fix}"></i>정비</span><span><i class="dot" style="background:${col.chk}"></i>검사</span></div>
-   ${row('ins','🛡️','보험',insBox)}${row('fix','🔧','정비',fixBox)}${row('chk','🔍','검사',chkBox)}</div>`}
+  const row=(k,ic,nm,body)=>`<details class="acx"${acOpen===k?' open':''} data-acx="${k}"><summary><span>${ic} ${nm}</span><b>${w(sum(C[k]))}</b><i>›</i></summary>${body}</details>`;
+  const monBox=mon.map((o,m)=>o.t?`<div class="irow"><span>${m+1}월</span><b>${w(o.t)}</b></div>`:'').join('')||'<div class="note">기록이 없어요.</div>';
+  return `<div class="card"><h2>🚘 차량 비용 <small class="pn">${acYr}년</small></h2>
+   ${yrs.length>1?`<div class="acy">${yrs.map(y=>`<button data-acyr="${y}" class="${y===acYr?'on':''}">${y}년</button>`).join('')}</div>`:''}
+   <div class="act"><span>합계</span><b>${w(tot)}</b></div>
+   ${row('ins','🛡️','보험',insBox)}${row('fix','🔧','정비',fixBox)}${row('chk','🔍','검사',chkBox)}
+   <details class="acx"><summary><span>📅 월별</span><i>›</i></summary>${monBox}</details></div>`}
 function vehNeeds(v){return v.items.map(it=>motoStatus(it,v)).filter(s=>s.over||s.soon).length}
 function regForm(type){return `<div class="card"><h2>${VT[type][0]} ${VT[type][1]} 등록</h2>
     <div class="note" style="margin-bottom:6px">정비 주기는 흔히 쓰는 값으로 미리 넣어 두고, 나중에 바꿀 수 있어요.</div>
