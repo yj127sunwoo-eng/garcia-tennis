@@ -268,6 +268,7 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;fo
 .hide{display:none}
 .lost{margin:10px 0;padding:10px 12px;border-radius:14px;background:#fff7e0;border:1.5px solid #f0c64a}.lost>b{font-size:15px}.lostb{flex:none;border:1.5px solid var(--green,#1f7a4d);background:#fff;color:var(--green,#1f7a4d);font-weight:800;border-radius:10px;padding:8px 10px;font-size:14px}
 .acx{border:1.5px solid var(--line,#e3e8e3);border-radius:14px;margin:8px 0;padding:0 12px;background:#fff}.acx summary{list-style:none;display:flex;align-items:center;gap:8px;padding:14px 0;font-size:17px;cursor:pointer}.acx summary::-webkit-details-marker{display:none}.acx summary span{flex:1;font-weight:700}.acx summary b{font-size:19px}.acx summary i{font-style:normal;color:var(--sub);transition:.2s}.acx[open] summary i{transform:rotate(90deg)}.acr{border-top:1px solid var(--line,#e3e8e3);padding:10px 0}.acn{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;margin-bottom:4px}.acy{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}.acy button{flex:none;border:1.5px solid var(--line,#e3e8e3);background:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:15px}.acy button.on{background:#17402c;color:#fff;border-color:#17402c}.act{display:flex;justify-content:space-between;align-items:baseline;padding:4px 2px 8px}.act span{font-weight:700;font-size:16px}.act b{font-size:26px}.acm{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;align-items:end;height:118px;margin-bottom:4px}.acm>div{display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;position:relative}.acb{width:100%;height:84px;display:flex;flex-direction:column-reverse;background:#f1f4f1;border-radius:5px;overflow:hidden}.acb i{display:block;width:100%}.acm small{font-size:12px;color:var(--sub)}.acm em{position:absolute;top:0;font-style:normal;font-size:10.5px;font-weight:800;color:#333}.acl{display:flex;gap:14px;justify-content:center;font-size:13px;color:var(--sub);margin:4px 0 6px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}.acg{display:block;height:7px;background:#eef1ee;border-radius:9px;overflow:hidden;margin:5px 0 3px}.acg i{display:block;height:100%;border-radius:9px}.acq .aci{flex:none;font-size:22px}.act1{display:block}.acq small{display:block}.acv{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14.5px}.acv>span:first-child{flex:none;width:118px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acvb{flex:1;display:flex;height:14px;background:#f1f4f1;border-radius:7px;overflow:hidden}.acvb i{display:block;height:100%}.acv b{flex:none;width:44px;text-align:right}.acpd{display:flex;align-items:center;gap:8px;padding:4px 0}.acpd .acg{flex:1;margin:0}.acpd small{color:var(--sub);font-size:12.5px}.acs{font-weight:800;font-size:16px;margin:14px 0 4px}.acq{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line,#e3e8e3);font-size:15.5px}.acq span{flex:1;min-width:0;word-break:keep-all}.acq small{color:var(--sub);font-size:13.5px}.acq em{font-style:normal;font-weight:800;white-space:nowrap;font-size:14.5px}.acq .dot{flex:none}.acx summary small{color:var(--sub);font-size:13.5px}.acn em{margin-left:auto;font-style:normal;color:#fff;font-size:13px;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.aip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.aip>div{background:#f1f0fb;border-radius:12px;padding:10px 4px;text-align:center}.aip b{display:block;font-size:24px;color:#3b3a8f}.aip span{font-size:12.5px;color:var(--sub)}.aim{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;height:96px;align-items:end}.aim>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.aim i{display:block;width:80%;background:#5b57d6;border-radius:4px 4px 0 0;min-height:2px}.aim em{font-style:normal;font-size:11px;font-weight:800;color:#3b3a8f}.aim small{font-size:11.5px;color:var(--sub)}
 </style>
 </head>
 <body>
@@ -1503,6 +1504,27 @@ const DST={plan:['계획','#8a96ad'],doing:['진행 중','#2f6fc4'],done:['완�
 const dleft=ds=>Math.round((new Date(ds+'T00:00:00')-new Date(ymd(today)+'T00:00:00'))/864e5);
 const ddTxt=d=>d===0?'오늘':d===1?'내일':d>0?`D-${d}`:`${-d}일 지남`;
 const mdw=ds=>{const d=new Date(ds+'T00:00:00');return `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`};
+// 🔎 사라진 AI 모임 찾기(2027-01-02): 휴대폰에 보관한 예전 기록(my_backups)에만 있는 모임, 또는 예전엔 참석/불참 표시가 있었는데 지금은 빈 모임.
+function aiLost(){let L=[];try{L=JSON.parse(localStorage.getItem('my_backups')||'[]')}catch(_){}const now=new Map(aidev.lec.map(l=>[l.id,l])),key=l=>l.date+'|'+l.title,nk=new Set(aidev.lec.map(key)),del=new Set(aidev.dellec||[]),out=new Map();
+  L.forEach(b=>{let d;try{d=JSON.parse(b.json)}catch(_){return}((d.aidev||{}).lec||[]).forEach(l=>{if(!l||!l.id||!l.date||del.has(l.id)||out.has(l.id))return;const n=now.get(l.id);
+    if(!n&&!nk.has(key(l)))out.set(l.id,{l,why:'new'});else if(n&&!n.att&&l.att)out.set(l.id,{l,why:'att'})})});
+  return [...out.values()].sort((a,c)=>c.l.date.localeCompare(a.l.date))}
+function aiLostCard(){const lo=aiLost();if(!lo.length)return '';
+  return `<div class="card lost"><b>🔎 예전 기록에서 찾은 AI 모임 ${lo.length}개</b><div class="note">휴대폰에 따로 보관해 둔 예전 기록에만 있어요. 맞으면 되살려 주세요.</div>
+   ${lo.slice(0,15).map(({l,why})=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.title)}<br><small style="color:var(--sub)">${l.att==='y'?'✔ 참석':l.att==='n'?'✕ 불참':''}${why==='att'?' 표시가 지워짐':''}</small></span><button class="lostb" data-ailost="${l.id}">되살리기</button></div>`).join('')}
+   ${lo.length>1?`<button class="more" data-ailost="*">모두 되살리기</button>`:''}</div>`}
+// 🏅 내 실적(2027-01-02 가르시아 요청): 참석한 AI 모임을 한눈에
+function aiPerf(){const td=ymd(today),L=aidev.lec.filter(l=>l.date<=td),Y=L.filter(l=>l.att==='y'),un=L.filter(l=>!l.att);
+  const y=String(today.getFullYear()),py=String(today.getFullYear()-1),cnt=p=>Y.filter(l=>l.date.startsWith(p)).length,ym=td.slice(0,7);
+  const ms=[];for(let i=11;i>=0;i--){const d=new Date(today.getFullYear(),today.getMonth()-i,1);const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;ms.push({k,m:d.getMonth()+1,n:Y.filter(l=>l.date.startsWith(k)).length})}
+  const mx=Math.max(1,...ms.map(o=>o.n)),pl={};Y.forEach(l=>{const k=(l.place||'').trim()||(l.title.match(/^\[([^\]]+)\]/)||[])[1]||'';if(k)pl[k]=(pl[k]||0)+1});const top=Object.entries(pl).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  return `<div class="card"><h2>🏅 내 실적</h2>
+   <div class="aip"><div><b>${Y.length}</b><span>모두 참석</span></div><div><b>${cnt(py)}</b><span>${py}년</span></div><div><b>${cnt(y)}</b><span>${y}년</span></div><div><b>${cnt(ym)}</b><span>이번 달</span></div></div>
+   <div class="note" style="margin:10px 0 2px">월별 참석 (최근 12달)</div>
+   <div class="aim">${ms.map(o=>`<div><em>${o.n||''}</em><i style="height:${o.n/mx*100}%"></i><small>${o.m}</small></div>`).join('')}</div>
+   ${top.length?`<div class="note" style="margin:8px 0 2px">자주 간 곳: ${top.map(([k,n])=>`<b>${esc(k)}</b> ${n}번`).join(' · ')}</div>`:''}
+   ${Y.length?`<details class="acx"><summary><span>✔ 참석한 모임 ${Y.length}개</span><i>›</i></summary>${[...Y].sort((a,b)=>b.date.localeCompare(a.date)).map(l=>`<div class="mlog"><span class="d">${l.date.slice(2).replace(/-/g,'.')}</span><span>${esc(l.title)}${l.place?`<br><small style="color:var(--sub)">${esc(l.place)}</small>`:''}</span></div>`).join('')}</details>`:'<div class="empty">아직 참석 표시한 모임이 없어요</div>'}
+   ${un.length?`<div class="note" style="color:#c0571f;font-weight:700;margin-top:6px">참석 표시를 안 한 지난 모임이 ${un.length}개 있어요. 아래 📝 지난 강의에서 참석·불참을 눌러 주세요.</div>`:''}</div>`}
 function aiDash(){const td=ymd(today),y=today.getFullYear(),L=aidev.lec,D=aidev.dev;
   if(!L.length&&!D.length)return '';
   const ly=L.filter(l=>l.date.startsWith(y+'-')&&l.date<=td),ok=ly.filter(l=>l.att==='y').length,no=ly.filter(l=>l.att==='n').length;
@@ -1588,6 +1610,7 @@ function aiHTML(){
     ${l.date<=td?`<span class="att">${l.att==='y'?'<i class="ok">✔ 참석</i>':l.att==='n'?'<i class="no">✕ 불참</i>':`<button data-aatt="${l.id}:y">참석</button><button data-aatt="${l.id}:n" class="n">불참</button>`}</span>`:''}</div>`};
   return `<div class="aihero"><div class="lb">🤖 AI 개발</div>
     <div class="aist"><div><b>${up.length}</b><span>다가올 강의</span></div><div><b>${done}</b><span>참석</span></div><div><b>${rate}%</b><span>참석률</span></div><div><b>${aidev.dev.filter(x=>x.st==='doing').length}</b><span>진행 중 개발</span></div></div></div>
+   ${aiLostCard()}${aiPerf()}
    ${aCal(lecRow)}
    ${amCard()}
    <div class="card"><h2>🎓 다가올 강의·모임</h2>
@@ -1610,7 +1633,9 @@ function aiTodos(){aiInit();const td=ymd(today),out=[];
 function aiCard(){aiInit();const td=ymd(today),n=aidev.lec.filter(l=>l.date>=td).sort((a,b)=>a.date.localeCompare(b.date))[0];
   return `${n?`다음 강의 ${mdw(n.date)}`:'강의 일정 없음'} · 진행 중 개발 ${aidev.dev.filter(x=>x.st==='doing').length}개`}
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('[data-aladd],[data-aledit],[data-aatt],[data-adadd],[data-adedit]');if(!t)return;aiInit();
+  const t=ev.target.closest('[data-aladd],[data-aledit],[data-aatt],[data-adadd],[data-adedit],[data-ailost]');if(!t)return;aiInit();
+  if(t.dataset.ailost){const lo=aiLost().filter(o=>t.dataset.ailost==='*'||o.l.id===t.dataset.ailost);lo.forEach(({l,why})=>{const n=aidev.lec.find(x=>x.id===l.id);if(n){if(!n.att)n.att=l.att}else aidev.lec.push({...l})});
+    if(lo.length){saveAi();render();toast(`↩️ AI 모임 ${lo.length}개를 되살렸어요`)}return}
   if(t.hasAttribute('data-aladd')){(async()=>{const r=await formSheet('🎓 강의 넣기',[
       {key:'title',label:'강의 이름',ph:'예: [오송] 바이브 코딩',req:1},{key:'date',label:'날짜',type:'date',value:t.dataset.aladd||ymd(today),req:1},
       {key:'time',label:'시간',type:'time',value:'19:00'},{key:'place',label:'장소',ph:'예: 온라인, 강남 교육장'},
@@ -1622,7 +1647,7 @@ document.addEventListener('click',ev=>{
   if(t.dataset.aledit){const l=aidev.lec.find(x=>x.id===t.dataset.aledit);if(!l)return;(async()=>{const fl=[
       {key:'title',label:'강의 이름',value:l.title,req:1},{key:'date',label:'날짜',type:'date',value:l.date,req:1},{key:'time',label:'시간',type:'time',value:l.time||''},
       {key:'place',label:'장소',value:l.place||''},{key:'memo',label:'📝 메모',value:l.memo||''},{key:'att',label:'참석',type:'choice',value:l.att||'',options:[['y','참석'],['n','불참'],['','표시 없음']]}];fl.del=1;
-    const r=await formSheet('🎓 강의 고치기',fl);if(!r)return;if(r==='__del__'){aidev.lec=aidev.lec.filter(x=>x!==l)}else Object.assign(l,r);saveAi();render()})();return}
+    const r=await formSheet('🎓 강의 고치기',fl);if(!r)return;if(r==='__del__'){aidev.lec=aidev.lec.filter(x=>x!==l);aidev.dellec=[...(aidev.dellec||[]),l.id]}else Object.assign(l,r);saveAi();render()})();return}
   if(t.hasAttribute('data-adadd')||t.dataset.adedit){const x=t.dataset.adedit?aidev.dev.find(y=>y.id===t.dataset.adedit):null;(async()=>{const fl=[
       {key:'name',label:'무엇을 개발하나요?',ph:'예: 취미노트 AI 기능',value:x?x.name:'',req:1},
       {key:'start',label:'시작한 날',type:'date',value:x?x.start:ymd(today)},{key:'due',label:'목표 날짜',type:'date',value:x?x.due:ymd(new Date(today.getFullYear(),today.getMonth(),today.getDate()+14))},
